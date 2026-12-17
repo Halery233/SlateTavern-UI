@@ -1034,44 +1034,59 @@ html body.stx-shell #stx-mobile-dim {
         flex-shrink: 0 !important;
     }
 
-    /* Welcome Screen on Phone: cap to 3 recent cards so all 4 actions stay visible above the fold */
+    /* Welcome Screen on Phone: balanced 3-zone mobile home (Top Hero · Mid 4 Rich Cards · Bottom Thumb Actions) */
     html body.stx-shell[data-stx-welcome] #stx-welcome {
-        align-items: flex-start;
-        padding: 18px 14px 24px;
+        align-items: stretch;
+        justify-content: flex-start;
+        padding: 36px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+    }
+    html body.stx-shell .stx-wel-inner {
+        margin: 0;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
     }
     html body.stx-shell .stx-wel-title {
-        font-size: 24px;
-        margin-bottom: 4px;
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 6px;
     }
     html body.stx-shell .stx-wel-sub {
-        font-size: 13px;
-        margin-bottom: 14px;
+        font-size: 13.5px;
+        margin-bottom: 20px;
     }
     html body.stx-shell .stx-wel-grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 8px;
+        gap: 10px;
         margin-bottom: 16px;
     }
     html body.stx-shell .stx-wel-card {
         min-height: 0;
-        padding: 11px 13px;
-        gap: 6px;
+        padding: 13px 14px;
+        gap: 7px;
+        border-radius: 12px;
     }
-    html body.stx-shell .stx-wel-card:nth-child(n+4) {
+    html body.stx-shell .stx-wel-card:nth-child(n+5) {
         display: none;
     }
     html body.stx-shell .stx-wel-card-text {
-        -webkit-line-clamp: 1;
+        -webkit-line-clamp: 2;
+        font-size: 12.5px;
+        line-height: 1.48;
     }
     html body.stx-shell .stx-wel-actions {
+        margin-top: auto;
+        padding-top: 14px;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        gap: 10px;
     }
     html body.stx-shell .stx-wel-actions .stx-btn {
         width: 100%;
-        height: 40px;
-        padding: 0 10px;
+        height: 44px;
+        padding: 0 12px;
+        border-radius: 11px;
+        font-size: 13.5px;
     }
 
     /* Full-screen Mobile Inspector Sheet */
@@ -1330,11 +1345,12 @@ html body.stx-shell #stx-mobile-dim {
         flex-wrap: wrap !important;
         gap: 6px !important;
     }
-    html body.stx-shell #PersonaManagement #persona_controls > .persona_controls_buttons_block {
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .persona_controls_buttons_block {
+        flex: 1 1 100% !important;
         width: 100% !important;
         justify-content: space-between !important;
     }
-    html body.stx-shell #PersonaManagement #persona_controls > label {
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > label {
         flex: 1 1 100% !important;
     }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement textarea#persona_description {
@@ -1374,8 +1390,13 @@ html body.stx-shell #stx-mobile-dim {
     }
 }
 
-/* Short phone screens: show 2 welcome cards so all 4 buttons always fit without scrolling */
-@media (max-width: 640px) and (max-height: 680px) {
+/* Medium-height phones: cap welcome cards to 3; very short phones: cap to 2 */
+@media (max-width: 640px) and (max-height: 740px) {
+    html body.stx-shell .stx-wel-card:nth-child(n+4) {
+        display: none;
+    }
+}
+@media (max-width: 640px) and (max-height: 620px) {
     html body.stx-shell .stx-wel-card:nth-child(n+3) {
         display: none;
     }

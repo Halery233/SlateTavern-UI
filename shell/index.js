@@ -19,6 +19,7 @@ import * as gestures from './gestures.js';
 import * as worldbook from './worldbook.js';
 import * as prompt from './prompt.js';
 import * as compat from './compat.js';
+import * as fonts from './fonts.js';
 
 const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-insp-open'];
 
@@ -166,6 +167,7 @@ export async function enable({ appReady = false } = {}) {
         const app = appearance();
         coreFixes.mount({ isolateThemeCss: app.isolateThemeCss });
         applyAppearance();
+        fonts.loadCustomFonts().then(() => { if (on) applyAppearance(); }).catch(() => {});
 
         if (isCompact() || local.get('sidebar') === 'collapsed') {
             flag.set('stx-side-collapsed', true);
@@ -316,6 +318,7 @@ export function disable({ reload = true } = {}) {
     try { header.unmount(); } catch { /* ignore */ }
     try { sidebar.unmount(); } catch { /* ignore */ }
     try { coreFixes.unmount(); } catch { /* ignore */ }
+    try { fonts.unloadCustomFonts(); } catch { /* ignore */ }
     try { clearAppearance(); } catch { /* ignore */ }
 
     setShellApi(null);

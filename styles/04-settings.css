@@ -520,6 +520,43 @@ html body.stx-shell .stx-font-ctl {
     gap: 6px;
     min-width: 240px;
 }
+html body.stx-shell .stx-font-custom-box {
+    width: 100%;
+    flex-direction: column;
+    gap: 6px;
+}
+html body.stx-shell .stx-font-file-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+html body.stx-shell .stx-font-file-chip {
+    flex: 1 1 120px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--stx-r-ctl);
+    border: 1px solid var(--stx-accent-border);
+    background: var(--stx-accent-soft);
+    color: var(--stx-accent);
+    font-size: var(--stx-ui-xs);
+    font-weight: 540;
+    line-height: 28px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-font-pick-btn,
+html body.stx-shell .stx-font-clear-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: var(--stx-ui-xs);
+}
+html body.stx-shell .stx-font-file-row > .stx-font-pick-btn:only-of-type {
+    width: 100%;
+}
 html body.stx-shell .stx-select,
 html body.stx-shell .stx-input {
     width: 100%;

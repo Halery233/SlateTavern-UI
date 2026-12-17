@@ -145,8 +145,19 @@ function applyUiScale(pct) {
     }
 }
 
+const LOCAL_APPEARANCE_KEYS = new Set(['uiFont', 'uiFontCustom', 'readFont', 'readFontCustom']);
+
+function getLocalAppearance(key, legacyVal) {
+    const saved = local.get(`app.${key}`, null);
+    return saved !== null ? saved : legacyVal;
+}
+
 export function appearance() {
     const s = ctx().extensionSettings?.slateTavern || {};
+    const uiFontRaw = getLocalAppearance('uiFont', s.uiFont);
+    const uiFontCustomRaw = getLocalAppearance('uiFontCustom', s.uiFontCustom);
+    const readFontRaw = getLocalAppearance('readFont', s.readFont);
+    const readFontCustomRaw = getLocalAppearance('readFontCustom', s.readFontCustom);
     return {
         palette: PALETTES.some(x => x.id === s.palette) ? s.palette : 'linear',
         scheme: SCHEMES.some(x => x.id === s.scheme) ? s.scheme : 'dark',
@@ -159,17 +170,21 @@ export function appearance() {
         uiSize: clamp(s.uiSize, UI_SIZE),
         readSize: clamp(s.readSize, READ_SIZE),
         readWidth: clamp(s.readWidth, READ_WIDTH),
-        uiFont: UI_FONTS.some(x => x.id === s.uiFont) ? s.uiFont : 'sarasa',
-        uiFontCustom: typeof s.uiFontCustom === 'string' ? s.uiFontCustom : '',
-        readFont: READ_FONTS.some(x => x.id === s.readFont) ? s.readFont : 'anthropic',
-        readFontCustom: typeof s.readFontCustom === 'string' ? s.readFontCustom : '',
+        uiFont: UI_FONTS.some(x => x.id === uiFontRaw) ? uiFontRaw : 'sarasa',
+        uiFontCustom: typeof uiFontCustomRaw === 'string' ? uiFontCustomRaw : '',
+        readFont: READ_FONTS.some(x => x.id === readFontRaw) ? readFontRaw : 'anthropic',
+        readFontCustom: typeof readFontCustomRaw === 'string' ? readFontCustomRaw : '',
     };
 }
 
-function resolveFontStack(presets, id, customName, fallback) {
-    if (id === 'custom' && customName.trim()) {
-        const clean = customName.trim().replace(/[;{}]/g, '');
-        return `${clean}, "STX Inter", "STX Sarasa UI SC", sans-serif, ${EMOJI_FALLBACK}`;
+function resolveFontStack(presets, slot, id, customName, fallback) {
+    if (id === 'custom') {
+        const parts = [];
+        const fileMeta = local.get(`fontFile.${slot}`, null);
+        if (fileMeta?.name) parts.push(slot === 'ui' ? '"STX Custom UI"' : '"STX Custom Read"');
+        const clean = String(customName || '').trim().replace(/[;{}]/g, '');
+        if (clean) parts.push(clean);
+        if (parts.length) return `${parts.join(', ')}, "STX Inter", "STX Sarasa UI SC", sans-serif, ${EMOJI_FALLBACK}`;
     }
     const found = presets.find(x => x.id === id);
     return found?.stack || fallback;
@@ -204,10 +219,10 @@ export function applyAppearance() {
     b.dataset.stxMeta = a.meta;
     b.dataset.stxWallpaper = a.wallpaper;
 
-    const uiStack = resolveFontStack(UI_FONTS, a.uiFont, a.uiFontCustom, UI_FONTS[0].stack);
+    const uiStack = resolveFontStack(UI_FONTS, 'ui', a.uiFont, a.uiFontCustom, UI_FONTS[0].stack);
     const readStack = a.readFont === 'follow'
         ? uiStack
-        : resolveFontStack(READ_FONTS, a.readFont, a.readFontCustom, uiStack);
+        : resolveFontStack(READ_FONTS, 'read', a.readFont, a.readFontCustom, uiStack);
 
     b.style.setProperty('--stx-font', uiStack);
     b.style.setProperty('--stx-read-font', readStack);
@@ -234,8 +249,12 @@ export function clearAppearance() {
 }
 
 export function setAppearance(key, value) {
-    account()[key] = value;
-    saveAccount();
+    if (LOCAL_APPEARANCE_KEYS.has(key)) {
+        local.set(`app.${key}`, value);
+    } else {
+        account()[key] = value;
+        saveAccount();
+    }
     return applyAppearance();
 }
 

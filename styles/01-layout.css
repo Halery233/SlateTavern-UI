@@ -22,6 +22,7 @@ html body.stx-shell {
 
 /* Disable layout transitions while dragging nav width (144fps smooth) */
 html body.stx-shell[data-stx-resizing] #stx-sidebar,
+html body.stx-shell[data-stx-resizing] .stx-head-left,
 html body.stx-shell[data-stx-resizing] #sheld,
 html body.stx-shell[data-stx-resizing] #stx-header,
 html body.stx-shell[data-stx-resizing] #stx-welcome {
@@ -305,18 +306,26 @@ html body.stx-shell #stx-sidebar {
     left: var(--stx-rail-w);
     width: var(--stx-nav-w);
     background: var(--stx-bg-outer);
+    border-right: 1px solid var(--stx-border-strong);
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.36);
     display: flex;
     flex-direction: column;
     pointer-events: auto;
     z-index: calc(var(--stx-z-header) + 2);
     transform: translateX(0);
     transition: transform var(--stx-dur-panel) var(--stx-ease),
-                opacity var(--stx-dur-panel) var(--stx-ease);
+                opacity var(--stx-dur-panel) var(--stx-ease),
+                box-shadow var(--stx-dur-panel) var(--stx-ease);
+}
+
+html body.stx-shell[data-stx-scheme="light"] #stx-sidebar {
+    box-shadow: 8px 0 28px rgba(15, 20, 30, 0.11);
 }
 
 html body.stx-shell[data-stx-side-collapsed] #stx-sidebar {
     transform: translateX(calc(-100% - var(--stx-rail-w)));
     opacity: 0;
+    box-shadow: none;
     pointer-events: none;
 }
 
@@ -638,11 +647,13 @@ html body.stx-shell .stx-empty-note {
 
 /* ----------------------------------------------------------------------------
    3. Rounded Inset Main Workspace Pane (#stx-header + #sheld + #stx-welcome)
+   Anchored permanently to the activity rail so floating #stx-sidebar NEVER
+   reflows, squeezes, or shifts centered reading text on PC!
    ---------------------------------------------------------------------------- */
 html body.stx-shell #stx-header {
     position: fixed;
     top: var(--stx-frame-gap);
-    left: var(--stx-side-total);
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
     right: var(--stx-frame-gap);
     height: var(--stx-header-h);
     padding: 0 14px;
@@ -656,12 +667,7 @@ html body.stx-shell #stx-header {
     gap: 10px;
     pointer-events: auto;
     z-index: var(--stx-z-header);
-    transition: left var(--stx-dur-panel) var(--stx-ease),
-                right var(--stx-dur-panel) var(--stx-ease);
-}
-
-html body.stx-shell[data-stx-side-collapsed] #stx-header {
-    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
+    transition: right var(--stx-dur-panel) var(--stx-ease);
 }
 
 html body.stx-shell[data-stx-insp-open] #stx-header {
@@ -672,7 +678,7 @@ html body.stx-shell #sheld {
     position: fixed !important;
     top: calc(var(--stx-frame-gap) + var(--stx-header-h)) !important;
     bottom: var(--stx-frame-gap) !important;
-    left: var(--stx-side-total) !important;
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap)) !important;
     right: var(--stx-frame-gap) !important;
     width: auto !important;
     max-width: none !important;
@@ -688,13 +694,8 @@ html body.stx-shell #sheld {
     backdrop-filter: none !important;
     display: block !important;
     overflow: hidden !important;
-    transition: left var(--stx-dur-panel) var(--stx-ease),
-                right var(--stx-dur-panel) var(--stx-ease);
+    transition: right var(--stx-dur-panel) var(--stx-ease);
     z-index: 10 !important;
-}
-
-html body.stx-shell[data-stx-side-collapsed] #sheld {
-    left: calc(var(--stx-rail-w) + var(--stx-frame-gap)) !important;
 }
 
 html body.stx-shell[data-stx-insp-open] #sheld {
@@ -713,6 +714,14 @@ html body.stx-shell .stx-head-left {
     gap: 8px;
     min-width: 0;
     flex: 1;
+    transition: padding-left var(--stx-dur-panel) var(--stx-ease);
+}
+
+/* On desktop, glide only the header left controls clear of the floating sidebar */
+@media (min-width: 961px) {
+    html body.stx-shell:not([data-stx-side-collapsed]) .stx-head-left {
+        padding-left: calc(var(--stx-nav-w) + 2px);
+    }
 }
 
 html body.stx-shell .stx-title-btn {
@@ -816,7 +825,7 @@ html body.stx-shell #stx-welcome {
     position: fixed;
     top: calc(var(--stx-frame-gap) + var(--stx-header-h));
     bottom: var(--stx-frame-gap);
-    left: var(--stx-side-total);
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
     right: var(--stx-frame-gap);
     background: var(--stx-bg-canvas);
     border: 1px solid var(--stx-border);
@@ -826,18 +835,13 @@ html body.stx-shell #stx-welcome {
     pointer-events: auto;
     z-index: 25;
     padding: 40px 28px;
-    transition: left var(--stx-dur-panel) var(--stx-ease),
-                right var(--stx-dur-panel) var(--stx-ease);
+    transition: right var(--stx-dur-panel) var(--stx-ease);
 }
 
 html body.stx-shell[data-stx-welcome] #stx-welcome {
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-html body.stx-shell[data-stx-side-collapsed] #stx-welcome {
-    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
 }
 
 html body.stx-shell[data-stx-insp-open] #stx-welcome {

@@ -4,13 +4,14 @@
 
 import { icon } from './icons.js';
 import {
-    appearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
+    appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, META_MODES, UI_FONTS, READ_FONTS,
     UI_SCALE, UI_SIZE, READ_SIZE, READ_WIDTH, NAV_WIDTH,
 } from './store.js';
+import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
 import {
-    h, guard, flag, toggleDrawer, SET_PANELS, isTauri, isPhone, registerSettings, getShellApi,
+    h, guard, flag, toggleDrawer, SET_PANELS, isTauri, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
 const BASE_PAGES = [
@@ -296,9 +297,32 @@ const THEME_CARDS = [
     { palette: 'claude', scheme: 'light', name: 'Claude 暖纸书卷', desc: '温润米白 · 陶土红', outer: '#eae6dd', pane: '#faf8f4', line: '#1f1c18', accent: '#c45b38' },
 ];
 
+function renderCustomFontControls(slot, textKey, currentId, customName) {
+    const mobile = isPhone();
+    const meta = getCustomFontMeta(slot);
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const acceptAttr = mobile ? '' : ' accept=".ttf,.otf,.woff2,.woff,.ttc,font/*"';
+    const fileLabel = meta ? esc(meta.name) : '';
+    return `
+        <div class="stx-font-custom-box" data-font-box="${slot}" style="display:${currentId === 'custom' ? 'flex' : 'none'}">
+            ${!mobile ? `<input type="text" class="stx-input stx-font-custom" data-text="${textKey}" placeholder="${slot === 'ui' ? '输入系统字体名，如 MiSans, PingFang SC' : '输入系统字体名，如 Source Han Serif SC'}" value="${esc(customName)}">` : ''}
+            <div class="stx-font-file-row">
+                <input type="file" class="stx-font-file-input" data-font-file="${slot}"${acceptAttr} style="display:none">
+                ${meta
+                    ? `<span class="stx-font-file-chip" title="${fileLabel}">${fileLabel}</span>
+                       <button type="button" class="stx-btn stx-font-pick-btn" data-font-pick="${slot}">更换字体</button>
+                       <button type="button" class="stx-btn stx-font-clear-btn" data-font-clear="${slot}" title="移除已导入字体">清除</button>`
+                    : `<button type="button" class="stx-btn stx-font-pick-btn" data-font-pick="${slot}">${icon('upload', 14)}<span>${mobile ? '从手机选择字体文件 (.ttf / .otf / .woff2)' : '导入本地字体文件…'}</span></button>`
+                }
+            </div>
+        </div>
+    `;
+}
+
 function renderLookPage(body) {
     const a = appearance();
     const navW = getNavWidth();
+    const mobile = isPhone();
     body.innerHTML = `
         <div class="stx-set-section">
             <div class="stx-set-section-title">主题预设</div>
@@ -373,21 +397,21 @@ function renderLookPage(body) {
                     </div>
                 </div>
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">界面字体<small>侧栏、顶栏与设置控件字体</small></div>
+                    <div class="stx-set-lab">界面字体<small>${mobile ? '按本机独立保存，支持从手机选择本地字体文件' : '侧栏、顶栏与设置控件字体（按本机独立保存）'}</small></div>
                     <div class="stx-font-ctl">
-                        <select class="stx-select" data-select="uiFont">
+                        <select class="stx-select" data-select="uiFont" data-font-slot="ui">
                             ${UI_FONTS.map(f => `<option value="${f.id}" ${a.uiFont === f.id ? 'selected' : ''}>${f.name}</option>`).join('')}
                         </select>
-                        <input type="text" class="stx-input stx-font-custom" data-text="uiFontCustom" placeholder="输入本地字体名，如 MiSans, PingFang SC" value="${a.uiFontCustom.replace(/"/g, '&quot;')}" style="display:${a.uiFont === 'custom' ? 'block' : 'none'}">
+                        ${renderCustomFontControls('ui', 'uiFontCustom', a.uiFont, a.uiFontCustom)}
                     </div>
                 </div>
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">正文字体<small>聊天消息阅读区字体，可与界面字体独立设置</small></div>
+                    <div class="stx-set-lab">正文字体<small>${mobile ? '聊天阅读区独立字体，支持从手机选择 .ttf / .otf' : '聊天消息阅读区字体，可与界面字体独立设置'}</small></div>
                     <div class="stx-font-ctl">
-                        <select class="stx-select" data-select="readFont">
+                        <select class="stx-select" data-select="readFont" data-font-slot="read">
                             ${READ_FONTS.map(f => `<option value="${f.id}" ${a.readFont === f.id ? 'selected' : ''}>${f.name}</option>`).join('')}
                         </select>
-                        <input type="text" class="stx-input stx-font-custom" data-text="readFontCustom" placeholder="输入本地字体名，如 Source Han Serif SC" value="${a.readFontCustom.replace(/"/g, '&quot;')}" style="display:${a.readFont === 'custom' ? 'block' : 'none'}">
+                        ${renderCustomFontControls('read', 'readFontCustom', a.readFont, a.readFontCustom)}
                     </div>
                 </div>
                 <div class="stx-set-row">
@@ -482,10 +506,52 @@ function renderLookPage(body) {
 
     body.querySelectorAll('[data-select]').forEach(sel => {
         const key = sel.dataset.select;
+        const slot = sel.dataset.fontSlot;
         sel.addEventListener('change', () => {
             setAppearance(key, sel.value);
-            const customInput = sel.parentElement.querySelector('.stx-font-custom');
-            if (customInput) customInput.style.display = sel.value === 'custom' ? 'block' : 'none';
+            const box = sel.parentElement.querySelector('.stx-font-custom-box');
+            if (box) box.style.display = sel.value === 'custom' ? 'flex' : 'none';
+            if (slot && sel.value === 'custom' && isPhone() && !getCustomFontMeta(slot)) {
+                box?.querySelector(`[data-font-file="${slot}"]`)?.click();
+            }
+        });
+    });
+
+    body.querySelectorAll('[data-font-pick]').forEach(btn => {
+        const slot = btn.dataset.fontPick;
+        btn.addEventListener('click', () => {
+            body.querySelector(`[data-font-file="${slot}"]`)?.click();
+        });
+    });
+
+    body.querySelectorAll('[data-font-file]').forEach(inp => {
+        const slot = inp.dataset.fontFile;
+        inp.addEventListener('change', async () => {
+            const file = inp.files?.[0];
+            inp.value = '';
+            if (!file) return;
+            const pickBtn = body.querySelector(`[data-font-pick="${slot}"]`);
+            if (pickBtn) pickBtn.disabled = true;
+            try {
+                const meta = await importCustomFont(slot, file);
+                applyAppearance();
+                toast('success', `已应用字体：${meta.name}`);
+                renderLookPage(body);
+            } catch (err) {
+                console.warn('[SlateTavern] custom font import failed', err);
+                toast('error', '无法加载该字体，请选择有效的 .ttf / .otf / .woff2 文件');
+                if (pickBtn) pickBtn.disabled = false;
+            }
+        });
+    });
+
+    body.querySelectorAll('[data-font-clear]').forEach(btn => {
+        const slot = btn.dataset.fontClear;
+        btn.addEventListener('click', async () => {
+            await clearCustomFont(slot);
+            applyAppearance();
+            toast('info', '已清除自定义字体文件');
+            renderLookPage(body);
         });
     });
 
@@ -583,7 +649,7 @@ function renderAboutPage(body) {
             <div class="stx-card-group">
                 <div class="stx-set-row">
                     <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.6</span>
+                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.7</span>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>
