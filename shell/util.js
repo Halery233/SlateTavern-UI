@@ -68,6 +68,10 @@ export function isCompact() {
     return window.matchMedia('(max-width: 960px)').matches;
 }
 
+export function isPhone() {
+    return window.matchMedia('(max-width: 640px)').matches;
+}
+
 export function uiZoom() {
     const z = parseFloat(document.documentElement.style.zoom);
     return Number.isFinite(z) && z > 0 ? z : 1;

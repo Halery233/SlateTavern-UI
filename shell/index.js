@@ -15,6 +15,7 @@ import * as inspector from './inspector.js';
 import * as settings from './settings.js';
 import * as palette from './palette.js';
 import * as keys from './keys.js';
+import * as gestures from './gestures.js';
 import * as worldbook from './worldbook.js';
 import * as prompt from './prompt.js';
 import * as compat from './compat.js';
@@ -189,6 +190,7 @@ export async function enable({ appReady = false } = {}) {
         settings.mount();
         palette.mount();
         keys.mount(api);
+        gestures.mount(api);
         reading.mount();
         worldbook.mount();
         prompt.mount();
@@ -301,6 +303,7 @@ export function disable({ reload = true } = {}) {
 
     try { closeMenu(); } catch { /* ignore */ }
     try { keys.unmount(); } catch { /* ignore */ }
+    try { gestures.unmount(); } catch { /* ignore */ }
     try { palette.unmount(); } catch { /* ignore */ }
     try { compat.unmount(); } catch { /* ignore */ }
     try { worldbook.unmount(); } catch { /* ignore */ }

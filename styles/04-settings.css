@@ -144,9 +144,27 @@ html body.stx-shell .stx-set-item.is-active {
     color: var(--stx-accent);
     font-weight: 580;
 }
-html body.stx-shell .stx-set-item span {
+/* Desktop hides mobile-only 2-level nav affordances */
+html body.stx-shell .stx-set-nav-mobile-head,
+html body.stx-shell .stx-set-back,
+html body.stx-shell .stx-set-item-sub,
+html body.stx-shell .stx-set-item-chev {
+    display: none;
+}
+
+html body.stx-shell .stx-set-item-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-set-item-text {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+html body.stx-shell .stx-set-item-name {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
