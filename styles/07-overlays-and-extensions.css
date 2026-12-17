@@ -833,15 +833,72 @@ html body.stx-shell #stx-mobile-dim {
         height: 30px;
     }
 
-    /* Full-width Phone Reading Area: stack avatar into compact top bar so message & cards get 100% width */
-    html body.stx-shell #chat {
-        padding: 10px 8px calc(var(--stx-dock-h, 108px) + 18px) !important;
+    /* Hide layout-consuming scrollbars on phone so chat & sheets stay 100% left/right symmetric */
+    html body.stx-shell #chat,
+    html body.stx-shell .stx-set-body,
+    html body.stx-shell .stx-set-nav-list,
+    html body.stx-shell .stx-list,
+    html body.stx-shell #top-settings-holder .drawer-content {
+        scrollbar-width: none !important;
     }
-    html body.stx-shell #chat > .mes {
+    html body.stx-shell #chat::-webkit-scrollbar,
+    html body.stx-shell .stx-set-body::-webkit-scrollbar,
+    html body.stx-shell .stx-set-nav-list::-webkit-scrollbar,
+    html body.stx-shell .stx-list::-webkit-scrollbar,
+    html body.stx-shell #top-settings-holder .drawer-content::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+
+    /* Full-width Phone E-Book Reading Area: ultra-tight symmetric 10px margins + justified CJK paragraphs */
+    html body.stx-shell:not(#_):not(#__) #chat {
+        padding: 4px 0 calc(var(--stx-dock-h, 64px) + 12px) !important;
+        box-sizing: border-box !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #chat > .mes {
         display: flex !important;
         flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 6px 10px !important;
+        margin: 0 0 6px !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-radius: 0 !important;
+    }
+    html body.stx-shell[data-stx-chat-style="reading"]:not(#_):not(#__) #chat > .mes[is_user="true"] {
+        width: calc(100% - 16px) !important;
+        margin: 4px 8px 8px !important;
+        padding: 9px 11px !important;
+        border: 1px solid var(--stx-border) !important;
+        border-radius: 10px !important;
+    }
+    html body.stx-shell[data-stx-chat-style="bubble"]:not(#_):not(#__) #chat > .mes[is_user="false"] {
+        width: calc(100% - 16px) !important;
+        margin: 0 8px 8px !important;
+        padding: 9px 11px !important;
+        border: 1px solid var(--stx-border) !important;
+        border-radius: 12px 12px 12px 4px !important;
+    }
+    html body.stx-shell[data-stx-chat-style="bubble"]:not(#_):not(#__) #chat > .mes[is_user="true"] {
+        width: auto !important;
+        max-width: calc(100% - 28px) !important;
+        margin: 0 8px 8px auto !important;
+        padding: 9px 11px !important;
+        border: 1px solid var(--stx-accent-border) !important;
+        border-radius: 12px 12px 4px 12px !important;
+    }
+    html body.stx-shell[data-stx-chat-style="editorial"]:not(#_):not(#__) #chat > .mes[is_user="false"] {
+        width: calc(100% - 12px) !important;
+        margin: 0 6px 8px !important;
         padding: 10px 10px !important;
-        margin-bottom: 10px !important;
+        border: 1px solid var(--stx-border) !important;
+        border-radius: 10px !important;
+    }
+    html body.stx-shell[data-stx-chat-style="editorial"]:not(#_):not(#__) #chat > .mes[is_user="true"] {
+        padding: 6px 10px 6px 12px !important;
     }
     html body.stx-shell #chat > .mes .mesAvatarWrapper {
         display: flex !important;
@@ -849,7 +906,7 @@ html body.stx-shell #stx-mobile-dim {
         align-items: center !important;
         gap: 8px !important;
         width: 100% !important;
-        margin: 0 0 6px !important;
+        margin: 0 0 4px !important;
     }
     html body.stx-shell #chat > .mes.stx-cont .mesAvatarWrapper {
         display: none !important;
@@ -859,15 +916,34 @@ html body.stx-shell #stx-mobile-dim {
         height: 24px !important;
         border-radius: 6px !important;
     }
-    html body.stx-shell #chat > .mes .mes_block {
+    html body.stx-shell #chat > .mes .ch_name {
+        margin-bottom: 4px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_block {
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
     }
-    html body.stx-shell #chat > .mes .mes_text {
+    html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_text {
         width: 100% !important;
         max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
         overflow-x: auto;
+    }
+    html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_text > p {
+        margin: 0 0 0.78em !important;
+        padding: 0 !important;
+        text-align: justify;
+        text-justify: inter-ideograph;
+    }
+    html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_text > p:last-child {
+        margin-bottom: 0 !important;
     }
     html body.stx-shell #chat > .mes .mes_buttons {
         opacity: 0.78;
@@ -877,44 +953,79 @@ html body.stx-shell #stx-mobile-dim {
         top: -42px;
     }
 
-    /* Phone Composer: single-row bottom controls, prevents iOS zoom & prevents clipping */
+    /* Phone Composer: ultra-compact single-row capsule pill ([+][🪄] [input] [ext][➤])
+       - Hides #stx-model pill on phone (model switch remains accessible via + menu & sidebar)
+       - Concentric 22px capsule radius + 12px side/bottom inset keeps controls clear of large phone R-corners */
     html body.stx-shell:not(#_):not(#__) #form_sheld {
-        padding: 8px 8px 8px !important;
+        padding: 4px 12px calc(14px + env(safe-area-inset-bottom, 0px)) 12px !important;
+        background: linear-gradient(to bottom, transparent 0%, var(--stx-bg-canvas) 45%) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_form {
+        gap: 5px !important;
     }
     html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
-        padding: 6px 8px !important;
-        row-gap: 4px !important;
-        column-gap: 6px !important;
+        grid-template-columns: auto minmax(0, 1fr) auto !important;
+        grid-template-rows: auto !important;
+        align-items: flex-end !important;
+        row-gap: 0 !important;
+        column-gap: 4px !important;
+        padding: 5px 6px !important;
+        border-radius: 22px !important;
+        min-height: 42px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #leftSendForm {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+        align-self: flex-end !important;
+        min-height: 32px !important;
+        gap: 2px !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea {
-        font-size: 16px !important;
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        height: 32px;
         min-height: 32px !important;
-        max-height: 128px !important;
+        max-height: 112px !important;
+        padding: 5px 4px !important;
+        font-size: 16px !important;
+        line-height: 22px !important;
+        box-sizing: border-box !important;
+        overflow-y: auto !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #send_textarea {
+        height: 32px !important;
+        overflow-y: hidden !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_textarea::placeholder {
+        font-size: 13.5px !important;
+        line-height: 22px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
     }
     html body.stx-shell:not(#_):not(#__) #rightSendForm {
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+        align-self: flex-end !important;
+        min-height: 32px !important;
         gap: 4px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #stx-model {
+        display: none !important;
     }
     html body.stx-shell #stx-plus,
     html body.stx-shell #extensionsMenuButton,
     html body.stx-shell:not(#_):not(#__) #send_but,
     html body.stx-shell:not(#_):not(#__) #mes_stop {
-        width: 32px !important;
-        height: 32px !important;
-        min-width: 32px !important;
-        line-height: 32px !important;
-    }
-    html body.stx-shell #stx-model {
-        flex: 0 1 112px !important;
-        max-width: 112px !important;
-        min-width: 0 !important;
+        width: 30px !important;
         height: 30px !important;
-        padding: 0 6px !important;
-        gap: 4px !important;
-        font-size: 12px !important;
+        min-width: 30px !important;
+        line-height: 30px !important;
+        border-radius: 50% !important;
     }
     html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button) {
-        height: 30px !important;
-        min-height: 30px !important;
+        height: 28px !important;
+        min-height: 28px !important;
         padding: 0 10px !important;
         flex-shrink: 0 !important;
     }

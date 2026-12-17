@@ -7,7 +7,7 @@
 
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
-import { ctx, h, guard, clickSt, openSettings, onlineStatus } from './util.js';
+import { ctx, h, guard, clickSt, openSettings, onlineStatus, isPhone } from './util.js';
 
 let plusBtn = null;
 let modelBtn = null;
@@ -55,6 +55,7 @@ export function mount() {
 
     const sync = () => syncText();
     for (const evt of ['input', 'keyup', 'change', 'focus', 'blur']) on(ta, evt, sync);
+    on(sendBut, 'click', () => setTimeout(sync, 30));
 
     const fs = document.getElementById('form_sheld');
     const chat = document.getElementById('chat');
@@ -88,7 +89,23 @@ export function unmount() {
     modelBtn?.remove();
     plusBtn = modelBtn = null;
     document.getElementById('send_form')?.classList.remove('stx-has-text');
+    document.getElementById('send_textarea')?.style.removeProperty('height');
     document.getElementById('chat')?.style.removeProperty('--stx-dock-h');
+}
+
+function fitMobileTextarea(ta) {
+    if (!ta) return;
+    if (!isPhone()) {
+        if (!ta.value && ta.style.height === '32px') ta.style.removeProperty('height');
+        return;
+    }
+    if (!ta.value) {
+        ta.style.height = '32px';
+        return;
+    }
+    ta.style.height = '32px';
+    const next = Math.min(112, Math.max(32, ta.scrollHeight));
+    ta.style.height = `${next}px`;
 }
 
 export function syncText() {
@@ -96,12 +113,14 @@ export function syncText() {
     const ta = document.getElementById('send_textarea');
     if (!form || !ta) return;
     form.classList.toggle('stx-has-text', ta.value.trim().length > 0);
+    fitMobileTextarea(ta);
+    if (isPhone()) requestAnimationFrame(() => fitMobileTextarea(ta));
 }
 
 function openPlusMenu() {
     const c = ctx();
     const inChat = c.characterId !== undefined || !!c.groupId;
-    openMenu(plusBtn, [
+    const items = [
         { label: '附加图片 / 文件', icon: 'paperclip', onSelect: () => clickSt('#attachFile') },
         { separator: true },
         { label: '继续生成 (Continue)', icon: 'play', disabled: !inChat, onSelect: () => clickSt('#option_continue') },
@@ -111,7 +130,11 @@ function openPlusMenu() {
         { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
         { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
         { label: '管理快速回复', icon: 'sliders', onSelect: () => openSettings('ext') },
-    ], { align: 'start' });
+    ];
+    if (isPhone()) {
+        items.push({ separator: true }, { label: '切换当前模型…', icon: 'plug', onSelect: () => openModelMenu(plusBtn) });
+    }
+    openMenu(plusBtn, items, { align: 'start' });
 }
 
 /** Find the currently active model <select> or custom model <input> in ST's API panel */
@@ -195,7 +218,7 @@ export function updateModel() {
     modelBtn.title = `当前模型：${fullLabel}`;
 }
 
-function openModelMenu() {
+function openModelMenu(anchor = modelBtn) {
     const ctl = findActiveModelControl();
     if (!ctl || ctl.kind !== 'select' || !ctl.el.options.length) {
         openSettings('api');
@@ -219,7 +242,7 @@ function openModelMenu() {
         });
     }
     items.push({ separator: true }, { label: '打开 API 连接设置…', icon: 'plug', onSelect: () => openSettings('api') });
-    openMenu(modelBtn, items, { align: 'end' });
+    openMenu(anchor, items, { align: anchor === plusBtn ? 'start' : 'end' });
 }
 
 function watchQr(form) {
