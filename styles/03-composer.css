@@ -279,16 +279,33 @@ html body.stx-shell #stx-plus.is-open {
     color: var(--stx-text-1);
 }
 
+/* Normalize third-party extension icon buttons inside #leftSendForm / #rightSendForm
+   WITHOUT touching `display` so hidden plugin controls stay hidden */
+html body.stx-shell:not(#_):not(#__) :is(#leftSendForm, #rightSendForm) > :not(#stx-plus):not(#extensionsMenuButton):not(#send_but):not(#mes_stop):not(#options_button) {
+    box-sizing: border-box !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    line-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+}
+
 /* Native Send & Stop Buttons
    ZERO `display` property here — SillyTavern's native CSS + jQuery .show()/.hide()
    controls visibility 100% natively so Send & Stop NEVER show simultaneously! */
 html body.stx-shell:not(#_):not(#__) #send_but,
 html body.stx-shell:not(#_):not(#__) #mes_stop {
+    box-sizing: border-box !important;
     width: 28px !important;
     height: 28px !important;
     min-width: 28px !important;
-    line-height: 28px !important;
+    line-height: 26px !important;
     text-align: center !important;
+    vertical-align: middle !important;
     margin: 0 !important;
     padding: 0 !important;
     border-radius: 50% !important;
@@ -298,9 +315,15 @@ html body.stx-shell:not(#_):not(#__) #mes_stop {
     font-size: 13px !important;
     opacity: 1 !important;
     cursor: pointer;
+    flex-shrink: 0 !important;
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 color var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #send_but::before,
+html body.stx-shell:not(#_):not(#__) #mes_stop::before {
+    display: block !important;
+    line-height: inherit !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #send_but {

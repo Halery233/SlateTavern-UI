@@ -343,6 +343,7 @@ html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.open
     visibility: visible !important;
     pointer-events: auto !important;
     transform: translateY(0) !important;
+    clip-path: none !important;
     transition: opacity 150ms var(--stx-ease),
                 transform 150ms var(--stx-ease),
                 visibility 0s linear 0s !important;

@@ -958,6 +958,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         --stx-insp-w: 100%;
         --stx-set-nav-w: 0px;
         --stx-set-head-h: 52px;
+        --stx-hub-head-h: 58px;
     }
 
     /* Hide PC rail, dim backdrop & desktop welcome screen on phone (replaced by full-screen Dock Hub) */
@@ -989,12 +990,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         display: none !important;
     }
     html body.stx-shell #stx-sidebar .stx-side-head {
-        height: auto;
-        padding: 16px 16px 10px;
+        height: var(--stx-hub-head-h);
+        padding: 10px 16px 6px;
+        align-items: center;
     }
     html body.stx-shell #stx-sidebar .stx-side-heading {
         font-size: 26px;
         font-weight: 700;
+        line-height: 1.2;
         letter-spacing: -0.025em;
     }
     html body.stx-shell #stx-sidebar .stx-nav-filter {
@@ -1010,15 +1013,9 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #stx-sidebar .stx-nav-filter svg {
         left: 11px;
     }
+    /* Phone uses the bottom Capsule Dock instead of the top horizontal segment bar */
     html body.stx-shell #stx-sidebar .stx-seg-capsule {
-        margin: 0 16px 10px;
-        padding: 3px;
-        border-radius: 12px;
-    }
-    html body.stx-shell #stx-sidebar .stx-seg-capsule button {
-        height: 32px;
-        border-radius: 9px;
-        font-size: 13.5px;
+        display: none !important;
     }
     html body.stx-shell #stx-sidebar .stx-side-list {
         padding: 2px 12px calc(92px + env(safe-area-inset-bottom, 0px));
@@ -1288,15 +1285,17 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         align-items: flex-end !important;
         row-gap: 0 !important;
         column-gap: 4px !important;
-        padding: 5px 6px !important;
+        padding: 6px 6px !important;
         border-radius: 22px !important;
-        min-height: 42px !important;
+        min-height: 44px !important;
     }
     html body.stx-shell:not(#_):not(#__) #leftSendForm {
         grid-column: 1 !important;
         grid-row: 1 !important;
         align-self: flex-end !important;
+        height: 32px !important;
         min-height: 32px !important;
+        align-items: center !important;
         gap: 2px !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea {
@@ -1305,8 +1304,8 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         height: 32px;
         min-height: 32px !important;
         max-height: 112px !important;
-        padding: 5px 4px !important;
-        font-size: 16px !important;
+        padding: 5px 6px !important;
+        font-size: 15px !important;
         line-height: 22px !important;
         box-sizing: border-box !important;
         overflow-y: auto !important;
@@ -1316,7 +1315,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         overflow-y: hidden !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea::placeholder {
-        font-size: 13.5px !important;
+        font-size: 14px !important;
         line-height: 22px !important;
         white-space: nowrap !important;
         overflow: hidden !important;
@@ -1326,16 +1325,29 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         grid-column: 3 !important;
         grid-row: 1 !important;
         align-self: flex-end !important;
+        height: 32px !important;
         min-height: 32px !important;
+        align-items: center !important;
         gap: 4px !important;
     }
     html body.stx-shell #stx-plus,
-    html body.stx-shell #extensionsMenuButton,
+    html body.stx-shell #extensionsMenuButton {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        line-height: 32px !important;
+        border-radius: 50% !important;
+    }
+    html body.stx-shell:not(#_):not(#__) :is(#leftSendForm, #rightSendForm) > :not(#stx-plus):not(#extensionsMenuButton):not(#send_but):not(#mes_stop):not(#options_button) {
+        min-width: 32px !important;
+        height: 32px !important;
+        line-height: 32px !important;
+    }
     html body.stx-shell:not(#_):not(#__) #send_but,
     html body.stx-shell:not(#_):not(#__) #mes_stop {
-        width: 30px !important;
-        height: 30px !important;
-        min-width: 30px !important;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
         line-height: 30px !important;
         border-radius: 50% !important;
     }
@@ -1384,6 +1396,28 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell[data-stx-set-dock] .stx-set-head .stx-set-back,
     html body.stx-shell[data-stx-set-dock] .stx-set-head [data-act="close"] {
         display: none !important;
+    }
+    /* Match all 4 Dock Hub headers (对话 / 角色 / 世界书 / 设置) to exact same 26px title & 58px height */
+    html body.stx-shell[data-stx-set-dock] .stx-set-nav-mobile-head,
+    html body.stx-shell[data-stx-set-dock] .stx-set-head {
+        height: var(--stx-hub-head-h) !important;
+        padding: 10px 16px 6px !important;
+        background: var(--stx-bg-canvas) !important;
+        border-bottom: none !important;
+    }
+    html body.stx-shell[data-stx-set-dock] .stx-set-nav-mobile-title,
+    html body.stx-shell[data-stx-set-dock] .stx-set-title {
+        font-size: 26px !important;
+        font-weight: 700 !important;
+        line-height: 1.2 !important;
+        letter-spacing: -0.025em !important;
+    }
+    html body.stx-shell[data-stx-set-dock] .stx-set-search {
+        margin: 0 16px 10px;
+    }
+    html body.stx-shell[data-stx-set-dock] .stx-set-search input {
+        height: 38px !important;
+        border-radius: 11px !important;
     }
     html body.stx-shell .stx-set-nav-mobile-acts {
         display: inline-flex;
@@ -1445,9 +1479,6 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         display: flex;
         flex-direction: column;
         gap: 6px;
-    }
-    html body.stx-shell[data-stx-set-dock] #top-settings-holder #WorldInfo.openDrawer {
-        padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
     }
     html body.stx-shell .stx-set-nav-group {
         display: block;
@@ -1568,6 +1599,13 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: calc(100% - var(--stx-set-head-h)) !important;
         padding: 10px 10px 24px !important;
         border-radius: 0 !important;
+    }
+    html body.stx-shell[data-stx-set-dock]:not(#_):not(#__) #top-settings-holder #WorldInfo.openDrawer {
+        top: var(--stx-hub-head-h) !important;
+        height: calc(100% - var(--stx-hub-head-h)) !important;
+        max-height: calc(100% - var(--stx-hub-head-h)) !important;
+        background: var(--stx-bg-canvas) !important;
+        padding: 6px 12px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
     }
     html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #left-nav-panel.openDrawer {
         padding: 8px 8px 24px !important;

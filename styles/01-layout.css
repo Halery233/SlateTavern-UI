@@ -60,7 +60,7 @@ html body.stx-shell #top-bar {
     display: none !important;
 }
 
-html body.stx-shell #top-settings-holder {
+html body.stx-shell:not(#_):not(#__) #top-settings-holder {
     pointer-events: none !important;
     background: none !important;
     border: 0 !important;
@@ -68,12 +68,11 @@ html body.stx-shell #top-settings-holder {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     transform: none !important;
-    isolation: auto !important;
-    z-index: auto !important;
+    z-index: 3005 !important;
 }
 
-html body.stx-shell[data-stx-set-open] #top-settings-holder,
-html body.stx-shell[data-stx-insp-open] #top-settings-holder {
+html body.stx-shell[data-stx-set-open]:not(#_):not(#__) #top-settings-holder,
+html body.stx-shell[data-stx-insp-open]:not(#_):not(#__) #top-settings-holder {
     display: flex !important;
     visibility: visible !important;
 }

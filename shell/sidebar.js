@@ -9,7 +9,7 @@ import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
     deleteGroupEntry, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
-    modCombo, isTauri, isCompact, uiZoom, avatarColor, initials, flag,
+    modCombo, isTauri, isCompact, isPhone, uiZoom, avatarColor, initials, flag,
 } from './util.js';
 
 const SECTIONS = {
@@ -461,10 +461,17 @@ function renderChars(frag) {
     const chars = (c.characters || [])
         .map((ch, idx) => ({ ch, idx }))
         .filter(x => x.ch && matchesFilter(x.ch.name, x.ch.data?.creator_notes, x.ch.description));
+    const phoneGroups = isPhone() ? (c.groups || []).filter(g => g && matchesFilter(g.name)) : [];
 
-    if (!chars.length) {
+    if (!chars.length && !phoneGroups.length) {
         frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的角色' : '还没有角色卡'));
         return;
+    }
+
+    if (phoneGroups.length) {
+        frag.append(h('div', 'stx-list-group', '群组'));
+        renderGroups(frag, true);
+        if (chars.length) frag.append(h('div', 'stx-list-group', '角色'));
     }
 
     const sortMode = getSegSort('chars');
@@ -506,11 +513,11 @@ function renderChars(frag) {
     }
 }
 
-function renderGroups(frag) {
+function renderGroups(frag, inline = false) {
     const c = ctx();
     const groups = (c.groups || []).filter(g => g && matchesFilter(g.name));
     if (!groups.length) {
-        frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的群组' : '还没有群组'));
+        if (!inline) frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的群组' : '还没有群组'));
         return;
     }
     const sortMode = getSegSort('groups');
