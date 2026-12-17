@@ -1,16 +1,14 @@
 // SlateTavern UI · Bottom Composer Dock.
 // Keeps ST's #send_form, #extensionsMenuButton (Wand), and any third-party buttons intact.
 // Adds:
-//   - #stx-plus   : Quick action menu (+ Attach, Continue, Regenerate, Impersonate, Author's Note, Chat Files)
-//   - #stx-model  : Live model switcher pill reading the active provider's <select>
-//   - Dock height sync (--stx-dock-h) & QR bar visibility sync.
+//   - #stx-plus   : Quick action menu (+ Attach, Continue, Regenerate, Impersonate, Author's Note, Chat Files, Model Switch)
+//   - Smooth auto-height sync for #send_textarea, dock height sync (--stx-dock-h), & QR bar visibility sync.
 
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
-import { ctx, h, guard, clickSt, openSettings, onlineStatus, isPhone } from './util.js';
+import { ctx, h, guard, clickSt, openSettings, isPhone } from './util.js';
 
 let plusBtn = null;
-let modelBtn = null;
 let ro = null;
 let qrMo = null;
 let cleanups = [];
@@ -40,19 +38,7 @@ export function mount() {
     });
     left.prepend(plusBtn);
 
-    modelBtn = guard(h('button'));
-    modelBtn.id = 'stx-model';
-    modelBtn.type = 'button';
-    modelBtn.title = '切换当前模型';
-    modelBtn.innerHTML = `<i class="stx-model-dot"></i><span class="stx-model-name">未连接</span>${icon('chevron-down', 12)}`;
-    modelBtn.addEventListener('click', () => {
-        if (modelBtn.classList.contains('is-open')) closeMenu();
-        else openModelMenu();
-    });
     const sendBut = document.getElementById('send_but');
-    if (sendBut && sendBut.parentElement === right) right.insertBefore(modelBtn, sendBut);
-    else right.prepend(modelBtn);
-
     const sync = () => syncText();
     for (const evt of ['input', 'keyup', 'change', 'focus', 'blur']) on(ta, evt, sync);
     on(sendBut, 'click', () => setTimeout(sync, 30));
@@ -74,7 +60,6 @@ export function mount() {
 
     watchQr(form);
     syncText();
-    updateModel();
     return true;
 }
 
@@ -86,25 +71,23 @@ export function unmount() {
     for (const fn of cleanups) fn();
     cleanups = [];
     plusBtn?.remove();
-    modelBtn?.remove();
-    plusBtn = modelBtn = null;
+    plusBtn = null;
     document.getElementById('send_form')?.classList.remove('stx-has-text');
     document.getElementById('send_textarea')?.style.removeProperty('height');
     document.getElementById('chat')?.style.removeProperty('--stx-dock-h');
 }
 
-function fitMobileTextarea(ta) {
+function fitTextarea(ta) {
     if (!ta) return;
-    if (!isPhone()) {
-        if (!ta.value && ta.style.height === '32px') ta.style.removeProperty('height');
-        return;
-    }
+    const phone = isPhone();
+    const minH = phone ? 32 : 30;
+    const maxH = phone ? 112 : 200;
     if (!ta.value) {
-        ta.style.height = '32px';
+        ta.style.height = `${minH}px`;
         return;
     }
-    ta.style.height = '32px';
-    const next = Math.min(112, Math.max(32, ta.scrollHeight));
+    ta.style.height = `${minH}px`;
+    const next = Math.min(maxH, Math.max(minH, ta.scrollHeight));
     ta.style.height = `${next}px`;
 }
 
@@ -113,14 +96,16 @@ export function syncText() {
     const ta = document.getElementById('send_textarea');
     if (!form || !ta) return;
     form.classList.toggle('stx-has-text', ta.value.trim().length > 0);
-    fitMobileTextarea(ta);
-    if (isPhone()) requestAnimationFrame(() => fitMobileTextarea(ta));
+    fitTextarea(ta);
+    requestAnimationFrame(() => fitTextarea(ta));
 }
+
+export function updateModel() {}
 
 function openPlusMenu() {
     const c = ctx();
     const inChat = c.characterId !== undefined || !!c.groupId;
-    const items = [
+    openMenu(plusBtn, [
         { label: '附加图片 / 文件', icon: 'paperclip', onSelect: () => clickSt('#attachFile') },
         { separator: true },
         { label: '继续生成 (Continue)', icon: 'play', disabled: !inChat, onSelect: () => clickSt('#option_continue') },
@@ -130,11 +115,9 @@ function openPlusMenu() {
         { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
         { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
         { label: '管理快速回复', icon: 'sliders', onSelect: () => openSettings('ext') },
-    ];
-    if (isPhone()) {
-        items.push({ separator: true }, { label: '切换当前模型…', icon: 'plug', onSelect: () => openModelMenu(plusBtn) });
-    }
-    openMenu(plusBtn, items, { align: 'start' });
+        { separator: true },
+        { label: '切换当前模型…', icon: 'plug', onSelect: () => openModelMenu(plusBtn) },
+    ], { align: 'start' });
 }
 
 /** Find the currently active model <select> or custom model <input> in ST's API panel */
@@ -168,57 +151,7 @@ function findActiveModelControl() {
     return null;
 }
 
-export function updateModel() {
-    if (!modelBtn) return;
-    const status = onlineStatus();
-    const online = status && status !== 'no_connection';
-    modelBtn.classList.toggle('is-offline', !online);
-
-    const c = ctx();
-    let fullLabel = '';
-    try {
-        if (typeof c.getChatCompletionModel === 'function') {
-            fullLabel = String(c.getChatCompletionModel() || '').trim();
-        }
-    } catch { /* fallback below */ }
-
-    if (!fullLabel) {
-        const ctl = findActiveModelControl();
-        if (ctl?.kind === 'select') {
-            const opt = ctl.el.selectedOptions?.[0];
-            fullLabel = opt?.textContent?.trim() || ctl.el.value || '';
-        } else if (ctl?.kind === 'input') {
-            fullLabel = ctl.el.value.trim();
-        }
-    }
-
-    if (!fullLabel) {
-        const cc = c.chatCompletionSettings;
-        if (cc) {
-            const src = cc.chat_completion_source;
-            const bySrc = {
-                openai: cc.openai_model,
-                claude: cc.claude_model,
-                makersuite: cc.google_model,
-                vertexai: cc.vertexai_model,
-                openrouter: cc.openrouter_model,
-                custom: cc.custom_model_id,
-                deepseek: cc.deepseek_model,
-                xai: cc.xai_model,
-                mistralai: cc.mistralai_model,
-                groq: cc.groq_model,
-            };
-            fullLabel = String(bySrc[src] || cc.custom_model_id || cc.openai_model || '').trim();
-        }
-    }
-
-    if (!fullLabel) fullLabel = online ? String(status) : '未连接 API';
-    const shortLabel = fullLabel.length > 26 ? fullLabel.slice(0, 25) + '…' : fullLabel;
-    modelBtn.querySelector('.stx-model-name').textContent = shortLabel;
-    modelBtn.title = `当前模型：${fullLabel}`;
-}
-
-function openModelMenu(anchor = modelBtn) {
+function openModelMenu(anchor = plusBtn) {
     const ctl = findActiveModelControl();
     if (!ctl || ctl.kind !== 'select' || !ctl.el.options.length) {
         openSettings('api');
@@ -237,12 +170,11 @@ function openModelMenu(anchor = modelBtn) {
                 sel.value = opt.value;
                 if (window.jQuery) window.jQuery(sel).trigger('change');
                 else sel.dispatchEvent(new Event('change', { bubbles: true }));
-                updateModel();
             },
         });
     }
     items.push({ separator: true }, { label: '打开 API 连接设置…', icon: 'plug', onSelect: () => openSettings('api') });
-    openMenu(anchor, items, { align: anchor === plusBtn ? 'start' : 'end' });
+    openMenu(anchor, items, { align: 'start' });
 }
 
 function watchQr(form) {

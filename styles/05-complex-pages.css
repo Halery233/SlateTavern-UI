@@ -336,24 +336,328 @@ html body.stx-shell #rm_api_block .checkbox_label {
 }
 
 /* ----------------------------------------------------------------------------
-   5. Persona (#PersonaManagement) & Backgrounds (#Backgrounds)
+   5. Persona Management (#PersonaManagement) & Backgrounds (#Backgrounds)
+   Modern Linear × Claude card workspace on PC & mobile (zero DOM mutations).
    ---------------------------------------------------------------------------- */
-html body.stx-shell #PersonaManagement .avatar-container,
-html body.stx-shell #PersonaManagement .persona_container {
-    border: 1px solid var(--stx-border) !important;
-    border-radius: var(--stx-r-card) !important;
-    background: var(--stx-bg-subtle) !important;
-    padding: 8px !important;
-    transition: border-color var(--stx-dur-fast) var(--stx-ease);
+html body.stx-shell #PersonaManagement {
+    box-sizing: border-box !important;
 }
-html body.stx-shell #PersonaManagement .avatar-container:hover,
-html body.stx-shell #PersonaManagement .persona_container:hover {
+
+/* Hide redundant native "人设管理" h3 (Settings header already displays title & lead) */
+html body.stx-shell #PersonaManagement h3 {
+    display: none !important;
+}
+
+html body.stx-shell #PersonaManagement > .flex-container {
+    gap: 12px !important;
+}
+
+html body.stx-shell #PersonaManagement > .flex-container > .flex-container:first-child {
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    margin: 0 0 2px !important;
+    padding: 0 !important;
+}
+
+html body.stx-shell #PersonaManagement > .flex-container > .flex-container:first-child > .flex1:empty,
+html body.stx-shell #PersonaManagement > .flex-container > .flex-container:first-child > .flex1:has(> h3) {
+    display: none !important;
+}
+
+/* Three Elevated Surface Cards: Persona List, Active Editor, Global Settings */
+html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(
+    .persona_management_left_column,
+    .persona_management_current_persona,
+    .persona_management_global_settings
+) {
+    box-sizing: border-box !important;
+    padding: 14px 16px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+}
+
+/* Replace clunky standoutHeader banners inside Persona cards with minimal hairline dividers */
+html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(
+    .persona_management_current_persona,
+    .persona_management_global_settings
+) > h4.standoutHeader {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+    border-radius: 0 !important;
+    padding: 0 0 9px !important;
+    margin: 0 0 12px !important;
+    font-size: 13px !important;
+    font-weight: 620 !important;
+    color: var(--stx-text-2) !important;
+    letter-spacing: 0.01em;
+}
+
+/* Left Column: Toolbar + Search + Create CTA */
+html body.stx-shell #PersonaManagement .persona_management_left_column {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+}
+
+html body.stx-shell #PersonaManagement .persona_management_left_column > .flex-container {
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #create_dummy_persona {
+    background: var(--stx-accent) !important;
+    border-color: transparent !important;
+    color: var(--stx-text-on-accent) !important;
+    font-weight: 560 !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #create_dummy_persona:hover {
+    background: var(--stx-accent-hover) !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_search_bar,
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_sort_order {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 8px !important;
+    background-color: var(--stx-bg-surface) !important;
+    margin: 0 !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_grid_toggle {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    margin: 0 !important;
+}
+
+/* Persona List & Grid Cards */
+html body.stx-shell #PersonaManagement #user_avatar_block {
+    gap: 6px !important;
+    padding: 2px 0 !important;
+    margin: 0 !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container,
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_container {
+    box-sizing: border-box !important;
+    border: 1px solid var(--stx-border-subtle) !important;
+    border-radius: 10px !important;
+    outline: none !important;
+    background: var(--stx-bg-surface) !important;
+    padding: 8px 10px !important;
+    margin: 0 !important;
+    gap: 10px !important;
+    align-items: center !important;
+    box-shadow: none !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease),
+                box-shadow var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container:hover,
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_container:hover {
+    background: var(--stx-bg-elevated) !important;
     border-color: var(--stx-border-strong) !important;
 }
-html body.stx-shell #PersonaManagement .avatar-container.selected,
-html body.stx-shell #PersonaManagement .persona_container.selected {
-    border-color: var(--stx-accent) !important;
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container.selected,
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_container.selected {
     background: var(--stx-accent-soft) !important;
+    border-color: var(--stx-accent) !important;
+    box-shadow: 0 0 0 1px var(--stx-accent-border) !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    border-radius: 9px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-subtle) !important;
+    flex-shrink: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+}
+
+html body.stx-shell #PersonaManagement #user_avatar_block.gridView .avatar-container {
+    flex-direction: column !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 10px 8px !important;
+    gap: 6px !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block.gridView .avatar-container .avatar {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    border-radius: 12px !important;
+}
+
+html body.stx-shell #PersonaManagement #user_avatar_block .avatar-container .ch_name {
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: var(--stx-text-1) !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+}
+html body.stx-shell #PersonaManagement #user_avatar_block .avatar-container .ch_description {
+    font-size: 12px !important;
+    color: var(--stx-text-3) !important;
+    line-height: 1.4 !important;
+    margin-top: 2px !important;
+}
+
+html body.stx-shell #PersonaManagement #persona_pagination_container {
+    margin-top: 2px !important;
+}
+html body.stx-shell #PersonaManagement .paginationjs-nav {
+    font-size: 12px !important;
+    color: var(--stx-text-3) !important;
+}
+
+/* Right Column: Active Persona Hero Header, Action Strip, Editorial Bio Editor */
+html body.stx-shell #PersonaManagement #persona_controls {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px 8px !important;
+    margin-bottom: 14px !important;
+}
+
+html body.stx-shell #PersonaManagement #persona_controls > .persona_name,
+html body.stx-shell #PersonaManagement #your_name {
+    flex: 1 1 100% !important;
+    margin: 0 !important;
+    padding: 0 2px !important;
+    font-size: 18px !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.015em;
+    line-height: 1.3 !important;
+    color: var(--stx-text-1) !important;
+    opacity: 1 !important;
+}
+
+html body.stx-shell #PersonaManagement #persona_controls > .persona_controls_buttons_block {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 0 !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > .persona_controls_buttons_block > .menu_button {
+    min-width: 32px !important;
+    height: 32px !important;
+    padding: 0 9px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    background: var(--stx-bg-surface) !important;
+    border: 1px solid var(--stx-border) !important;
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > .persona_controls_buttons_block > .menu_button:hover {
+    background: var(--stx-bg-elevated) !important;
+    border-color: var(--stx-border-strong) !important;
+    color: var(--stx-text-1) !important;
+}
+
+html body.stx-shell #PersonaManagement #persona_controls > label {
+    flex: 1 1 150px !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    color: var(--stx-text-3) !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > label > select {
+    width: 100% !important;
+    height: 32px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    background-color: var(--stx-bg-surface) !important;
+}
+
+/* Description Header + Token Pill + Editorial Textarea */
+html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween {
+    align-items: center !important;
+    margin: 4px 0 8px !important;
+}
+html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween > h4 {
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell #PersonaManagement .persona_management_current_persona .extension_token_counter {
+    font-family: var(--stx-mono) !important;
+    font-size: 11.5px !important;
+    color: var(--stx-text-3) !important;
+    background: var(--stx-bg-subtle) !important;
+    border: 1px solid var(--stx-border-subtle) !important;
+    border-radius: 99px !important;
+    padding: 2px 8px !important;
+    line-height: 1.35 !important;
+}
+
+html body.stx-shell:not(#_):not(#__) #PersonaManagement textarea#persona_description {
+    width: 100% !important;
+    min-height: 180px !important;
+    padding: 11px 13px !important;
+    border-radius: 10px !important;
+    background-color: var(--stx-bg-surface) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    font-family: var(--stx-read-font) !important;
+    font-size: var(--stx-ui-size) !important;
+    line-height: 1.65 !important;
+    box-sizing: border-box !important;
+}
+
+/* Persona Bindings / Connections */
+html body.stx-shell #PersonaManagement #persona_connections_buttons {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 12px 0 0 !important;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell #PersonaManagement #persona_connections_list {
+    margin: 8px 0 0 !important;
+    font-size: 12.5px !important;
+    color: var(--stx-text-2) !important;
+    line-height: 1.55 !important;
+}
+
+/* Global Persona Settings: Hairline Grouped Rows (matches Appearance settings) */
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings > .range-block {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 8px 2px !important;
+    margin: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings > .range-block + .range-block {
+    border-top: 1px solid var(--stx-border-subtle) !important;
 }
 
 html body.stx-shell #Backgrounds .bg_example {

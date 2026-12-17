@@ -32,6 +32,8 @@ let openNow = false;
 let currentPageId = 'look';
 let mobileView = 'detail';
 let navigating = false;
+let openSeq = 0;
+let closeTimer = 0;
 let extraDrawerPages = []; // Discovered third-party drawers inside #top-settings-holder
 
 function allPages() {
@@ -144,7 +146,13 @@ export function mount() {
 }
 
 export function unmount() {
-    if (openNow) close();
+    clearTimeout(closeTimer);
+    closeTimer = 0;
+    if (openNow) {
+        openNow = false;
+        flag.set('stx-set-open', false);
+        closeOpenDrawers();
+    }
     delete document.body.dataset.stxSetMobileView;
     registerSettings(null);
     dim?.remove();
@@ -181,24 +189,47 @@ function renderNav(filterText) {
 
 export async function open(pageId = null) {
     if (!modal) return;
+    clearTimeout(closeTimer);
+    closeTimer = 0;
+    const seq = ++openSeq;
+    const wasOpen = openNow;
     openNow = true;
-    flag.set('stx-set-open', true);
+
     if (isPhone() && !pageId) {
         setMobileView('menu');
         await closeOpenDrawers();
+        if (seq !== openSeq || !openNow) return;
+        flag.set('stx-set-open', true);
         return;
     }
+
     const target = pageId || currentPageId || 'look';
     await selectPage(target);
+    if (seq !== openSeq || !openNow) return;
+    if (!wasOpen) {
+        // Commit closed/pre-reveal layout on the newly opened drawer, then reveal frame + drawer together
+        void modal.offsetHeight;
+        requestAnimationFrame(() => {
+            if (seq === openSeq && openNow) flag.set('stx-set-open', true);
+        });
+    } else {
+        flag.set('stx-set-open', true);
+    }
 }
 
 export async function close() {
     if (!openNow) return;
+    const seq = ++openSeq;
     openNow = false;
     flag.set('stx-set-open', false);
-    delete document.body.dataset.stxSetMobileView;
-    modal?.removeAttribute('data-mobile-view');
-    await closeOpenDrawers();
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(async () => {
+        closeTimer = 0;
+        if (seq !== openSeq || openNow) return;
+        delete document.body.dataset.stxSetMobileView;
+        modal?.removeAttribute('data-mobile-view');
+        await closeOpenDrawers();
+    }, 160);
 }
 
 export async function selectPage(pageId) {
@@ -552,7 +583,7 @@ function renderAboutPage(body) {
             <div class="stx-card-group">
                 <div class="stx-set-row">
                     <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.5</span>
+                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.6</span>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>

@@ -28,7 +28,7 @@ html body.stx-shell[data-stx-set-open] #stx-set-dim {
     pointer-events: auto;
 }
 
-/* Modal Window Frame */
+/* Modal Window Frame (synchronized 150ms fade + 5px rise with right-pane native drawers — zero split!) */
 html body.stx-shell #stx-settings {
     position: fixed;
     top: var(--stx-set-top);
@@ -43,15 +43,21 @@ html body.stx-shell #stx-settings {
     display: flex;
     overflow: hidden;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transform: translateY(6px) scale(0.99);
-    transition: opacity var(--stx-dur) var(--stx-ease),
-                transform var(--stx-dur) var(--stx-ease);
+    transform: translateY(5px);
+    transition: opacity 150ms var(--stx-ease),
+                transform 150ms var(--stx-ease),
+                visibility 0s linear 150ms;
 }
 html body.stx-shell[data-stx-set-open] #stx-settings {
     opacity: 1;
+    visibility: visible;
     pointer-events: auto;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
+    transition: opacity 150ms var(--stx-ease),
+                transform 150ms var(--stx-ease),
+                visibility 0s linear 0s;
 }
 
 /* Left Navigation Pane */
@@ -232,8 +238,10 @@ html body.stx-shell .stx-set-nav-list {
 
 /* ----------------------------------------------------------------------------
    Positioning ST Native Drawers inside the Modal
+   Locked to the exact same opacity + translateY(5px) curve as #stx-settings
+   so open & close animate as ONE single unified window (zero split / pop-in!).
    ---------------------------------------------------------------------------- */
-html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
+html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
     position: fixed !important;
     inset: auto !important;
     top: calc(var(--stx-set-top) + var(--stx-set-head-h)) !important;
@@ -247,11 +255,6 @@ html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.open
     margin: 0 !important;
     padding: 18px 20px 32px !important;
     display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    animation: none !important;
     background: var(--stx-bg-surface) !important;
     color: var(--stx-text-1) !important;
     border: none !important;
@@ -259,28 +262,45 @@ html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.open
     box-shadow: none !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    pointer-events: auto !important;
     z-index: 3010 !important;
+    animation: none !important;
+    scrollbar-width: none !important;
+    /* Closed / pre-reveal state: hidden & offset identically to #stx-settings */
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(5px) !important;
+    transition: opacity 150ms var(--stx-ease),
+                transform 150ms var(--stx-ease),
+                visibility 0s linear 150ms !important;
+}
+html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
+    transition: opacity 150ms var(--stx-ease),
+                transform 150ms var(--stx-ease),
+                visibility 0s linear 0s !important;
+}
+html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *,
+html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
     scrollbar-width: none !important;
 }
-html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *,
-html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
-    scrollbar-width: none !important;
-}
-html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)::-webkit-scrollbar,
-html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *::-webkit-scrollbar {
+html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)::-webkit-scrollbar,
+html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;
     height: 0 !important;
 }
 
-html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer {
+html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer {
     display: flex !important;
     flex-direction: column !important;
     overflow-y: hidden !important;
     padding: 14px 16px 28px !important;
 }
-html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
+html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     height: auto !important;
@@ -294,15 +314,11 @@ html body.stx-shell #top-settings-holder .drawer-content:not(.openDrawer) {
     transition: none !important;
     animation: none !important;
 }
-html body.stx-shell:not([data-stx-set-open]) #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
-    visibility: hidden !important;
-    pointer-events: none !important;
-}
 html body.stx-shell[data-stx-set-open] #right-nav-panel {
     visibility: hidden !important;
     pointer-events: none !important;
 }
-html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) :is(.drawer-pin, #lm_button_panel_pin_div, #WI_panel_pin_div, #LNavLockOn, #WI_pin, #NavLockOn) {
+html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) :is(.drawer-pin, #lm_button_panel_pin_div, #WI_panel_pin_div, #LNavLockOn, #WI_pin, #NavLockOn) {
     display: none !important;
 }
 

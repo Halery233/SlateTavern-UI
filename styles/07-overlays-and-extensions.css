@@ -1017,9 +1017,6 @@ html body.stx-shell #stx-mobile-dim {
         min-height: 32px !important;
         gap: 4px !important;
     }
-    html body.stx-shell:not(#_):not(#__) #stx-model {
-        display: none !important;
-    }
     html body.stx-shell #stx-plus,
     html body.stx-shell #extensionsMenuButton,
     html body.stx-shell:not(#_):not(#__) #send_but,
@@ -1253,7 +1250,7 @@ html body.stx-shell #stx-mobile-dim {
     html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #stx-settings .stx-set-nav {
         display: none !important;
     }
-    html body.stx-shell[data-stx-set-open]:not([data-stx-set-mobile-view="menu"]) #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
+    html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
         top: var(--stx-set-head-h) !important;
         left: 0 !important;
         width: 100% !important;
@@ -1263,7 +1260,10 @@ html body.stx-shell #stx-mobile-dim {
         padding: 10px 10px 24px !important;
         border-radius: 0 !important;
     }
-    html body.stx-shell[data-stx-set-open]:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #left-nav-panel.openDrawer {
+    html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #left-nav-panel.openDrawer {
+        padding: 8px 8px 24px !important;
+    }
+    html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #PersonaManagement.openDrawer {
         padding: 8px 8px 24px !important;
     }
     html body.stx-shell #left-nav-panel .range-block {
@@ -1317,7 +1317,29 @@ html body.stx-shell #stx-mobile-dim {
         padding: 0 8px;
     }
 
-    /* Native World Info, Popups & Command Palette on Phone */
+    /* Native Persona Management, World Info, Popups & Command Palette on Phone */
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(
+        .persona_management_left_column,
+        .persona_management_current_persona,
+        .persona_management_global_settings
+    ) {
+        padding: 12px 12px !important;
+    }
+    html body.stx-shell #PersonaManagement .persona_management_left_column > .flex-container {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    html body.stx-shell #PersonaManagement #persona_controls > .persona_controls_buttons_block {
+        width: 100% !important;
+        justify-content: space-between !important;
+    }
+    html body.stx-shell #PersonaManagement #persona_controls > label {
+        flex: 1 1 100% !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement textarea#persona_description {
+        min-height: 140px !important;
+    }
     html body.stx-shell #WorldInfo #WIEntryHeaderTitlesPC {
         display: none !important;
     }
