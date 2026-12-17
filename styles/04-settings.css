@@ -216,6 +216,18 @@ html body.stx-shell .stx-set-body {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
     padding: 20px 24px 32px;
+    scrollbar-width: none;
+}
+html body.stx-shell .stx-set-body::-webkit-scrollbar,
+html body.stx-shell .stx-set-nav::-webkit-scrollbar,
+html body.stx-shell .stx-set-nav-list::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+html body.stx-shell .stx-set-nav,
+html body.stx-shell .stx-set-nav-list {
+    scrollbar-width: none;
 }
 
 /* ----------------------------------------------------------------------------
@@ -233,7 +245,7 @@ html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.open
     min-height: 0 !important;
     max-height: calc(var(--stx-set-h) - var(--stx-set-head-h)) !important;
     margin: 0 !important;
-    padding: 18px 24px 32px !important;
+    padding: 18px 20px 32px !important;
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
@@ -249,19 +261,32 @@ html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.open
     overflow-x: hidden !important;
     pointer-events: auto !important;
     z-index: 3010 !important;
+    scrollbar-width: none !important;
+}
+html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *,
+html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
+    scrollbar-width: none !important;
+}
+html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)::-webkit-scrollbar,
+html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
 }
 
 html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer {
     display: flex !important;
     flex-direction: column !important;
     overflow-y: hidden !important;
+    padding: 14px 16px 28px !important;
 }
 html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     height: auto !important;
     overflow-y: auto !important;
-    padding-right: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
 html body.stx-shell #top-settings-holder .drawer-content:not(.openDrawer) {

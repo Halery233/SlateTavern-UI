@@ -173,8 +173,30 @@ html body.stx-shell #left-nav-panel > a.topRightInset {
 }
 
 html body.stx-shell #left-nav-panel > .scrollableInner {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Strip stacked native horizontal padding/width constraints inside Presets so controls span full panel width */
+html body.stx-shell #left-nav-panel > .scrollableInner > div,
+html body.stx-shell #left-nav-panel :is(
+    #openai_settings,
+    #kobold_api-settings,
+    #novel_api-settings,
+    #textgenerationwebui_api-settings,
+    #completion_prompt_manager,
+    #left-nav-panel-content
+) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box !important;
 }
 
 html body.stx-shell #left-nav-panel .range-block {
@@ -182,7 +204,7 @@ html body.stx-shell #left-nav-panel .range-block {
     border-radius: var(--stx-r-row);
     background: var(--stx-bg-subtle);
     border: 1px solid var(--stx-border-subtle);
-    margin-bottom: 8px;
+    margin: 0 0 8px !important;
 }
 
 html body.stx-shell #completion_prompt_manager_list {

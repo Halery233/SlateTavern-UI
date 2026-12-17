@@ -1,9 +1,10 @@
-// SlateTavern UI · Mobile Touch Swipe Gestures & Android Back-Navigation Hook.
+// SlateTavern UI · Mobile Touch Swipe Gestures, ST Swipe Takeover & Android Back Hook.
+// - Takes over horizontal touch swipes on mobile and cleanly blocks SillyTavern's native
+//   swipe-to-reroll / switch-greeting gesture (without disabling `<` `>` swipe arrows).
 // - Swipe right  → open left sidebar (or go back from mobile Settings detail to menu, or close right inspector)
 // - Swipe left   → close left sidebar (or open right inspector when in chat)
 // - Integrates with TauriTavern's `window.__TAURITAVERN_HANDLE_BACK__()` contract so Android system back
 //   closes Shell overlays cleanly and guards against accidental single-swipe app exit on root screen.
-// Passive touch listeners only (zero scroll jank); ignores horizontal scrollers, inputs, popups, and QR bar.
 
 import { isMenuOpen, closeMenu } from './menu.js';
 import { ctx, flag, isCompact, setInspector, getSettings, getPalette, toast } from './util.js';
@@ -11,14 +12,17 @@ import { ctx, flag, isCompact, setInspector, getSettings, getPalette, toast } fr
 let onStart = null;
 let onEnd = null;
 let onCancel = null;
+let onStSwipe = null;
 let tracking = null;
 let mounted = false;
 let origHandleBack = null;
 let wrappedHandleBack = null;
 let lastRootBackAt = 0;
+let savedStGestures = null;
 
 const IGNORE_SELECTOR = 'input, textarea, select, [contenteditable="true"], #qr--bar, #qr-bar, pre, table, .select2-container, iframe';
 const NATIVE_POPUP_SELECTOR = 'dialog.popup[open], .TH-popup, #dialogue_popup[style*="display: block"], #completion_prompt_manager_popup[style*="display: block"], #character_popup[style*="display: block"], #select_chat_popup[style*="display: block"]';
+const ST_SWIPE_EVENTS = ['swiped-left', 'swiped-right', 'swiped', 'swipeleft', 'swiperight'];
 
 function hasHorizontalScroll(el) {
     let cur = el;
@@ -36,6 +40,27 @@ function hasHorizontalScroll(el) {
 function hasBlockingOverlay() {
     if (isMenuOpen() || getPalette()?.isOpen?.()) return true;
     return !!document.querySelector(NATIVE_POPUP_SELECTOR);
+}
+
+/** Suppress ST's native mobile horizontal swipe-to-reroll/greeting gesture in memory while Shell runs on compact screens */
+export function suppressStGestures() {
+    if (!mounted || !isCompact()) return;
+    const pu = ctx().powerUserSettings;
+    if (pu && pu.gestures) {
+        if (savedStGestures === null) savedStGestures = true;
+        pu.gestures = false;
+    }
+    const cb = document.getElementById('gestures-checkbox');
+    if (cb && cb.checked) cb.checked = false;
+}
+
+function restoreStGestures() {
+    if (savedStGestures === null) return;
+    const pu = ctx().powerUserSettings;
+    if (pu) pu.gestures = savedStGestures;
+    const cb = document.getElementById('gestures-checkbox');
+    if (cb) cb.checked = !!savedStGestures;
+    savedStGestures = null;
 }
 
 function installBackHook(api) {
@@ -118,10 +143,22 @@ export function mount(api) {
     unmount();
     mounted = true;
 
+    suppressStGestures();
     installBackHook(api);
     if (!wrappedHandleBack && window.__TAURITAVERN_MAIN_READY__?.then) {
         window.__TAURITAVERN_MAIN_READY__.then(() => installBackHook(api)).catch(() => {});
     }
+
+    // Block ST's swiped-left / swiped-right custom events on mobile before #chat/document listeners run
+    onStSwipe = e => {
+        if (!isCompact()) return;
+        const t = e.target;
+        if (t === document || t === document.body || (t instanceof Element && t.closest('#chat, #sheld, #stx-shell, #stx-header, #stx-welcome'))) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+        }
+    };
+    for (const evt of ST_SWIPE_EVENTS) window.addEventListener(evt, onStSwipe, true);
 
     onStart = e => {
         tracking = null;
@@ -137,7 +174,6 @@ export function mount(api) {
             y: t.clientY,
             at: Date.now(),
             target,
-            vw: window.innerWidth,
         };
     };
 
@@ -154,12 +190,13 @@ export function mount(api) {
         const dy = t.clientY - start.y;
         const absX = Math.abs(dx);
         const absY = Math.abs(dy);
-        if (absX < 58 || absX < absY * 1.45) return;
+        if (absX < 56 || absX < absY * 1.4) return;
 
         // 1. Mobile Settings Level 2 (detail) → swipe right from anywhere returns to Level 1 menu
         const settings = getSettings();
         if (settings?.isOpen?.()) {
-            if (dx > 60 && settings.isMobileDetail?.()) {
+            if (dx > 58 && settings.isMobileDetail?.()) {
+                e.stopPropagation();
                 settings.showMobileMenu();
             }
             return;
@@ -170,44 +207,46 @@ export function mount(api) {
 
         // 2. Close an already-open drawer
         if (sideOpen) {
-            if (dx < -55) api.setCollapsed(true);
+            if (dx < -52) {
+                e.stopPropagation();
+                api.setCollapsed(true);
+            }
             return;
         }
         if (inspOpen) {
-            if (dx > 55) setInspector(false);
+            if (dx > 52) {
+                e.stopPropagation();
+                setInspector(false);
+            }
             return;
         }
 
-        // 3. Open left sidebar (swipe right) or right inspector (swipe left)
-        // Respect ST's optional swipe-to-regenerate gesture on #chat when enabled
-        const stGesturesOn = !!ctx().powerUserSettings?.gestures;
-        const onHeaderOrWelcome = !!start.target.closest('#stx-header, #stx-welcome');
-        const zone = Math.max(115, start.vw * 0.42);
-
+        // 3. Full-screen horizontal swipe: right opens left sidebar, left opens right inspector (in chat)
         if (dx > 0) {
-            if (onHeaderOrWelcome || !stGesturesOn || start.x <= zone) {
-                api.setCollapsed(false);
-            }
-        } else {
-            const onWelcome = !!start.target.closest('#stx-welcome');
-            if (!onWelcome && (onHeaderOrWelcome || !stGesturesOn || start.x >= start.vw - zone)) {
-                setInspector(true);
-            }
+            e.stopPropagation();
+            api.setCollapsed(false);
+        } else if (!start.target.closest('#stx-welcome')) {
+            e.stopPropagation();
+            setInspector(true);
         }
     };
 
     onCancel = () => { tracking = null; };
 
-    document.addEventListener('touchstart', onStart, { passive: true, capture: true });
-    document.addEventListener('touchend', onEnd, { passive: true, capture: true });
-    document.addEventListener('touchcancel', onCancel, { passive: true, capture: true });
+    window.addEventListener('touchstart', onStart, { passive: true, capture: true });
+    window.addEventListener('touchend', onEnd, { passive: true, capture: true });
+    window.addEventListener('touchcancel', onCancel, { passive: true, capture: true });
 }
 
 export function unmount() {
     mounted = false;
     uninstallBackHook();
-    if (onStart) document.removeEventListener('touchstart', onStart, true);
-    if (onEnd) document.removeEventListener('touchend', onEnd, true);
-    if (onCancel) document.removeEventListener('touchcancel', onCancel, true);
-    onStart = onEnd = onCancel = tracking = null;
+    restoreStGestures();
+    if (onStSwipe) {
+        for (const evt of ST_SWIPE_EVENTS) window.removeEventListener(evt, onStSwipe, true);
+    }
+    if (onStart) window.removeEventListener('touchstart', onStart, true);
+    if (onEnd) window.removeEventListener('touchend', onEnd, true);
+    if (onCancel) window.removeEventListener('touchcancel', onCancel, true);
+    onStart = onEnd = onCancel = onStSwipe = tracking = null;
 }

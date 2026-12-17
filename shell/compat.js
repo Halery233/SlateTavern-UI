@@ -7,11 +7,9 @@
 //    forcibly closing sibling plugin panels.
 
 import { BUILTIN_DRAWER_IDS, clickSt, openSettings, getSettings } from './util.js';
-import { syncFloating } from './header.js';
 import { renderRailExtensions } from './sidebar.js';
 
 let holderMo = null;
-let movingMo = null;
 let movingClick = null;
 let scanTimer = 0;
 let topZ = 4010;
@@ -99,11 +97,9 @@ export function mount() {
         discoverTopbarExtensions();
     }
 
-    // Co-existable floating panels in #movingDivs: click-to-front + header sync
+    // Co-existable floating panels in #movingDivs: click-to-front
     const mov = document.getElementById('movingDivs');
     if (mov) {
-        movingMo = new MutationObserver(() => syncFloating());
-        movingMo.observe(mov, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
         movingClick = e => {
             const panel = e.target.closest?.('#movingDivs > .drawer-content');
             if (panel) panel.style.zIndex = String(++topZ);
@@ -115,7 +111,6 @@ export function mount() {
 export function unmount() {
     clearTimeout(scanTimer);
     holderMo?.disconnect();
-    movingMo?.disconnect();
     if (movingClick) document.getElementById('movingDivs')?.removeEventListener('pointerdown', movingClick, true);
-    holderMo = movingMo = movingClick = null;
+    holderMo = movingClick = null;
 }

@@ -226,7 +226,7 @@ export async function enable({ appReady = false } = {}) {
         for (const t of [
             E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
             E.MAIN_API_CHANGED, E.SETTINGS_UPDATED, E.CONNECTION_PROFILE_LOADED, E.SETTINGS_LOADED,
-        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); }));
+        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
 
         for (const t of [E.MESSAGE_SENT, E.GENERATION_ENDED, E.GENERATION_STOPPED, E.IMPERSONATE_READY]) {
             listen(t, safe(() => setTimeout(composer.syncText, 0)));
@@ -273,6 +273,7 @@ async function onReady() {
     readyDone = true;
     await importStPinsOnce();
     applyAppearance();
+    gestures.suppressStGestures();
     sidebar.updateFooter();
     header.updateTitle();
     composer.updateModel();

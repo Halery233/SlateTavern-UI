@@ -15,7 +15,7 @@ import {
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
-    { id: 'ai',      group: '模型与提示', name: '生成参数',       icon: 'sliders',     panel: SET_PANELS.ai,      lead: '预设、提示词顺序、上下文长度与采样参数。' },
+    { id: 'ai',      group: '模型与提示', name: '预设',           icon: 'sliders',     panel: SET_PANELS.ai,      lead: '预设、提示词顺序、上下文长度与采样参数。' },
     { id: 'fmt',     group: '模型与提示', name: '提示词与格式',   icon: 'text-quote',  panel: SET_PANELS.fmt,     lead: '上下文模板、指令模式与高级格式化。' },
     { id: 'wi',      group: '世界与角色', name: '世界书',         icon: 'book-marked', panel: SET_PANELS.wi,      lead: '全局、角色与对话绑定的世界书条目。' },
     { id: 'persona', group: '世界与角色', name: '人设',           icon: 'contact',     panel: SET_PANELS.persona, lead: '对话中的身份、头像与描述。' },
@@ -552,7 +552,7 @@ function renderAboutPage(body) {
             <div class="stx-card-group">
                 <div class="stx-set-row">
                     <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.4</span>
+                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.5</span>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>

@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import {
     ctx, h, guard, fmtTime, fmtNum, clickSt, openEntry, openSettings,
-    setInspector, modCombo, isFloatingOpen, getStBookmarks,
+    setInspector, modCombo, getStBookmarks,
 } from './util.js';
 import { getRecent, isLoaded, byLastMes, avatarEl, setSegment } from './sidebar.js';
 
@@ -31,9 +31,6 @@ export function mount(shell, api) {
             <button type="button" class="stx-tool" data-act="wi" title="世界书">
                 ${icon('book-open', 14)}<span>世界书</span>
             </button>
-            <button type="button" class="stx-tool" data-act="an" title="作者注释">
-                ${icon('notebook-pen', 14)}<span>作者注释</span>
-            </button>
             <span class="stx-head-sep"></span>
             <button type="button" class="stx-ib" data-act="insp" aria-label="右侧检视器" aria-pressed="false" title="角色 / 本次对话 (${modCombo('.')})">${icon('panel-right', 16)}</button>
         </div>
@@ -46,7 +43,6 @@ export function mount(shell, api) {
         if (act === 'toggle-nav') api.setCollapsed(!document.body.hasAttribute('data-stx-side-collapsed'));
         else if (act === 'title') openChatMenu(b);
         else if (act === 'wi') openSettings('wi');
-        else if (act === 'an') clickSt('#option_toggle_AN');
         else if (act === 'insp') setInspector();
     });
 
@@ -104,13 +100,7 @@ export function syncInspectorButton(open) {
     btn.setAttribute('aria-pressed', String(!!open));
 }
 
-export function syncFloating() {
-    const an = header?.querySelector('[data-act="an"]');
-    if (!an) return;
-    const open = isFloatingOpen('floatingPrompt');
-    an.classList.toggle('is-on', open);
-    an.setAttribute('aria-pressed', String(open));
-}
+export function syncFloating() {}
 
 const stShown = id => {
     const el = document.getElementById(id);
@@ -166,8 +156,6 @@ export function updateTitle() {
     subEl.classList.toggle('is-gen', generating);
 
     header.querySelector('[data-act="wi"]')?.classList.toggle('has-data', !!world);
-    header.querySelector('[data-act="an"]')?.classList.toggle('has-data', !!String(c.chatMetadata?.note_prompt ?? '').trim());
-    syncFloating();
 }
 
 function greeting() {

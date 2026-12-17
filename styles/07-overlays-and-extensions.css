@@ -818,6 +818,18 @@ html body.stx-shell #stx-mobile-dim {
         border-bottom: none !important;
     }
 
+    /* Gesture-first phone header: hide left/right sidebar toggle buttons (swipe right/left to open) */
+    html body.stx-shell #stx-header [data-act="toggle-nav"],
+    html body.stx-shell #stx-header [data-act="insp"] {
+        display: none !important;
+    }
+    html body.stx-shell[data-stx-welcome] #stx-header {
+        display: none !important;
+    }
+    html body.stx-shell[data-stx-welcome]:not(#_):not(#__) #stx-welcome {
+        top: 0 !important;
+    }
+
     /* Larger tap targets & uncluttered phone header */
     html body.stx-shell .stx-ib,
     html body.stx-shell .stx-tool {
@@ -834,19 +846,13 @@ html body.stx-shell #stx-mobile-dim {
         height: 30px;
     }
 
-    /* Hide layout-consuming scrollbars on phone so chat & sheets stay 100% left/right symmetric */
-    html body.stx-shell #chat,
-    html body.stx-shell .stx-set-body,
-    html body.stx-shell .stx-set-nav-list,
-    html body.stx-shell .stx-list,
-    html body.stx-shell #top-settings-holder .drawer-content {
+    /* Completely hide all layout-consuming scrollbars across phone UI (chat, sidebar, presets, settings) */
+    html body.stx-shell,
+    html body.stx-shell * {
         scrollbar-width: none !important;
     }
-    html body.stx-shell #chat::-webkit-scrollbar,
-    html body.stx-shell .stx-set-body::-webkit-scrollbar,
-    html body.stx-shell .stx-set-nav-list::-webkit-scrollbar,
-    html body.stx-shell .stx-list::-webkit-scrollbar,
-    html body.stx-shell #top-settings-holder .drawer-content::-webkit-scrollbar {
+    html body.stx-shell::-webkit-scrollbar,
+    html body.stx-shell *::-webkit-scrollbar {
         display: none !important;
         width: 0 !important;
         height: 0 !important;
@@ -1234,7 +1240,7 @@ html body.stx-shell #stx-mobile-dim {
         display: none;
     }
     html body.stx-shell .stx-set-body {
-        padding: 14px 14px 28px;
+        padding: 12px 10px 24px;
     }
 
     /* Toggle between Level 1 Menu and Level 2 Detail */
@@ -1254,8 +1260,27 @@ html body.stx-shell #stx-mobile-dim {
         max-width: 100% !important;
         height: calc(100% - var(--stx-set-head-h)) !important;
         max-height: calc(100% - var(--stx-set-head-h)) !important;
-        padding: 14px 14px 28px !important;
+        padding: 10px 10px 24px !important;
         border-radius: 0 !important;
+    }
+    html body.stx-shell[data-stx-set-open]:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #left-nav-panel.openDrawer {
+        padding: 8px 8px 24px !important;
+    }
+    html body.stx-shell #left-nav-panel .range-block {
+        padding: 7px 8px !important;
+        margin-bottom: 6px !important;
+    }
+    html body.stx-shell #left-nav-panel .inline-drawer-header {
+        padding: 9px 10px !important;
+    }
+    html body.stx-shell #left-nav-panel .inline-drawer-content {
+        padding: 10px 8px 12px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_list {
+        padding: 2px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt {
+        padding: 7px 6px !important;
     }
 
     /* Stack Appearance rows vertically on phone (keep single checkbox rows horizontal) */
