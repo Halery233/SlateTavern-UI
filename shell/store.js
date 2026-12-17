@@ -1,0 +1,279 @@
+// SlateTavern UI v2.0 · State Storage & 4-Palette Appearance Manager.
+
+const LS_PREFIX = 'stx.';
+
+export const local = {
+    get(key, fallback = null) {
+        try {
+            const v = localStorage.getItem(LS_PREFIX + key);
+            return v === null ? fallback : JSON.parse(v);
+        } catch {
+            return fallback;
+        }
+    },
+    set(key, value) {
+        try { localStorage.setItem(LS_PREFIX + key, JSON.stringify(value)); } catch { /* ignore */ }
+    },
+};
+
+export const ctx = () => SillyTavern.getContext();
+
+export function account() {
+    const es = ctx().extensionSettings;
+    if (!es.slateTavern || typeof es.slateTavern !== 'object') es.slateTavern = {};
+    const s = es.slateTavern;
+    if (!s.pins || typeof s.pins !== 'object' || Array.isArray(s.pins)) s.pins = {};
+    return s;
+}
+
+export function saveAccount() {
+    ctx().saveSettingsDebounced?.();
+}
+
+export const PALETTES = [
+    { id: 'linear', name: 'Linear 冷调', desc: '中性冷灰与高对比度层次' },
+    { id: 'claude', name: 'Claude 暖调', desc: '暖炭与纸质低眩光层次' },
+];
+
+export const SCHEMES = [
+    { id: 'dark',  name: '深色' },
+    { id: 'light', name: '浅色' },
+    { id: 'auto',  name: '跟随系统' },
+];
+
+export const ACCENTS = [
+    { id: 'auto',       name: '跟随主题', color: 'conic-gradient(from 135deg, #5e6ad2, #d97757, #5e6ad2)' },
+    { id: 'indigo',     name: 'Linear 靛蓝', color: '#5e6ad2' },
+    { id: 'terracotta', name: 'Claude 陶红', color: '#d97757' },
+    { id: 'blue',       name: '晴蓝', color: '#3b82f6' },
+    { id: 'emerald',    name: '森绿', color: '#10b981' },
+    { id: 'amber',      name: '琥珀', color: '#e5a00d' },
+    { id: 'rose',       name: '玫红', color: '#e5484d' },
+    { id: 'violet',     name: '紫罗兰', color: '#8b5cf6' },
+    { id: 'slate',      name: '极简灰', color: '#8a8f98' },
+];
+
+export const CHAT_STYLES = [
+    { id: 'reading',   name: '阅读', desc: 'AI 通栏清晰排版，用户消息柔和底色卡片' },
+    { id: 'bubble',    name: '气泡', desc: '左右分栏对话气泡' },
+    { id: 'document',  name: '文档', desc: '通栏分隔线，适合长篇叙事' },
+    { id: 'editorial', name: '杂志', desc: 'AI 卡片式长文 + 用户强调边线' },
+];
+
+export const META_MODES = [
+    { id: 'hover',  name: '悬停显示' },
+    { id: 'always', name: '常驻显示' },
+    { id: 'hide',   name: '隐藏' },
+];
+
+const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
+
+export const UI_FONTS = [
+    { id: 'sarasa',    name: 'Inter + 更纱黑体', stack: `"STX Inter", "STX Sarasa UI SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", sans-serif, ${EMOJI_FALLBACK}` },
+    { id: 'anthropic', name: 'Anthropic 衬线 + 更纱黑体', stack: `"STX Anthropic Serif", "STX Sarasa UI SC", Georgia, serif, ${EMOJI_FALLBACK}` },
+    { id: 'system',    name: '系统默认无衬线', stack: `-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif, ${EMOJI_FALLBACK}` },
+    { id: 'custom',    name: '自定义字体', stack: '' },
+];
+
+export const READ_FONTS = [
+    { id: 'anthropic', name: 'Anthropic 衬线 + 更纱黑体', stack: `"STX Anthropic Serif", "STX Sarasa UI SC", Georgia, serif, ${EMOJI_FALLBACK}` },
+    { id: 'follow',    name: '跟随界面字体', stack: '' },
+    { id: 'sarasa',    name: 'Inter + 更纱黑体', stack: `"STX Inter", "STX Sarasa UI SC", -apple-system, "PingFang SC", "Microsoft YaHei UI", sans-serif, ${EMOJI_FALLBACK}` },
+    { id: 'serif',     name: '系统衬线', stack: `Georgia, "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif, ${EMOJI_FALLBACK}` },
+    { id: 'custom',    name: '自定义字体', stack: '' },
+];
+
+export const UI_SCALE = { min: 80, max: 150, step: 5, def: 100 };
+export const UI_SIZE = { min: 12, max: 18, step: 0.5, def: 13.5 };
+export const READ_SIZE = { min: 13, max: 24, step: 0.5, def: 16 };
+export const READ_WIDTH = { min: 580, max: 1200, step: 20, def: 780 };
+export const NAV_WIDTH = { min: 200, max: 420, step: 4, def: 248 };
+
+const clamp = (v, r) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return r.def;
+    const stepped = Math.round(n / r.step) * r.step;
+    return Math.min(r.max, Math.max(r.min, stepped));
+};
+
+export function isEnabled() {
+    const s = ctx().extensionSettings?.slateTavern;
+    return s?.enabled !== false;
+}
+
+export function setEnabled(val) {
+    account().enabled = !!val;
+    saveAccount();
+}
+
+export function getNavWidth() {
+    return clamp(local.get('navWidth', NAV_WIDTH.def), NAV_WIDTH);
+}
+
+export function setNavWidth(px) {
+    const w = clamp(px, NAV_WIDTH);
+    local.set('navWidth', w);
+    document.body.style.setProperty('--stx-nav-w', `${w}px`);
+    return w;
+}
+
+export function getUiScale() {
+    const saved = local.get('uiScale', null);
+    if (saved !== null) return clamp(saved, UI_SCALE);
+    // One-time migration from earlier synced setting on desktop only (avoid blowing up phones)
+    const legacy = ctx().extensionSettings?.slateTavern?.uiScale;
+    if (legacy != null && window.innerWidth > 640) return clamp(legacy, UI_SCALE);
+    return UI_SCALE.def;
+}
+
+export function setUiScale(pct) {
+    const v = clamp(pct, UI_SCALE);
+    local.set('uiScale', v);
+    applyUiScale(v);
+    return v;
+}
+
+function applyUiScale(pct) {
+    const rootEl = document.documentElement;
+    if (pct !== 100) {
+        const z = String(pct / 100);
+        rootEl.style.zoom = z;
+        rootEl.style.setProperty('--stx-ui-scale', z);
+    } else {
+        rootEl.style.removeProperty('zoom');
+        rootEl.style.removeProperty('--stx-ui-scale');
+    }
+}
+
+export function appearance() {
+    const s = ctx().extensionSettings?.slateTavern || {};
+    return {
+        palette: PALETTES.some(x => x.id === s.palette) ? s.palette : 'linear',
+        scheme: SCHEMES.some(x => x.id === s.scheme) ? s.scheme : 'dark',
+        accent: ACCENTS.some(x => x.id === s.accent) ? s.accent : 'auto',
+        chatStyle: CHAT_STYLES.some(x => x.id === s.chatStyle) ? s.chatStyle : 'reading',
+        meta: META_MODES.some(x => x.id === s.meta) ? s.meta : 'hover',
+        wallpaper: s.wallpaper === 'show' ? 'show' : 'hide',
+        isolateThemeCss: s.isolateThemeCss !== false,
+        uiScale: getUiScale(),
+        uiSize: clamp(s.uiSize, UI_SIZE),
+        readSize: clamp(s.readSize, READ_SIZE),
+        readWidth: clamp(s.readWidth, READ_WIDTH),
+        uiFont: UI_FONTS.some(x => x.id === s.uiFont) ? s.uiFont : 'sarasa',
+        uiFontCustom: typeof s.uiFontCustom === 'string' ? s.uiFontCustom : '',
+        readFont: READ_FONTS.some(x => x.id === s.readFont) ? s.readFont : 'anthropic',
+        readFontCustom: typeof s.readFontCustom === 'string' ? s.readFontCustom : '',
+    };
+}
+
+function resolveFontStack(presets, id, customName, fallback) {
+    if (id === 'custom' && customName.trim()) {
+        const clean = customName.trim().replace(/[;{}]/g, '');
+        return `${clean}, "STX Inter", "STX Sarasa UI SC", sans-serif, ${EMOJI_FALLBACK}`;
+    }
+    const found = presets.find(x => x.id === id);
+    return found?.stack || fallback;
+}
+
+let lightMq = null;
+function isSystemLight() {
+    if (!lightMq) {
+        lightMq = window.matchMedia('(prefers-color-scheme: light)');
+        lightMq.addEventListener?.('change', () => {
+            if (document.body.classList.contains('stx-shell')) applyAppearance();
+        });
+    }
+    return lightMq.matches;
+}
+
+const THEME_COLOR = {
+    'linear-dark': '#09090b',
+    'linear-light': '#eceef2',
+    'claude-dark': '#141312',
+    'claude-light': '#eae6dd',
+};
+
+export function applyAppearance() {
+    const a = appearance();
+    const b = document.body;
+    const resolvedScheme = a.scheme === 'light' || (a.scheme === 'auto' && isSystemLight()) ? 'light' : 'dark';
+    b.dataset.stxPalette = a.palette;
+    b.dataset.stxScheme = resolvedScheme;
+    b.dataset.stxAccent = a.accent;
+    b.dataset.stxChatStyle = a.chatStyle;
+    b.dataset.stxMeta = a.meta;
+    b.dataset.stxWallpaper = a.wallpaper;
+
+    const uiStack = resolveFontStack(UI_FONTS, a.uiFont, a.uiFontCustom, UI_FONTS[0].stack);
+    const readStack = a.readFont === 'follow'
+        ? uiStack
+        : resolveFontStack(READ_FONTS, a.readFont, a.readFontCustom, uiStack);
+
+    b.style.setProperty('--stx-font', uiStack);
+    b.style.setProperty('--stx-read-font', readStack);
+    b.style.setProperty('--stx-ui-size', `${a.uiSize}px`);
+    b.style.setProperty('--stx-read-size', `${a.readSize}px`);
+    b.style.setProperty('--stx-read-width', `${a.readWidth}px`);
+    b.style.setProperty('--stx-nav-w', `${getNavWidth()}px`);
+    applyUiScale(a.uiScale);
+
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
+    if (meta && tc && meta.content !== tc) meta.content = tc;
+    return { ...a, resolvedScheme };
+}
+
+export function clearAppearance() {
+    const b = document.body;
+    for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxMeta', 'stxWallpaper']) delete b.dataset[k];
+    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-width', '--stx-nav-w']) {
+        b.style.removeProperty(p);
+    }
+    document.documentElement.style.removeProperty('zoom');
+    document.documentElement.style.removeProperty('--stx-ui-scale');
+}
+
+export function setAppearance(key, value) {
+    account()[key] = value;
+    saveAccount();
+    return applyAppearance();
+}
+
+// ---------------------------------------------------------------- Pins
+export function pinKey(chat) {
+    return `${chat.group ? 'group_' + chat.group : ''}${chat.avatar ? 'char_' + chat.avatar : ''}_${chat.file_name}`;
+}
+
+export function isPinned(chat) {
+    return !!account().pins[pinKey(chat)];
+}
+
+export function setPinned(chat, pinned) {
+    const pins = account().pins;
+    const key = pinKey(chat);
+    if (pinned) pins[key] = { file_name: chat.file_name, ...(chat.group ? { group: chat.group } : { avatar: chat.avatar }), at: Date.now() };
+    else delete pins[key];
+    saveAccount();
+}
+
+export function pinList() {
+    return Object.values(account().pins).map(p => ({ file_name: p.file_name, ...(p.group ? { group: p.group } : { avatar: p.avatar }) }));
+}
+
+export async function importStPinsOnce() {
+    const s = account();
+    if (s.pinsImported) return;
+    try {
+        const mod = await import('../../../../util/AccountStorage.js');
+        const raw = mod.accountStorage?.getItem?.('pinnedChats');
+        const state = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (state && typeof state === 'object') {
+            for (const [key, p] of Object.entries(state)) {
+                if (!p || !p.file_name || s.pins[key]) continue;
+                s.pins[key] = { file_name: p.file_name, ...(p.group ? { group: p.group } : { avatar: p.avatar }), at: Number(p.pinnedAt || p.at || Date.now()) };
+            }
+        }
+    } catch { /* optional */ }
+    s.pinsImported = true;
+    saveAccount();
+}

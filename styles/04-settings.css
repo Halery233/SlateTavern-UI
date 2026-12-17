@@ -1,0 +1,915 @@
+/* ============================================================================
+   SlateTavern UI v2.0 · 04-settings.css
+   Unified 2-Pane Settings Modal · 4-Theme Visual Cards · Modern Form Controls
+   Handcrafted checkboxes, hairline sliders, crisp contrast across Dark & Light.
+   ============================================================================ */
+
+html body.stx-shell {
+    --stx-set-w: min(1100px, calc(100% - 48px));
+    --stx-set-h: min(840px, calc(100% - 48px));
+    --stx-set-nav-w: 224px;
+    --stx-set-head-h: 62px;
+    --stx-set-top: calc((100% - var(--stx-set-h)) / 2);
+    --stx-set-left: calc((100% - var(--stx-set-w)) / 2);
+}
+
+/* Modal Backdrop */
+html body.stx-shell #stx-set-dim {
+    position: fixed;
+    inset: 0;
+    background: var(--stx-bg-backdrop);
+    z-index: var(--stx-z-backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--stx-dur) var(--stx-ease);
+}
+html body.stx-shell[data-stx-set-open] #stx-set-dim {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Modal Window Frame */
+html body.stx-shell #stx-settings {
+    position: fixed;
+    top: var(--stx-set-top);
+    left: var(--stx-set-left);
+    width: var(--stx-set-w);
+    height: var(--stx-set-h);
+    border-radius: var(--stx-r-modal);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    box-shadow: var(--stx-sh-lg);
+    z-index: var(--stx-z-modal);
+    display: flex;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(6px) scale(0.99);
+    transition: opacity var(--stx-dur) var(--stx-ease),
+                transform var(--stx-dur) var(--stx-ease);
+}
+html body.stx-shell[data-stx-set-open] #stx-settings {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+/* Left Navigation Pane */
+html body.stx-shell .stx-set-nav {
+    width: var(--stx-set-nav-w);
+    flex-shrink: 0;
+    background: var(--stx-bg-nav);
+    border-right: 1px solid var(--stx-border);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 10px;
+    gap: 8px;
+    overflow: hidden;
+}
+
+html body.stx-shell .stx-set-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+html body.stx-shell .stx-set-search svg {
+    position: absolute;
+    left: 9px;
+    color: var(--stx-text-3);
+    pointer-events: none;
+}
+html body.stx-shell .stx-set-search input {
+    width: 100% !important;
+    height: 31px !important;
+    padding: 0 10px 0 29px !important;
+    margin: 0 !important;
+    border-radius: var(--stx-r-ctl) !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-1) !important;
+    font-family: inherit !important;
+    font-size: var(--stx-ui-sm) !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+html body.stx-shell .stx-set-search input:focus {
+    border-color: var(--stx-accent-border) !important;
+}
+
+html body.stx-shell .stx-set-nav-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+html body.stx-shell .stx-set-nav-group {
+    padding: 10px 8px 4px;
+    font-size: var(--stx-ui-xs);
+    font-weight: 600;
+    color: var(--stx-text-3);
+    letter-spacing: 0.03em;
+}
+html body.stx-shell .stx-set-nav-group:first-child {
+    padding-top: 2px;
+}
+
+html body.stx-shell .stx-set-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 33px;
+    padding: 4px 9px;
+    border: none;
+    border-radius: var(--stx-r-ctl);
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: var(--stx-ui-size);
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-set-item:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-set-item.is-active {
+    background: var(--stx-accent-soft);
+    color: var(--stx-accent);
+    font-weight: 580;
+}
+html body.stx-shell .stx-set-item span {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Right Content Pane */
+html body.stx-shell .stx-set-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--stx-bg-surface);
+}
+
+html body.stx-shell .stx-set-head {
+    height: var(--stx-set-head-h);
+    padding: 0 22px;
+    border-bottom: 1px solid var(--stx-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-set-head-text { min-width: 0; }
+html body.stx-shell .stx-set-title {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 620;
+    color: var(--stx-text-1);
+    line-height: 1.25;
+}
+html body.stx-shell .stx-set-lead {
+    margin: 2px 0 0;
+    font-size: var(--stx-ui-sm);
+    color: var(--stx-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html body.stx-shell .stx-set-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px 24px 32px;
+}
+
+/* ----------------------------------------------------------------------------
+   Positioning ST Native Drawers inside the Modal
+   ---------------------------------------------------------------------------- */
+html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
+    position: fixed !important;
+    inset: auto !important;
+    top: calc(var(--stx-set-top) + var(--stx-set-head-h)) !important;
+    left: calc(var(--stx-set-left) + var(--stx-set-nav-w)) !important;
+    width: calc(var(--stx-set-w) - var(--stx-set-nav-w)) !important;
+    min-width: 0 !important;
+    max-width: calc(var(--stx-set-w) - var(--stx-set-nav-w)) !important;
+    height: calc(var(--stx-set-h) - var(--stx-set-head-h)) !important;
+    min-height: 0 !important;
+    max-height: calc(var(--stx-set-h) - var(--stx-set-head-h)) !important;
+    margin: 0 !important;
+    padding: 18px 24px 32px !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-1) !important;
+    border: none !important;
+    border-radius: 0 0 var(--stx-r-modal) 0 !important;
+    box-shadow: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    pointer-events: auto !important;
+    z-index: 3010 !important;
+}
+
+html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: hidden !important;
+}
+html body.stx-shell[data-stx-set-open] #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    padding-right: 4px !important;
+}
+
+html body.stx-shell #top-settings-holder .drawer-content:not(.openDrawer) {
+    display: none !important;
+    transition: none !important;
+    animation: none !important;
+}
+html body.stx-shell:not([data-stx-set-open]) #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+html body.stx-shell[data-stx-set-open] #right-nav-panel {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) :is(.drawer-pin, #lm_button_panel_pin_div, #WI_panel_pin_div, #LNavLockOn, #WI_pin, #NavLockOn) {
+    display: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+   Shell-Owned Settings Pages & 4-Theme Visual Preview Cards
+   ---------------------------------------------------------------------------- */
+html body.stx-shell .stx-set-section {
+    margin-bottom: 24px;
+}
+html body.stx-shell .stx-set-section-title {
+    font-size: var(--stx-ui-xs);
+    font-weight: 600;
+    color: var(--stx-text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0 0 8px 2px;
+}
+
+html body.stx-shell .stx-theme-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+html body.stx-shell .stx-theme-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1.5px solid var(--stx-border);
+    background: var(--stx-bg-subtle);
+    color: var(--stx-text-1);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease),
+                transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-theme-card:hover {
+    border-color: var(--stx-border-strong);
+    transform: translateY(-1px);
+}
+html body.stx-shell .stx-theme-card.is-active {
+    border-color: var(--stx-accent);
+    box-shadow: 0 0 0 1px var(--stx-accent);
+}
+html body.stx-shell .stx-theme-preview {
+    height: 64px;
+    border-radius: 6px;
+    padding: 6px;
+    display: flex;
+    gap: 5px;
+    border: 1px solid rgba(128, 128, 128, 0.16);
+}
+html body.stx-shell .stx-tp-rail {
+    width: 10px;
+    border-radius: 3px;
+    opacity: 0.85;
+}
+html body.stx-shell .stx-tp-pane {
+    flex: 1;
+    border-radius: 4px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+html body.stx-shell .stx-tp-line {
+    height: 4px;
+    border-radius: 99px;
+    opacity: 0.65;
+}
+html body.stx-shell .stx-tp-pill {
+    width: 28px;
+    height: 7px;
+    border-radius: 99px;
+    align-self: flex-end;
+}
+html body.stx-shell .stx-theme-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 2px;
+}
+html body.stx-shell .stx-theme-name {
+    font-size: var(--stx-ui-sm);
+    font-weight: 600;
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-theme-desc {
+    font-size: 11px;
+    color: var(--stx-text-3);
+}
+
+html body.stx-shell .stx-card-group {
+    border: 1px solid var(--stx-border);
+    border-radius: var(--stx-r-card);
+    background: var(--stx-bg-subtle);
+    overflow: hidden;
+}
+
+html body.stx-shell .stx-set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--stx-border-subtle);
+}
+html body.stx-shell .stx-set-row:last-child {
+    border-bottom: none;
+}
+
+html body.stx-shell .stx-set-lab {
+    min-width: 0;
+    flex: 1;
+    font-size: var(--stx-ui-size);
+    font-weight: 520;
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-set-lab small {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--stx-ui-sm);
+    font-weight: 400;
+    color: var(--stx-text-3);
+}
+
+html body.stx-shell .stx-seg-inline {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: var(--stx-r-ctl);
+    background: var(--stx-bg-surface);
+    border: 1px solid var(--stx-border);
+    gap: 2px;
+}
+html body.stx-shell .stx-seg-inline button {
+    height: 28px;
+    padding: 0 11px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: var(--stx-ui-sm);
+    font-weight: 500;
+    cursor: pointer;
+}
+html body.stx-shell .stx-seg-inline button:hover {
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-seg-inline button.is-active {
+    background: var(--stx-accent);
+    color: var(--stx-text-on-accent);
+}
+
+html body.stx-shell .stx-swatches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+html body.stx-shell .stx-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--stx-border-strong);
+    cursor: pointer;
+    padding: 0;
+    transition: transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-swatch:hover { transform: scale(1.1); }
+html body.stx-shell .stx-swatch.is-active {
+    box-shadow: 0 0 0 2px var(--stx-bg-surface), 0 0 0 4px var(--stx-text-1);
+}
+
+html body.stx-shell .stx-scale-ctl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+html body.stx-shell .stx-range-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+html body.stx-shell .stx-range-val {
+    min-width: 48px;
+    text-align: right;
+    font-family: var(--stx-mono);
+    font-size: var(--stx-ui-sm);
+    color: var(--stx-text-2);
+}
+html body.stx-shell .stx-font-ctl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    min-width: 240px;
+}
+html body.stx-shell .stx-select,
+html body.stx-shell .stx-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: var(--stx-r-ctl);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-1);
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-sm);
+    outline: none;
+}
+html body.stx-shell .stx-select:focus,
+html body.stx-shell .stx-input:focus {
+    border-color: var(--stx-accent-border);
+}
+
+/* ----------------------------------------------------------------------------
+   UNIFIED MODERN NATIVE FORM CONTROLS (Dark & Light WCAG AA+ Harmony)
+   Completely replaces legacy clunky ST checkboxes, thick black sliders, and
+   dark-navy .standoutHeader bars across all 7 native drawers + right inspector.
+   ---------------------------------------------------------------------------- */
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) {
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) :is(label, small, span, h3, h4, p) {
+    color: inherit;
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) :is(input[type="text"], input[type="number"], input[type="password"], input[type="search"], input[type="url"], select, .text_pole, .textarea_compact) {
+    background-color: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-1) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    border-radius: var(--stx-r-ctl) !important;
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-sm);
+    box-shadow: none !important;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) :is(input[type="text"], input[type="number"], input[type="password"], input[type="search"], input[type="url"], select, .text_pole, textarea):focus {
+    border-color: var(--stx-accent-border) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) textarea.text_pole {
+    background-color: var(--stx-bg-subtle) !important;
+    padding: 9px 11px !important;
+    line-height: 1.55;
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) .menu_button {
+    border-radius: var(--stx-r-ctl) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-sm);
+    box-shadow: var(--stx-sh-sm) !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) .menu_button:hover {
+    background: var(--stx-bg-elevated) !important;
+    border-color: var(--stx-text-3) !important;
+}
+
+html body.stx-shell .menu_button.redWarningBG {
+    border-color: rgba(229, 72, 77, 0.4) !important;
+    color: #fca5a5 !important;
+    background: rgba(229, 72, 77, 0.12) !important;
+}
+html body.stx-shell[data-stx-scheme="light"] .menu_button.redWarningBG {
+    color: #dc2626 !important;
+    background: rgba(229, 72, 77, 0.08) !important;
+}
+
+/* Crisp Custom Checkboxes (replaces legacy ST checkboxes across drawers, popups & floating panels) */
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]),
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"],
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"],
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 4.5px !important;
+    border: 1.5px solid var(--stx-border-strong) !important;
+    background-color: var(--stx-bg-subtle) !important;
+    background-image: none !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+    cursor: pointer;
+    flex-shrink: 0;
+    vertical-align: middle;
+    transition: background-color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):hover:not(:disabled),
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]:hover:not(:disabled),
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--stx-text-2) !important;
+}
+
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):checked,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]:checked,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"]:checked,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]:checked {
+    background-color: var(--stx-accent) !important;
+    border-color: var(--stx-accent) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.3 8.2 6.5 11.4 12.7 4.7'/%3E%3C/svg%3E") !important;
+    background-size: 12px 12px !important;
+}
+
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):indeterminate {
+    background-color: var(--stx-accent) !important;
+    border-color: var(--stx-accent) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M3.5 8h9'/%3E%3C/svg%3E") !important;
+    background-size: 12px 12px !important;
+}
+
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):disabled {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+}
+
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"])::before,
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel,
+    #stx-settings,
+    #stx-native-ext-card,
+    dialog.popup,
+    #dialogue_popup,
+    #character_popup,
+    #select_chat_popup,
+    #completion_prompt_manager_popup,
+    #movingDivs > .drawer-content
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"])::after,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]::before,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]::after,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"]::before,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"]::after,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]::before,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* Crisp Hairline Range Sliders (replaces ST thick black bars!) */
+html body.stx-shell:not(#_):not(#__) input[type="range"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    height: 4px !important;
+    border-radius: 99px !important;
+    background: var(--stx-border-strong) !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    margin: 8px 0 !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px !important;
+    border-radius: 99px !important;
+    background: transparent !important;
+    border: none !important;
+}
+html body.stx-shell:not(#_):not(#__) input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 14px !important;
+    height: 14px !important;
+    margin-top: -5px !important;
+    border-radius: 50% !important;
+    background: var(--stx-accent) !important;
+    border: 2px solid var(--stx-bg-surface) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32) !important;
+    transition: transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+}
+
+/* Clean Section Headers (.standoutHeader — ZERO dark-navy ST banners or gradients!) */
+html body.stx-shell:not(#_):not(#__) :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #rm_extensions_block,
+    #right-nav-panel
+) .standoutHeader {
+    background: var(--stx-bg-subtle) !important;
+    background-image: none !important;
+    color: var(--stx-text-1) !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 8px !important;
+    padding: 7px 12px !important;
+    box-shadow: none !important;
+    font-size: var(--stx-ui-sm) !important;
+    font-weight: 600 !important;
+}
+
+/* Native Collapsible Drawers (.inline-drawer) */
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) .inline-drawer {
+    border: 1px solid var(--stx-border) !important;
+    border-radius: var(--stx-r-card) !important;
+    background: var(--stx-bg-subtle) !important;
+    padding: 0 !important;
+    margin-bottom: 10px !important;
+    overflow: hidden;
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) .inline-drawer-header {
+    padding: 10px 14px !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    font-size: var(--stx-ui-size);
+    font-weight: 580;
+    color: var(--stx-text-1) !important;
+    cursor: pointer;
+}
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) .inline-drawer-header:hover {
+    background: var(--stx-bg-hover) !important;
+}
+
+html body.stx-shell :is(
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #WorldInfo,
+    #PersonaManagement,
+    #Backgrounds,
+    #user-settings-block,
+    #right-nav-panel
+) .inline-drawer-content {
+    padding: 12px 14px 14px !important;
+    border-top: 1px solid var(--stx-border-subtle);
+}
+
+html body.stx-shell input[type="radio"] {
+    accent-color: var(--stx-accent);
+}

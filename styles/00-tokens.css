@@ -1,0 +1,344 @@
+/* ============================================================================
+   SlateTavern UI · 00-tokens.css
+   4-Palette Design System (Linear Cold × Claude Warm · Dark & Light)
+   + Slim Offline WOFF2 Fonts (Inter + Anthropic Serif/Mono + Sarasa UI SC)
+   ============================================================================ */
+
+@font-face {
+    font-family: "STX Inter";
+    src: url("../fonts/inter-var.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "STX Anthropic Serif";
+    src: url("../fonts/AnthropicSerif-Regular.woff2") format("woff2");
+    font-weight: 400 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "STX Anthropic Serif";
+    src: url("../fonts/AnthropicSerif-Bold.woff2") format("woff2");
+    font-weight: 600 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "STX Anthropic Mono";
+    src: url("../fonts/AnthropicMono-Regular.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "STX Sarasa UI SC";
+    src: url("../fonts/SarasaUiSC-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "STX Sarasa UI SC";
+    src: url("../fonts/SarasaUiSC-SemiBold.woff2") format("woff2");
+    font-weight: 500 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ============================================================================
+   1. Default Palette: Linear Obsidian Dark (`data-stx-palette="linear"`, dark)
+   ============================================================================ */
+html body.stx-shell {
+    color-scheme: dark;
+
+    /* Font Stacks */
+    --stx-font: "STX Inter", "STX Sarasa UI SC", -apple-system, BlinkMacSystemFont,
+        "PingFang SC", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+    --stx-read-font: "STX Anthropic Serif", "STX Sarasa UI SC", Georgia, serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+    --stx-mono: "STX Anthropic Mono", "STX Sarasa UI SC", ui-monospace,
+        "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+    /* Independent Scalable Typography */
+    --stx-ui-size: 13.5px;
+    --stx-ui-sm: calc(var(--stx-ui-size) - 1.5px);
+    --stx-ui-xs: calc(var(--stx-ui-size) - 2.5px);
+    --stx-ui-lg: calc(var(--stx-ui-size) + 1.5px);
+    --stx-read-size: 16px;
+    --stx-read-lh: 1.84;
+    --stx-read-width: 780px;
+
+    /* Layout Geometry (Linear 2026 Dual-Rail + Inset Pane) */
+    --stx-rail-w: 48px;
+    --stx-nav-w: 248px;
+    --stx-side-total: calc(var(--stx-rail-w) + var(--stx-nav-w));
+    --stx-insp-w: 356px;
+    --stx-header-h: 46px;
+    --stx-frame-gap: 8px;
+
+    /* Linear Obsidian Dark Surfaces */
+    --stx-bg-outer: #09090b;         /* Deep obsidian outer frame & rail */
+    --stx-bg-nav: #0d0e11;           /* Navigation list column */
+    --stx-bg-canvas: #111215;        /* Inset rounded main workspace pane */
+    --stx-bg-surface: #17181d;       /* Composer card, settings modal, cards */
+    --stx-bg-card: #1e2028;          /* Distinct lifted row/accordion cards inside modals */
+    --stx-bg-card-hover: #242731;
+    --stx-bg-elevated: #202229;      /* Popovers, dropdowns, raised pills */
+    --stx-bg-subtle: #14151a;        /* Recessed inputs, wells, code blocks */
+    --stx-bg-hover: rgba(255, 255, 255, 0.055);
+    --stx-bg-active: rgba(255, 255, 255, 0.095);
+    --stx-bg-user-bubble: #181a20;
+    --stx-bg-backdrop: rgba(4, 5, 8, 0.72);
+
+    /* Crisp Hairlines */
+    --stx-border: rgba(255, 255, 255, 0.085);
+    --stx-border-strong: rgba(255, 255, 255, 0.145);
+    --stx-border-subtle: rgba(255, 255, 255, 0.052);
+    --stx-top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+    /* Text Hierarchy */
+    --stx-text-1: #ededf0;
+    --stx-text-2: #a0a4b0;
+    --stx-text-3: #6c707d;
+    --stx-text-4: #4b4f5a;
+    --stx-text-on-accent: #ffffff;
+
+    /* Semantic & Accents */
+    --stx-palette-accent: #5e6ad2;
+    --stx-indigo: #5e6ad2;
+    --stx-blue: #3b82f6;
+    --stx-terracotta: #d97757;
+    --stx-emerald: #10b981;
+    --stx-amber: #e5a00d;
+    --stx-rose: #e5484d;
+    --stx-violet: #8b5cf6;
+    --stx-slate: #8a8f98;
+
+    --stx-success: #22c55e;
+    --stx-warning: #f59e0b;
+    --stx-danger: #ef4444;
+    --stx-quote: #8ec8ff;
+    --stx-italic: #b4b9c8;
+
+    --stx-accent: var(--stx-palette-accent);
+    --stx-accent-hover: color-mix(in srgb, var(--stx-accent) 84%, white);
+    --stx-accent-soft: color-mix(in srgb, var(--stx-accent) 16%, transparent);
+    --stx-accent-border: color-mix(in srgb, var(--stx-accent) 44%, transparent);
+
+    /* Shadows */
+    --stx-sh-sm: 0 1px 2px rgba(0, 0, 0, 0.36);
+    --stx-sh-md: 0 10px 32px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.30);
+    --stx-sh-lg: 0 24px 64px rgba(0, 0, 0, 0.72), 0 4px 16px rgba(0, 0, 0, 0.42);
+
+    /* Radii */
+    --stx-r-pane: 11px;
+    --stx-r-modal: 13px;
+    --stx-r-card: 10px;
+    --stx-r-row: 7px;
+    --stx-r-ctl: 7px;
+    --stx-r-pill: 999px;
+
+    /* Motion */
+    --stx-dur-fast: 100ms;
+    --stx-dur: 150ms;
+    --stx-dur-panel: 190ms;
+    --stx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* Z-Index */
+    --stx-z-shell: 30;
+    --stx-z-header: 40;
+    --stx-z-backdrop: 3001;
+    --stx-z-modal: 3002;
+    --stx-z-menu: 3060;
+    --stx-z-palette: 3080;
+
+    /* Normalize ST root font scale & theme variables so native widgets match 100% */
+    --mainFontSize: var(--stx-ui-size);
+    --SmartThemeBodyColor: var(--stx-text-1);
+    --SmartThemeEmColor: var(--stx-italic);
+    --SmartThemeUnderlineColor: var(--stx-accent);
+    --SmartThemeQuoteColor: var(--stx-quote);
+    --SmartThemeBlurTintColor: var(--stx-bg-surface);
+    --SmartThemeChatTintColor: transparent;
+    --SmartThemeUserMesBlurTintColor: var(--stx-bg-user-bubble);
+    --SmartThemeBotMesBlurTintColor: transparent;
+    --SmartThemeBorderColor: var(--stx-border-strong);
+    --SmartThemeShadowColor: transparent;
+    --SmartThemeFastUIBgColor: var(--stx-bg-surface);
+    --grey70: var(--stx-text-2);
+    --grey50: var(--stx-text-3);
+    --grey30: var(--stx-border-strong);
+    --grey10: var(--stx-bg-hover);
+    --black30a: rgba(0, 0, 0, 0.24);
+    --black50a: rgba(0, 0, 0, 0.44);
+    --black70a: rgba(0, 0, 0, 0.64);
+    --white20a: rgba(255, 255, 255, 0.06);
+    --white30a: rgba(255, 255, 255, 0.11);
+    --white50a: rgba(255, 255, 255, 0.20);
+    --active: var(--stx-accent);
+    --crimson70a: rgba(239, 68, 68, 0.22);
+
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* ============================================================================
+   2. Linear Alabaster Daylight (`palette="linear"`, `scheme="light"`)
+   Crisp cool-stone outer frame · pure paper inset pane · high-contrast ink.
+   ============================================================================ */
+html body.stx-shell[data-stx-scheme="light"] {
+    color-scheme: light;
+
+    --stx-bg-outer: #eceef2;         /* Architectural cool stone outer rail */
+    --stx-bg-nav: #f4f5f8;           /* Navigation panel */
+    --stx-bg-canvas: #ffffff;        /* Pure crisp paper workspace */
+    --stx-bg-surface: #ffffff;       /* Floating composer, modal */
+    --stx-bg-card: #f5f6f9;          /* Distinct soft-tinted cards on pure white modal */
+    --stx-bg-card-hover: #eceef4;
+    --stx-bg-elevated: #ffffff;      /* Popovers, dropdowns */
+    --stx-bg-subtle: #f3f4f7;        /* Distinct recessed inputs & cards */
+    --stx-bg-hover: rgba(15, 23, 42, 0.048);
+    --stx-bg-active: rgba(15, 23, 42, 0.088);
+    --stx-bg-user-bubble: #f3f5f9;
+    --stx-bg-backdrop: rgba(15, 23, 42, 0.34);
+
+    --stx-border: rgba(15, 23, 42, 0.095);
+    --stx-border-strong: rgba(15, 23, 42, 0.175);
+    --stx-border-subtle: rgba(15, 23, 42, 0.058);
+    --stx-top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+    --stx-text-1: #14161c;           /* Deep charcoal ink (WCAG AAA) */
+    --stx-text-2: #464c5c;           /* Clear dark slate secondary */
+    --stx-text-3: #6c7282;           /* Legible muted meta */
+    --stx-text-4: #99a0b0;
+
+    --stx-palette-accent: #4f5bd5;
+    --stx-indigo: #4f5bd5;
+    --stx-blue: #2563eb;
+    --stx-terracotta: #c45b38;
+    --stx-emerald: #059669;
+    --stx-amber: #c97a08;
+    --stx-rose: #dc2626;
+    --stx-violet: #7c3aed;
+    --stx-slate: #475569;
+
+    --stx-quote: #1d4ed8;
+    --stx-italic: #4b5563;
+
+    --stx-accent-hover: color-mix(in srgb, var(--stx-accent) 88%, black);
+    --stx-accent-soft: color-mix(in srgb, var(--stx-accent) 11%, transparent);
+    --stx-accent-border: color-mix(in srgb, var(--stx-accent) 36%, transparent);
+
+    --stx-sh-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --stx-sh-md: 0 8px 24px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.05);
+    --stx-sh-lg: 0 20px 52px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.07);
+
+    --black30a: rgba(15, 23, 42, 0.05);
+    --black50a: rgba(15, 23, 42, 0.09);
+    --black70a: rgba(15, 23, 42, 0.15);
+    --white20a: rgba(15, 23, 42, 0.05);
+    --white30a: rgba(15, 23, 42, 0.08);
+    --white50a: rgba(15, 23, 42, 0.15);
+}
+
+/* ============================================================================
+   3. Claude Warm Charcoal Dark (`palette="claude"`, `scheme="dark"`)
+   Warm organic dark slate · terracotta editorial accent · cozy long-form reading.
+   ============================================================================ */
+html body.stx-shell[data-stx-palette="claude"][data-stx-scheme="dark"] {
+    --stx-bg-outer: #141312;
+    --stx-bg-nav: #191816;
+    --stx-bg-canvas: #1f1e1b;
+    --stx-bg-surface: #262522;
+    --stx-bg-card: #302e2a;
+    --stx-bg-card-hover: #383530;
+    --stx-bg-elevated: #2f2d29;
+    --stx-bg-subtle: #1b1a17;
+    --stx-bg-hover: rgba(245, 238, 226, 0.055);
+    --stx-bg-active: rgba(245, 238, 226, 0.095);
+    --stx-bg-user-bubble: #282623;
+    --stx-bg-backdrop: rgba(10, 9, 8, 0.72);
+
+    --stx-border: rgba(245, 238, 226, 0.09);
+    --stx-border-strong: rgba(245, 238, 226, 0.16);
+    --stx-border-subtle: rgba(245, 238, 226, 0.055);
+    --stx-top-sheen: inset 0 1px 0 rgba(255, 248, 236, 0.06);
+
+    --stx-text-1: #efeae2;
+    --stx-text-2: #aea79c;
+    --stx-text-3: #7d776d;
+    --stx-text-4: #57524b;
+
+    --stx-palette-accent: #d97757;
+    --stx-quote: #eab685;
+    --stx-italic: #bfb8ac;
+}
+
+/* ============================================================================
+   4. Claude Warm Paper Light (`palette="claude"`, `scheme="light"`)
+   Editorial warm parchment · deep ink · zero glare for hours of reading.
+   ============================================================================ */
+html body.stx-shell[data-stx-palette="claude"][data-stx-scheme="light"] {
+    --stx-bg-outer: #eae6dd;
+    --stx-bg-nav: #f2efe8;
+    --stx-bg-canvas: #faf8f4;
+    --stx-bg-surface: #ffffff;
+    --stx-bg-card: #f5f1e9;
+    --stx-bg-card-hover: #ece6db;
+    --stx-bg-elevated: #ffffff;
+    --stx-bg-subtle: #f1ede5;
+    --stx-bg-hover: rgba(45, 36, 24, 0.052);
+    --stx-bg-active: rgba(45, 36, 24, 0.092);
+    --stx-bg-user-bubble: #f0ece3;
+    --stx-bg-backdrop: rgba(28, 24, 18, 0.34);
+
+    --stx-border: rgba(45, 36, 24, 0.105);
+    --stx-border-strong: rgba(45, 36, 24, 0.185);
+    --stx-border-subtle: rgba(45, 36, 24, 0.06);
+    --stx-top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+    --stx-text-1: #1f1c18;
+    --stx-text-2: #554f46;
+    --stx-text-3: #7d7569;
+    --stx-text-4: #a89f92;
+
+    --stx-palette-accent: #c45b38;
+    --stx-quote: #9a4325;
+    --stx-italic: #5f574d;
+}
+
+/* Accent Overrides (`auto` inherits `--stx-palette-accent`) */
+html body.stx-shell[data-stx-accent="auto"]       { --stx-accent: var(--stx-palette-accent); }
+html body.stx-shell[data-stx-accent="indigo"]     { --stx-accent: var(--stx-indigo); }
+html body.stx-shell[data-stx-accent="terracotta"] { --stx-accent: var(--stx-terracotta); }
+html body.stx-shell[data-stx-accent="blue"]       { --stx-accent: var(--stx-blue); }
+html body.stx-shell[data-stx-accent="emerald"]    { --stx-accent: var(--stx-emerald); }
+html body.stx-shell[data-stx-accent="amber"]      { --stx-accent: var(--stx-amber); }
+html body.stx-shell[data-stx-accent="rose"]       { --stx-accent: var(--stx-rose); }
+html body.stx-shell[data-stx-accent="violet"]     { --stx-accent: var(--stx-violet); }
+html body.stx-shell[data-stx-accent="slate"]      { --stx-accent: var(--stx-slate); }
+
+/* Optional Wallpaper Mode */
+html body.stx-shell[data-stx-wallpaper="show"] {
+    --stx-bg-canvas: color-mix(in srgb, var(--stx-bg-canvas) 82%, transparent);
+    --stx-bg-nav: color-mix(in srgb, var(--stx-bg-nav) 90%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html body.stx-shell {
+        --stx-dur-fast: 0ms;
+        --stx-dur: 0ms;
+        --stx-dur-panel: 0ms;
+    }
+}
+html body.stx-shell.reduced-motion {
+    --stx-dur-fast: 0ms;
+    --stx-dur: 0ms;
+    --stx-dur-panel: 0ms;
+}

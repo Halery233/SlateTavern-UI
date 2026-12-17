@@ -1,0 +1,930 @@
+/* ============================================================================
+   SlateTavern UI v2.0 · 01-layout.css
+   Authentic Linear 2026 Architecture:
+   [48px Activity Icon Rail] + [Resizable Navigation Panel] + [Rounded Inset Stage]
+   ============================================================================ */
+
+html:has(body.stx-shell) {
+    height: 100%;
+    overflow: hidden;
+}
+
+html body.stx-shell {
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-size);
+    color: var(--stx-text-1);
+    background-color: var(--stx-bg-outer);
+    height: 100%;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* Disable layout transitions while dragging nav width (144fps smooth) */
+html body.stx-shell[data-stx-resizing] #stx-sidebar,
+html body.stx-shell[data-stx-resizing] #sheld,
+html body.stx-shell[data-stx-resizing] #stx-header,
+html body.stx-shell[data-stx-resizing] #stx-welcome {
+    transition: none !important;
+    user-select: none !important;
+}
+
+/* Hide ST wallpaper unless user explicitly opts into translucent wallpaper mode */
+html body.stx-shell:not([data-stx-wallpaper="show"]) #bg1,
+html body.stx-shell:not([data-stx-wallpaper="show"]) #bg_custom {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Scrollbars */
+html body.stx-shell ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+html body.stx-shell ::-webkit-scrollbar-track {
+    background: transparent;
+}
+html body.stx-shell ::-webkit-scrollbar-thumb {
+    background: var(--stx-border-strong);
+    border-radius: 99px;
+}
+html body.stx-shell ::-webkit-scrollbar-thumb:hover {
+    background: var(--stx-text-3);
+}
+
+/* ----------------------------------------------------------------------------
+   Native Top Bar (#top-bar & #top-settings-holder)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #top-bar {
+    display: none !important;
+}
+
+html body.stx-shell #top-settings-holder {
+    pointer-events: none !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 3005 !important;
+}
+
+html body.stx-shell[data-stx-set-open] #top-settings-holder,
+html body.stx-shell[data-stx-insp-open] #top-settings-holder {
+    display: flex !important;
+    visibility: visible !important;
+}
+
+html body.stx-shell #top-settings-holder > .drawer > .drawer-toggle {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+html body.stx-shell #top-settings-holder .drawer-content {
+    pointer-events: auto !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* ----------------------------------------------------------------------------
+   Shell Root & Shared Primitives
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #stx-shell {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: var(--stx-z-shell);
+    font-family: var(--stx-font);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell #stx-shell *,
+html body.stx-shell #stx-layer *,
+html body.stx-shell #stx-settings *,
+html body.stx-shell #stx-palette * {
+    box-sizing: border-box;
+}
+
+html body.stx-shell .stx-ib {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--stx-text-3);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell .stx-ib:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell .stx-ib.is-active,
+html body.stx-shell .stx-ib[aria-pressed="true"] {
+    background: var(--stx-bg-active);
+    color: var(--stx-text-1);
+    border-color: var(--stx-border);
+}
+
+html body.stx-shell .stx-ib svg,
+html body.stx-shell .stx-btn svg,
+html body.stx-shell .stx-tool svg {
+    display: block;
+    flex-shrink: 0;
+}
+
+html body.stx-shell .stx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 33px;
+    padding: 0 13px;
+    border-radius: var(--stx-r-ctl);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-1);
+    font-family: inherit;
+    font-size: var(--stx-ui-sm);
+    font-weight: 520;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: var(--stx-top-sheen);
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell .stx-btn:hover {
+    background: var(--stx-bg-elevated);
+    border-color: var(--stx-text-3);
+}
+
+html body.stx-shell .stx-btn.stx-btn-primary {
+    background: var(--stx-accent);
+    border-color: transparent;
+    color: var(--stx-text-on-accent);
+}
+html body.stx-shell .stx-btn.stx-btn-primary:hover {
+    background: var(--stx-accent-hover);
+}
+
+/* Flat Keycap Chip (zero retro 3D <kbd> artifacts) */
+html body.stx-shell .stx-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 4px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-hover);
+    box-shadow: none !important;
+    background-image: none !important;
+    color: var(--stx-text-3);
+    font-family: var(--stx-font);
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+/* ----------------------------------------------------------------------------
+   1. Far-Left Activity Icon Rail (#stx-rail, 48px — Linear 2026 signature!)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #stx-rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--stx-rail-w);
+    padding: 10px 0 12px;
+    background: var(--stx-bg-outer);
+    border-right: 1px solid var(--stx-border-subtle);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: auto;
+    z-index: calc(var(--stx-z-header) + 4);
+}
+
+html body.stx-shell .stx-rail-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+html body.stx-shell .stx-rail-logo {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--stx-top-sheen);
+    transition: border-color var(--stx-dur-fast) var(--stx-ease),
+                transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-rail-logo:hover {
+    border-color: var(--stx-accent-border);
+    color: var(--stx-accent);
+}
+
+html body.stx-shell .stx-rail-btn {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--stx-text-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell .stx-rail-btn:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell .stx-rail-btn.is-active {
+    background: var(--stx-bg-active);
+    border-color: var(--stx-border);
+    color: var(--stx-text-1);
+    box-shadow: var(--stx-top-sheen);
+}
+
+html body.stx-shell .stx-rail-sep {
+    width: 20px;
+    height: 1px;
+    background: var(--stx-border);
+    margin: 4px 0;
+}
+
+html body.stx-shell #stx-rail-ext {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+html body.stx-shell #stx-rail-ext:empty {
+    display: none;
+}
+
+/* ----------------------------------------------------------------------------
+   2. Resizable Navigation Panel (#stx-sidebar)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #stx-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: var(--stx-rail-w);
+    width: var(--stx-nav-w);
+    background: var(--stx-bg-outer);
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    z-index: calc(var(--stx-z-header) + 2);
+    transform: translateX(0);
+    transition: transform var(--stx-dur-panel) var(--stx-ease),
+                opacity var(--stx-dur-panel) var(--stx-ease);
+}
+
+html body.stx-shell[data-stx-side-collapsed] #stx-sidebar {
+    transform: translateX(calc(-100% - var(--stx-rail-w)));
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* PC Drag-to-Resize Handle on Right Edge */
+html body.stx-shell #stx-side-resizer {
+    position: absolute;
+    top: 10px;
+    right: -3px;
+    bottom: 10px;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 20;
+}
+html body.stx-shell #stx-side-resizer::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell #stx-side-resizer:hover::after,
+html body.stx-shell[data-stx-resizing] #stx-side-resizer::after {
+    background: var(--stx-accent);
+}
+
+html body.stx-shell .stx-side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    height: calc(var(--stx-header-h) + var(--stx-frame-gap));
+    padding: 8px 10px 0 14px;
+    flex-shrink: 0;
+}
+
+html body.stx-shell .stx-side-heading {
+    font-size: calc(var(--stx-ui-size) + 0.5px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--stx-text-1);
+    white-space: nowrap;
+}
+
+html body.stx-shell .stx-side-head-acts {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* Inline Quick Filter Input inside Nav Panel */
+html body.stx-shell .stx-nav-filter {
+    position: relative;
+    margin: 4px 10px 8px;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-nav-filter svg {
+    position: absolute;
+    left: 9px;
+    color: var(--stx-text-3);
+    pointer-events: none;
+}
+html body.stx-shell .stx-nav-filter input {
+    width: 100% !important;
+    height: 30px !important;
+    padding: 0 10px 0 28px !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--stx-border-subtle) !important;
+    background: var(--stx-bg-nav) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-sm) !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease),
+                background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-nav-filter input::placeholder {
+    color: var(--stx-text-3) !important;
+}
+html body.stx-shell .stx-nav-filter input:focus {
+    border-color: var(--stx-border-strong) !important;
+    background: var(--stx-bg-surface) !important;
+}
+
+/* Nav List */
+html body.stx-shell .stx-side-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 8px 12px;
+}
+
+html body.stx-shell .stx-list-group {
+    padding: 12px 8px 4px;
+    font-size: var(--stx-ui-xs);
+    font-weight: 550;
+    color: var(--stx-text-3);
+    letter-spacing: 0.02em;
+}
+html body.stx-shell .stx-list-group:first-child {
+    padding-top: 2px;
+}
+
+html body.stx-shell .stx-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 6px 8px;
+    margin-bottom: 1px;
+    border: none;
+    border-radius: var(--stx-r-row);
+    background: transparent;
+    color: var(--stx-text-2);
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell .stx-row:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell .stx-row.is-active {
+    background: var(--stx-bg-active);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell .stx-row-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+html body.stx-shell .stx-row-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+html body.stx-shell .stx-row-name {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--stx-ui-size);
+    font-weight: 500;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-row.is-active .stx-row-name {
+    font-weight: 580;
+}
+
+html body.stx-shell .stx-row-time {
+    font-size: var(--stx-ui-xs);
+    color: var(--stx-text-3);
+    flex-shrink: 0;
+}
+
+html body.stx-shell .stx-row-sub {
+    font-size: var(--stx-ui-sm);
+    color: var(--stx-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html body.stx-shell .stx-row-pin { color: var(--stx-accent); flex-shrink: 0; }
+html body.stx-shell .stx-row-star { color: var(--stx-amber); flex-shrink: 0; }
+
+html body.stx-shell .stx-row-more {
+    opacity: 0;
+    width: 24px;
+    height: 24px;
+    margin-right: -3px;
+}
+html body.stx-shell .stx-row:hover .stx-row-more,
+html body.stx-shell .stx-row:focus-within .stx-row-more {
+    opacity: 1;
+}
+
+/* Avatars */
+html body.stx-shell .stx-av {
+    border-radius: 7px;
+    object-fit: cover;
+    object-position: center top;
+    flex-shrink: 0;
+    background: var(--stx-bg-elevated);
+    border: 1px solid var(--stx-border-subtle);
+}
+html body.stx-shell .stx-av-24 { width: 24px; height: 24px; border-radius: 6px; }
+html body.stx-shell .stx-av-28 { width: 28px; height: 28px; border-radius: 7px; }
+html body.stx-shell .stx-av-32 { width: 30px; height: 30px; border-radius: 7px; }
+html body.stx-shell .stx-av-36 { width: 36px; height: 36px; border-radius: 8px; }
+
+html body.stx-shell .stx-av-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    user-select: none;
+}
+
+/* Nav Panel Footer (Persona + API Status) */
+html body.stx-shell .stx-side-foot {
+    padding: 6px 8px 10px;
+    border-top: 1px solid var(--stx-border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+html body.stx-shell .stx-conn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--stx-text-3);
+    font-family: inherit;
+    font-size: var(--stx-ui-sm);
+    cursor: pointer;
+    text-align: left;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-conn:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell .stx-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--stx-text-4);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-conn.is-online .stx-dot {
+    background: var(--stx-success);
+}
+html body.stx-shell .stx-conn-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html body.stx-shell .stx-persona-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--stx-text-1);
+    cursor: pointer;
+    text-align: left;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-persona-btn:hover {
+    background: var(--stx-bg-hover);
+}
+html body.stx-shell .stx-persona-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+html body.stx-shell .stx-persona-name {
+    font-size: var(--stx-ui-sm);
+    font-weight: 540;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-persona-sub {
+    font-size: var(--stx-ui-xs);
+    color: var(--stx-text-3);
+    line-height: 1.2;
+}
+
+html body.stx-shell .stx-empty-note {
+    padding: 24px 12px;
+    text-align: center;
+    font-size: var(--stx-ui-sm);
+    color: var(--stx-text-3);
+}
+
+/* ----------------------------------------------------------------------------
+   3. Rounded Inset Main Workspace Pane (#stx-header + #sheld + #stx-welcome)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #stx-header {
+    position: fixed;
+    top: var(--stx-frame-gap);
+    left: var(--stx-side-total);
+    right: var(--stx-frame-gap);
+    height: var(--stx-header-h);
+    padding: 0 14px;
+    background: var(--stx-bg-canvas);
+    border: 1px solid var(--stx-border);
+    border-bottom: 1px solid var(--stx-border-subtle);
+    border-radius: var(--stx-r-pane) var(--stx-r-pane) 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: auto;
+    z-index: var(--stx-z-header);
+    transition: left var(--stx-dur-panel) var(--stx-ease),
+                right var(--stx-dur-panel) var(--stx-ease);
+}
+
+html body.stx-shell[data-stx-side-collapsed] #stx-header {
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
+}
+
+html body.stx-shell[data-stx-insp-open] #stx-header {
+    right: calc(var(--stx-insp-w) + var(--stx-frame-gap) * 2);
+}
+
+html body.stx-shell #sheld {
+    position: fixed !important;
+    top: calc(var(--stx-frame-gap) + var(--stx-header-h)) !important;
+    bottom: var(--stx-frame-gap) !important;
+    left: var(--stx-side-total) !important;
+    right: var(--stx-frame-gap) !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--stx-bg-canvas) !important;
+    border: 1px solid var(--stx-border) !important;
+    border-top: none !important;
+    border-radius: 0 0 var(--stx-r-pane) var(--stx-r-pane) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    display: block !important;
+    overflow: hidden !important;
+    transition: left var(--stx-dur-panel) var(--stx-ease),
+                right var(--stx-dur-panel) var(--stx-ease);
+    z-index: 10 !important;
+}
+
+html body.stx-shell[data-stx-side-collapsed] #sheld {
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap)) !important;
+}
+
+html body.stx-shell[data-stx-insp-open] #sheld {
+    right: calc(var(--stx-insp-w) + var(--stx-frame-gap) * 2) !important;
+}
+
+html body.stx-shell[data-stx-welcome] #sheld {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+/* Header Breadcrumb & Controls */
+html body.stx-shell .stx-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+}
+
+html body.stx-shell .stx-title-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    height: 32px;
+    padding: 0 8px 0 4px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--stx-text-1);
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-title-btn:hover {
+    background: var(--stx-bg-hover);
+}
+html body.stx-shell[data-stx-welcome] .stx-title-btn {
+    display: none;
+}
+
+html body.stx-shell .stx-title-text {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+html body.stx-shell .stx-title-name {
+    font-size: var(--stx-ui-size);
+    font-weight: 580;
+    color: var(--stx-text-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-title-sub {
+    font-size: var(--stx-ui-sm);
+    color: var(--stx-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-title-sub.is-gen {
+    color: var(--stx-accent);
+}
+
+html body.stx-shell .stx-head-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+html body.stx-shell .stx-tool {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--stx-r-pill);
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-subtle);
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: var(--stx-ui-sm);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell .stx-tool:hover {
+    background: var(--stx-bg-hover);
+    border-color: var(--stx-border-strong);
+    color: var(--stx-text-1);
+}
+
+html body.stx-shell .stx-tool.is-on {
+    background: var(--stx-accent-soft);
+    color: var(--stx-accent);
+    border-color: var(--stx-accent-border);
+}
+
+html body.stx-shell .stx-tool .stx-badge-dot {
+    display: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--stx-accent);
+}
+html body.stx-shell .stx-tool.has-data .stx-badge-dot {
+    display: inline-block;
+}
+
+html body.stx-shell .stx-head-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--stx-border);
+    margin: 0 2px;
+}
+
+/* Welcome Screen */
+html body.stx-shell #stx-welcome {
+    display: none;
+    position: fixed;
+    top: calc(var(--stx-frame-gap) + var(--stx-header-h));
+    bottom: var(--stx-frame-gap);
+    left: var(--stx-side-total);
+    right: var(--stx-frame-gap);
+    background: var(--stx-bg-canvas);
+    border: 1px solid var(--stx-border);
+    border-top: none;
+    border-radius: 0 0 var(--stx-r-pane) var(--stx-r-pane);
+    overflow-y: auto;
+    pointer-events: auto;
+    z-index: 25;
+    padding: 40px 28px;
+    transition: left var(--stx-dur-panel) var(--stx-ease),
+                right var(--stx-dur-panel) var(--stx-ease);
+}
+
+html body.stx-shell[data-stx-welcome] #stx-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+html body.stx-shell[data-stx-side-collapsed] #stx-welcome {
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
+}
+
+html body.stx-shell[data-stx-insp-open] #stx-welcome {
+    right: calc(var(--stx-insp-w) + var(--stx-frame-gap) * 2);
+}
+
+html body.stx-shell .stx-wel-inner {
+    width: 100%;
+    max-width: 920px;
+    margin: auto;
+}
+html body.stx-shell .stx-wel-title {
+    margin: 0 0 8px;
+    font-size: 32px;
+    font-weight: 680;
+    letter-spacing: -0.025em;
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-wel-sub {
+    margin: 0 0 28px;
+    font-size: calc(var(--stx-ui-size) + 1px);
+    color: var(--stx-text-2);
+}
+html body.stx-shell .stx-wel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+}
+@media (max-width: 760px) {
+    html body.stx-shell .stx-wel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 520px) {
+    html body.stx-shell .stx-wel-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+html body.stx-shell .stx-wel-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 112px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-card);
+    color: var(--stx-text-1);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: var(--stx-top-sheen);
+    transition: border-color var(--stx-dur-fast) var(--stx-ease),
+                background var(--stx-dur-fast) var(--stx-ease),
+                transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-wel-card:hover {
+    background: var(--stx-bg-card-hover);
+    border-color: var(--stx-border-strong);
+    transform: translateY(-1px);
+}
+html body.stx-shell .stx-wel-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+html body.stx-shell .stx-wel-card-text {
+    font-size: var(--stx-ui-sm);
+    line-height: 1.55;
+    color: var(--stx-text-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+html body.stx-shell .stx-wel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+html body.stx-shell .stx-wel-actions .stx-btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: var(--stx-ui-size);
+}

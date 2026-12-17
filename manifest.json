@@ -1,0 +1,12 @@
+{
+    "display_name": "SlateTavern UI",
+    "description": "面向 SillyTavern 与 TauriTavern 的现代实色界面扩展。",
+    "loading_order": 20,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "author": "Halery233",
+    "version": "0.3.0",
+    "homePage": "https://github.com/Halery233/SlateTavern-UI",
+    "auto_update": true
+}

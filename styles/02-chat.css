@@ -1,0 +1,417 @@
+/* ============================================================================
+   SlateTavern UI · 02-chat.css
+   Reading Area · Chat Styles · Reasoning Block · Message Actions · Safe iframes
+   ============================================================================ */
+
+html body.stx-shell #chat {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 20px 24px calc(var(--stx-dock-h, 136px) + 32px) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+}
+
+/* Message Container — Centered Reading Column */
+html body.stx-shell #chat > .mes {
+    width: 100% !important;
+    max-width: var(--stx-read-width) !important;
+    margin: 0 auto 14px !important;
+    padding: 12px 14px !important;
+    border-radius: var(--stx-r-card) !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    position: relative;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell #chat > .mes.stx-before-cont {
+    margin-bottom: 4px !important;
+}
+
+/* Day Separator */
+html body.stx-shell #chat > .mes.stx-day {
+    margin-top: 30px !important;
+}
+html body.stx-shell #chat > .mes.stx-day::before {
+    content: attr(data-stx-day);
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--stx-text-3);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+    padding: 2px 10px;
+    border-radius: var(--stx-r-pill);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* Avatar Column */
+html body.stx-shell #chat > .mes .mesAvatarWrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-right: 12px !important;
+    padding: 0 !important;
+    flex-shrink: 0;
+}
+
+html body.stx-shell #chat > .mes .avatar {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
+    overflow: hidden;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-surface);
+}
+html body.stx-shell #chat > .mes .avatar img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center top !important;
+    border-radius: 0 !important;
+}
+
+html body.stx-shell #chat > .mes .mesIDDisplay,
+html body.stx-shell #chat > .mes .mes_timer,
+html body.stx-shell #chat > .mes .tokenCounterDisplay {
+    font-size: 10.5px !important;
+    color: var(--stx-text-3) !important;
+    opacity: 0.7;
+}
+
+/* Consecutive Messages Grouping */
+html body.stx-shell #chat > .mes.stx-cont .avatar,
+html body.stx-shell #chat > .mes.stx-cont .ch_name {
+    opacity: 0;
+    height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none;
+}
+
+/* Message Block & Header */
+html body.stx-shell #chat > .mes .mes_block {
+    flex: 1;
+    min-width: 0;
+    padding: 0 !important;
+}
+
+html body.stx-shell #chat > .mes .ch_name {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-bottom: 6px !important;
+    min-height: 22px;
+}
+
+html body.stx-shell #chat > .mes .name_text {
+    font-size: 13.5px !important;
+    font-weight: 620 !important;
+    color: var(--stx-text-1) !important;
+}
+
+html body.stx-shell #chat > .mes .timestamp {
+    font-size: 11.5px !important;
+    color: var(--stx-text-3) !important;
+    font-weight: 400 !important;
+}
+
+/* Message Typography — uses independent Reading Font (--stx-read-font) */
+html body.stx-shell #chat > .mes .mes_text {
+    font-family: var(--stx-read-font) !important;
+    font-size: var(--stx-read-size) !important;
+    line-height: var(--stx-read-lh) !important;
+    color: var(--stx-text-1) !important;
+    letter-spacing: 0.008em;
+    word-break: break-word;
+    padding: 0 !important;
+}
+
+html body.stx-shell #chat > .mes .mes_text > p {
+    margin: 0 0 0.85em !important;
+}
+html body.stx-shell #chat > .mes .mes_text > p:last-child {
+    margin-bottom: 0 !important;
+}
+
+html body.stx-shell #chat > .mes .mes_text q {
+    color: var(--stx-quote);
+}
+
+html body.stx-shell #chat > .mes .mes_text em {
+    color: var(--stx-italic);
+}
+
+html body.stx-shell #chat > .mes .mes_text pre {
+    background: var(--stx-bg-subtle) !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: var(--stx-r-row) !important;
+    padding: 12px 14px !important;
+    overflow-x: auto;
+    font-family: var(--stx-mono) !important;
+    font-size: 0.87em !important;
+    line-height: 1.55 !important;
+}
+
+html body.stx-shell #chat > .mes .mes_text code:not(pre code) {
+    font-family: var(--stx-mono) !important;
+    font-size: 0.88em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+}
+
+html body.stx-shell #chat > .mes .mes_text blockquote {
+    margin: 0.7em 0;
+    padding: 4px 0 4px 14px;
+    border-left: 2.5px solid var(--stx-accent);
+    color: var(--stx-text-2);
+}
+
+/* User Message — Subtle Elevated Card (Claude / ChatGPT style) */
+html body.stx-shell[data-stx-chat-style="reading"] #chat > .mes[is_user="true"] {
+    background: var(--stx-bg-user-bubble) !important;
+    border-color: var(--stx-border) !important;
+    padding: 13px 16px !important;
+}
+
+/* Chat Style: Bubble (气泡) */
+html body.stx-shell[data-stx-chat-style="bubble"] #chat > .mes[is_user="true"] {
+    max-width: min(76%, calc(var(--stx-read-width) * 0.82)) !important;
+    margin-left: auto !important;
+    margin-right: max(0px, calc((100% - var(--stx-read-width)) / 2)) !important;
+    background: var(--stx-accent-soft) !important;
+    border-color: var(--stx-accent-border) !important;
+    border-radius: 14px 14px 4px 14px !important;
+}
+html body.stx-shell[data-stx-chat-style="bubble"] #chat > .mes[is_user="false"] {
+    background: var(--stx-bg-surface) !important;
+    border-color: var(--stx-border) !important;
+    border-radius: 14px 14px 14px 4px !important;
+}
+
+/* Chat Style: Document (紧凑文档) */
+html body.stx-shell[data-stx-chat-style="document"] #chat > .mes {
+    padding: 10px 4px !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+    border-radius: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+/* Chat Style: Editorial (杂志沉浸) */
+html body.stx-shell[data-stx-chat-style="editorial"] #chat > .mes[is_user="true"] {
+    background: transparent !important;
+    border-left: 3px solid var(--stx-accent) !important;
+    border-radius: 0 var(--stx-r-row) var(--stx-r-row) 0 !important;
+    padding-left: 16px !important;
+}
+html body.stx-shell[data-stx-chat-style="editorial"] #chat > .mes[is_user="false"] {
+    background: var(--stx-bg-surface) !important;
+    border-color: var(--stx-border) !important;
+    padding: 16px 20px !important;
+}
+
+/* Reasoning / Thinking Block */
+html body.stx-shell #chat .mes_reasoning_details {
+    margin: 0 0 10px !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: var(--stx-r-row) !important;
+    background: var(--stx-bg-subtle) !important;
+    overflow: hidden;
+}
+
+html body.stx-shell #chat .mes_reasoning_summary {
+    padding: 7px 12px !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    color: var(--stx-text-2) !important;
+    cursor: pointer;
+    user-select: none;
+    background: transparent !important;
+    border: none !important;
+}
+
+html body.stx-shell #chat .mes_reasoning_summary:hover {
+    color: var(--stx-text-1) !important;
+    background: var(--stx-bg-hover) !important;
+}
+
+html body.stx-shell #chat .mes_reasoning {
+    padding: 10px 14px 12px !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    font-size: 13px !important;
+    line-height: 1.65 !important;
+    color: var(--stx-text-2) !important;
+}
+
+/* Message Action Buttons */
+html body.stx-shell #chat > .mes .mes_buttons {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 2px !important;
+    margin-left: auto !important;
+    opacity: 0;
+    transition: opacity var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell #chat > .mes:hover .mes_buttons,
+html body.stx-shell #chat > .mes:focus-within .mes_buttons,
+html body.stx-shell #chat > .mes.last_mes .mes_buttons,
+html body.stx-shell[data-stx-meta="always"] #chat > .mes .mes_buttons {
+    opacity: 1;
+}
+
+html body.stx-shell #chat > .mes .mes_button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px !important;
+    border-radius: 6px !important;
+    color: var(--stx-text-3) !important;
+    background: transparent !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell #chat > .mes .mes_button:hover {
+    background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+}
+
+/* Metadata visibility setting */
+html body.stx-shell[data-stx-meta="hide"] #chat > .mes :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+    display: none !important;
+}
+html body.stx-shell[data-stx-meta="hover"] #chat > .mes:not(:hover):not(.last_mes) :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+    opacity: 0 !important;
+}
+
+/* Inline Message Edit Textarea */
+html body.stx-shell #chat > .mes .edit_textarea {
+    width: 100% !important;
+    min-height: 120px;
+    padding: 10px 12px !important;
+    border-radius: var(--stx-r-row) !important;
+    border: 1px solid var(--stx-accent-border) !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-read-font) !important;
+    font-size: var(--stx-read-size) !important;
+    line-height: 1.65 !important;
+}
+
+/* Swipe Arrows */
+html body.stx-shell #chat .swipe_left,
+html body.stx-shell #chat .swipe_right {
+    color: var(--stx-text-3) !important;
+    opacity: 0.6;
+}
+html body.stx-shell #chat .swipe_left:hover,
+html body.stx-shell #chat .swipe_right:hover {
+    color: var(--stx-text-1) !important;
+    opacity: 1;
+}
+
+/* Small System Messages */
+html body.stx-shell #chat > .mes.smallSysMes {
+    padding: 6px 12px !important;
+    background: var(--stx-bg-subtle) !important;
+    border: 1px solid var(--stx-border-subtle) !important;
+    border-radius: var(--stx-r-row) !important;
+    margin: 6px auto !important;
+}
+html body.stx-shell #chat > .mes.smallSysMes .mes_text {
+    font-size: 12.5px !important;
+    color: var(--stx-text-3) !important;
+}
+
+/* ----------------------------------------------------------------------------
+   SAFE IFRAME / FRONTEND CARD COMPATIBILITY
+   Protects TavernHelper (.TH-render), MVU status cards, and custom iframes:
+   - Resets `color-scheme: light` on iframe elements so Chromium/WebView2 keeps
+     the iframe canvas transparent instead of painting an opaque white backdrop
+     when parent body uses `color-scheme: dark`.
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #chat .mes .mes_text .TH-render {
+    margin: 8px 0;
+    background: transparent !important;
+}
+
+html body.stx-shell #chat iframe,
+html body.stx-shell .TH-render > iframe,
+html body.stx-shell iframe.xiaobaix-iframe {
+    display: block;
+    width: 100%;
+    border: none;
+    background: transparent !important;
+    color-scheme: light !important;
+}
+
+/* Avoid duplicate 小白X wrapper when TavernHelper already renders the block */
+html body.stx-shell .xiaobaix-iframe-wrapper:has(~ .TH-render),
+html body.stx-shell .TH-render > .xiaobaix-iframe-wrapper:has(~ iframe) {
+    display: none !important;
+}
+
+/* Jump-to-latest Button — compact circular ↓ docked bottom-right above composer
+   (ChatGPT / Claude / Linear style: never blocks the center of reading text, no cutout halo) */
+html body.stx-shell #stx-jump-latest {
+    position: absolute;
+    right: 20px;
+    top: -44px;
+    transform: translateY(6px) scale(0.95);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-elevated);
+    color: var(--stx-text-1);
+    box-shadow: var(--stx-top-sheen), 0 6px 18px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60 !important;
+    transition: opacity var(--stx-dur) var(--stx-ease),
+                transform var(--stx-dur) var(--stx-ease),
+                background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell[data-stx-scheme="light"] #stx-jump-latest {
+    background: #ffffff;
+    color: #111214;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+html body.stx-shell #stx-jump-latest.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+html body.stx-shell #stx-jump-latest:hover {
+    background: var(--stx-bg-surface);
+    border-color: var(--stx-text-3);
+    color: var(--stx-text-1);
+}

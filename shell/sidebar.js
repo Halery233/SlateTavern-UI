@@ -1,0 +1,622 @@
+// SlateTavern UI v2.0 · Linear 2026 Dual-Rail Navigation:
+// [48px Activity Icon Rail] + [Resizable Nav Panel with Inline Filter & Per-Section Sort]
+
+import { icon } from './icons.js';
+import { openMenu } from './menu.js';
+import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
+import {
+    ctx, h, guard, toast, fmtTime, ageDays, summary, stem, thumb, charIndex, clickSt, toDate, fmtNum,
+    openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, getCurrentChatId,
+    personaAvatar, onlineStatus, setInspector, openPalette, modCombo, isTauri, isCompact, uiZoom,
+    avatarColor, initials, flag,
+} from './util.js';
+
+const SECTIONS = {
+    chats:  { title: '对话', filterPh: '筛选最近对话…' },
+    chars:  { title: '角色', filterPh: '筛选角色卡…' },
+    groups: { title: '群组', filterPh: '筛选群组…' },
+};
+
+const SORTS_BY_SEG = {
+    chats: [
+        ['recent', '最近活跃（置顶优先）'],
+        ['messages', '消息数量（最多在前）'],
+        ['name', '名称排序 (A-Z)'],
+    ],
+    chars: [
+        ['name', '名称（收藏优先）'],
+        ['newest', '导入时间（最新在前）'],
+        ['oldest', '导入时间（最早在前）'],
+    ],
+    groups: [
+        ['name', '名称排序 (A-Z)'],
+        ['members', '成员数量（最多在前）'],
+    ],
+};
+
+let rail = null;
+let root = null;
+let mobileDim = null;
+let recent = [];
+let loadSeq = 0;
+let loaded = false;
+let loadFailed = false;
+let mouseIn = false;
+let pending = null;
+let filterText = '';
+
+export const getRecent = () => recent;
+export const isLoaded = () => loaded;
+export const loadError = () => loadFailed;
+export const byLastMes = (a, b) => (toDate(b.last_mes)?.getTime() || 0) - (toDate(a.last_mes)?.getTime() || 0);
+
+export function avatarEl(item, size = 32) {
+    const img = h('img', `stx-av stx-av-${size}`);
+    img.alt = '';
+    img.draggable = false;
+    img.loading = 'lazy';
+    const src = item.group
+        ? (item.groupAvatar || (item.members?.[0] ? thumb('avatar', item.members[0]) : 'img/five.png'))
+        : thumb('avatar', item.avatar);
+    img.src = src;
+    img.onerror = () => {
+        const fb = h('span', `stx-av stx-av-${size} stx-av-fallback`, initials(item.name));
+        fb.style.background = avatarColor(item.name);
+        img.replaceWith(fb);
+    };
+    return img;
+}
+
+export function mount(shell, api) {
+    mobileDim = h('div');
+    mobileDim.id = 'stx-mobile-dim';
+    mobileDim.addEventListener('click', () => api.setCollapsed(true));
+
+    // 1. Far-Left 48px Activity Icon Rail (Linear 2026)
+    const brandInitial = isTauri() ? 'T' : 'S';
+    rail = guard(h('nav'));
+    rail.id = 'stx-rail';
+    rail.setAttribute('aria-label', '主功能导轨');
+    rail.innerHTML = `
+        <div class="stx-rail-group">
+            <button type="button" class="stx-rail-logo" data-rail="toggle-nav" title="展开 / 收起导航栏 (${modCombo('\\')})">${brandInitial}</button>
+            <button type="button" class="stx-rail-btn" data-seg="chats" title="最近对话">${icon('message-square', 17)}</button>
+            <button type="button" class="stx-rail-btn" data-seg="chars" title="角色卡">${icon('contact', 17)}</button>
+            <button type="button" class="stx-rail-btn" data-seg="groups" title="群组">${icon('users', 17)}</button>
+            <span class="stx-rail-sep"></span>
+            <button type="button" class="stx-rail-btn" data-rail="wi" title="世界书">${icon('book-marked', 17)}</button>
+            <button type="button" class="stx-rail-btn" data-rail="search" title="命令面板 (${modCombo('K')})">${icon('search', 17)}</button>
+        </div>
+        <div class="stx-rail-group">
+            <div id="stx-rail-ext" aria-label="第三方扩展入口"></div>
+            <span class="stx-rail-sep"></span>
+            <button type="button" class="stx-rail-btn" data-rail="scheme" title="切换深色 / 浅色">${icon('sun', 17)}</button>
+            ${isTauri() ? `<button type="button" class="stx-rail-btn" data-rail="tauri" title="TauriTavern 客户端设置">${icon('monitor', 17)}</button>` : ''}
+            <button type="button" class="stx-rail-btn" data-rail="settings" title="设置与外观">${icon('settings', 17)}</button>
+        </div>
+    `;
+
+    rail.addEventListener('click', e => {
+        const segBtn = e.target.closest('button[data-seg]');
+        if (segBtn) {
+            const targetSeg = segBtn.dataset.seg;
+            if (flag.has('stx-side-collapsed')) {
+                api.setCollapsed(false);
+                setSegment(targetSeg);
+            } else if (root?.dataset.segment === targetSeg) {
+                api.setCollapsed(true);
+            } else {
+                setSegment(targetSeg);
+            }
+            return;
+        }
+        const act = e.target.closest('[data-rail]')?.dataset.rail;
+        if (!act) return;
+        if (act === 'toggle-nav') { api.setCollapsed(!flag.has('stx-side-collapsed')); return; }
+        if (isCompact() && act !== 'scheme') api.setCollapsed(true);
+        if (act === 'wi') openSettings('wi');
+        else if (act === 'search') openPalette();
+        else if (act === 'scheme') toggleScheme();
+        else if (act === 'tauri') openSettings('tauri');
+        else if (act === 'settings') openSettings(null);
+    });
+
+    // 2. Resizable Navigation Panel
+    root = guard(h('aside'));
+    root.id = 'stx-sidebar';
+    root.setAttribute('aria-label', '导航列表');
+    root.innerHTML = `
+        <div class="stx-side-head">
+            <span class="stx-side-heading">对话</span>
+            <div class="stx-side-head-acts">
+                <button type="button" class="stx-ib" data-act="sort" aria-label="排序" title="排序方式">${icon('arrow-down-up', 14)}</button>
+                <button type="button" class="stx-ib" data-act="new" aria-label="新建" title="新建对话 / 角色 / 群组" aria-haspopup="menu">${icon('plus', 15)}</button>
+            </div>
+        </div>
+        <div class="stx-nav-filter">
+            ${icon('search', 13)}
+            <input type="text" placeholder="筛选最近对话…" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="stx-side-list"></div>
+        <div class="stx-side-foot">
+            <button type="button" class="stx-conn" data-act="conn" title="API 连接设置">
+                <span class="stx-dot"></span>
+                <span class="stx-conn-text">未连接 API</span>
+            </button>
+            <button type="button" class="stx-persona-btn" data-act="persona" title="切换人设">
+                <img class="stx-av stx-av-28" alt="" draggable="false">
+                <span class="stx-persona-meta">
+                    <span class="stx-persona-name"></span>
+                    <span class="stx-persona-sub">当前人设</span>
+                </span>
+            </button>
+        </div>
+        <div id="stx-side-resizer" title="左右拖拽调整导航栏宽度（双击复位）"></div>
+    `;
+
+    shell.append(mobileDim, rail, root);
+
+    // PC Drag-to-Resize Handle (144fps smooth)
+    const resizer = root.querySelector('#stx-side-resizer');
+    resizer.addEventListener('dblclick', () => setNavWidth(NAV_WIDTH.def));
+    resizer.addEventListener('pointerdown', e => {
+        if (isCompact() || e.button !== 0) return;
+        e.preventDefault();
+        document.body.setAttribute('data-stx-resizing', '');
+        const z = uiZoom();
+        const railW = rail.offsetWidth || 48;
+        const onMove = ev => setNavWidth(ev.clientX / z - railW);
+        const onUp = () => {
+            document.body.removeAttribute('data-stx-resizing');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+    });
+
+    root.addEventListener('click', e => {
+        const actBtn = e.target.closest('[data-act]');
+        if (!actBtn) return;
+        const act = actBtn.dataset.act;
+        if (act === 'new') openNewMenu(actBtn);
+        else if (act === 'sort') openSortMenu(actBtn);
+        else if (act === 'conn') openSettings('api');
+        else if (act === 'persona') openSettings('persona');
+        else if (act === 'retry') refresh({ hold: false });
+    });
+
+    const filterInput = root.querySelector('.stx-nav-filter input');
+    filterInput.addEventListener('input', () => {
+        filterText = filterInput.value.trim().toLowerCase();
+        render();
+    });
+
+    const list = root.querySelector('.stx-side-list');
+    list.addEventListener('click', onListClick);
+    list.addEventListener('contextmenu', onListContext);
+    list.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') mouseIn = true; });
+    list.addEventListener('pointerleave', e => {
+        if (e.pointerType !== 'mouse') return;
+        mouseIn = false;
+        if (pending) { const p = pending; pending = null; applyData(p); }
+    });
+
+    setSegment(local.get('seg', 'chats'), true);
+    updateFooter();
+}
+
+export function unmount() {
+    mobileDim?.remove();
+    rail?.remove();
+    root?.remove();
+    mobileDim = rail = root = null;
+    recent = [];
+    loaded = loadFailed = mouseIn = false;
+    pending = null;
+    filterText = '';
+}
+
+/** Populate discovered third-party topbar extension buttons onto the far-left Icon Rail */
+export function renderRailExtensions(items) {
+    const host = rail?.querySelector('#stx-rail-ext');
+    if (!host) return;
+    const frag = document.createDocumentFragment();
+    for (const item of items) {
+        const btn = h('button', 'stx-rail-btn');
+        btn.type = 'button';
+        btn.title = item.title || item.name;
+        btn.setAttribute('aria-label', item.title || item.name);
+        if (item.faClass) btn.innerHTML = `<i class="${item.faClass}"></i>`;
+        else btn.innerHTML = icon('blocks', 16);
+        btn.addEventListener('click', () => {
+            if (isCompact()) flag.set('stx-side-collapsed', true);
+            item.onOpen();
+        });
+        frag.append(btn);
+    }
+    host.replaceChildren(frag);
+}
+
+function toggleScheme() {
+    const next = document.body.dataset.stxScheme === 'light' ? 'dark' : 'light';
+    setAppearance('scheme', next);
+    updateFooter();
+}
+
+export function setSegment(seg, silent = false) {
+    if (!root) return;
+    if (!SECTIONS[seg]) seg = 'chats';
+    root.dataset.segment = seg;
+    root.querySelector('.stx-side-heading').textContent = SECTIONS[seg].title;
+    const inp = root.querySelector('.stx-nav-filter input');
+    if (inp) {
+        inp.placeholder = SECTIONS[seg].filterPh;
+        inp.value = '';
+        filterText = '';
+    }
+    for (const b of rail.querySelectorAll('button[data-seg]')) {
+        const active = b.dataset.seg === seg;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-current', active ? 'page' : 'false');
+    }
+    if (!silent) local.set('seg', seg);
+    render();
+}
+
+function getSegSort(seg) {
+    const opts = SORTS_BY_SEG[seg] || SORTS_BY_SEG.chats;
+    const saved = local.get(`sort.${seg}`);
+    return opts.some(([id]) => id === saved) ? saved : opts[0][0];
+}
+
+function openSortMenu(anchor) {
+    const seg = root?.dataset.segment || 'chats';
+    const opts = SORTS_BY_SEG[seg] || SORTS_BY_SEG.chats;
+    const cur = getSegSort(seg);
+    openMenu(anchor, opts.map(([id, label]) => ({
+        label,
+        icon: id === cur ? 'check' : undefined,
+        checked: id === cur,
+        onSelect: () => { local.set(`sort.${seg}`, id); render(); },
+    })), { align: 'end' });
+}
+
+function openNewMenu(anchor) {
+    const c = ctx();
+    const inChat = c.characterId !== undefined || !!c.groupId;
+    openMenu(anchor, [
+        { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => clickSt('#option_start_new_chat') },
+        { separator: true },
+        { label: '新建角色', icon: 'user-plus', onSelect: async () => { await setInspector(true); clickSt('#rm_button_create'); } },
+        { label: '导入角色卡', icon: 'file-input', onSelect: () => clickSt('#character_import_button') },
+        { label: '新建群组', icon: 'users', onSelect: async () => { await setInspector(true); clickSt('#rm_button_group_chats'); } },
+    ], { align: 'end' });
+}
+
+export async function refresh({ hold = true } = {}) {
+    if (!root) return;
+    const seq = ++loadSeq;
+    let next;
+    try {
+        const res = await fetch('/api/chats/recent', {
+            method: 'POST',
+            headers: ctx().getRequestHeaders(),
+            body: JSON.stringify({ max: 60, pinned: pinList() }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        next = { list: enrich(Array.isArray(data) ? data : []), failed: false };
+    } catch (e) {
+        console.warn('[SlateTavern] recent chats fetch failed', e);
+        next = { list: recent, failed: true };
+    }
+    if (seq !== loadSeq || !root) return;
+    if (hold && loaded && mouseIn && root.dataset.segment === 'chats') {
+        pending = next;
+        return;
+    }
+    pending = null;
+    applyData(next);
+}
+
+function applyData({ list, failed }) {
+    if (!root) return;
+    recent = list;
+    loadFailed = failed;
+    loaded = true;
+    render();
+    root.dispatchEvent(new CustomEvent('stx-recent', { bubbles: true }));
+}
+
+const ST_EMPTY = new Set(['[The chat is empty]', '[The message is empty]']);
+
+function enrich(list) {
+    const c = ctx();
+    const out = [];
+    for (const r of list) {
+        const e = { ...r };
+        if (e.group) {
+            const g = (c.groups || []).find(x => String(x.id) === String(e.group));
+            if (!g) continue;
+            e.name = g.name;
+            e.members = (g.members || []).slice(0, 3);
+            e.groupAvatar = g.avatar_url || '';
+        } else {
+            const ch = (c.characters || [])[charIndex(e.avatar)];
+            if (!ch) continue;
+            e.name = ch.name;
+        }
+        e.text = ST_EMPTY.has(String(e.mes ?? '').trim()) ? '' : summary(e.mes);
+        e.pinned = isPinned(e);
+        out.push(e);
+    }
+    return out;
+}
+
+function isChatActive(e) {
+    const c = ctx();
+    const cur = getCurrentChatId();
+    if (!cur || stem(e.file_name) !== cur) return false;
+    if (e.group) return String(c.groupId) === String(e.group);
+    return !c.groupId && c.characters?.[c.characterId]?.avatar === e.avatar;
+}
+
+export function render() {
+    if (!root) return;
+    const listEl = root.querySelector('.stx-side-list');
+    const seg = root.dataset.segment || 'chats';
+    const frag = document.createDocumentFragment();
+
+    if (seg === 'chats') renderChats(frag);
+    else if (seg === 'chars') renderChars(frag);
+    else renderGroups(frag);
+
+    listEl.replaceChildren(frag);
+}
+
+function matchesFilter(...texts) {
+    if (!filterText) return true;
+    return texts.some(t => String(t || '').toLowerCase().includes(filterText));
+}
+
+function renderChats(frag) {
+    if (!loaded) { frag.append(h('div', 'stx-empty-note', '正在加载最近对话…')); return; }
+    if (loadFailed && !recent.length) {
+        const box = h('div', 'stx-empty-note');
+        box.innerHTML = `<p>无法加载最近对话</p><button type="button" class="stx-btn" data-act="retry">重试</button>`;
+        frag.append(box);
+        return;
+    }
+
+    const filtered = recent.filter(e => matchesFilter(e.name, e.text, e.file_name));
+    if (!filtered.length) {
+        frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的对话' : '还没有对话记录'));
+        return;
+    }
+
+    const sortMode = getSegSort('chats');
+    const sorted = filtered.slice().sort((a, b) => {
+        if (Number(b.pinned) !== Number(a.pinned)) return Number(b.pinned) - Number(a.pinned);
+        if (sortMode === 'messages') return (Number(b.chat_items || 0) - Number(a.chat_items || 0)) || byLastMes(a, b);
+        if (sortMode === 'name') return String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
+        return byLastMes(a, b);
+    });
+
+    const groups = sortMode === 'recent'
+        ? [
+            ['置顶', sorted.filter(x => x.pinned)],
+            ['今天', sorted.filter(x => !x.pinned && ageDays(x.last_mes) <= 0)],
+            ['近 7 天', sorted.filter(x => !x.pinned && ageDays(x.last_mes) > 0 && ageDays(x.last_mes) < 7)],
+            ['更早', sorted.filter(x => !x.pinned && ageDays(x.last_mes) >= 7)],
+        ]
+        : [
+            ['置顶', sorted.filter(x => x.pinned)],
+            [sortMode === 'messages' ? '按消息数量' : '按名称排序', sorted.filter(x => !x.pinned)],
+        ];
+
+    for (const [label, items] of groups) {
+        if (!items.length) continue;
+        frag.append(h('div', 'stx-list-group', label));
+        for (const e of items) {
+            const idx = recent.indexOf(e);
+            const row = h('div', 'stx-row');
+            if (isChatActive(e)) row.classList.add('is-active');
+            row.dataset.kind = 'chat';
+            row.dataset.idx = String(idx);
+            row.tabIndex = 0;
+
+            const body = h('div', 'stx-row-body');
+            const top = h('div', 'stx-row-top');
+            top.append(h('span', 'stx-row-name', e.name));
+            if (e.pinned) {
+                const p = h('span', 'stx-row-pin');
+                p.innerHTML = icon('pin', 11);
+                top.append(p);
+            }
+            top.append(h('span', 'stx-row-time', fmtTime(e.last_mes)));
+
+            const sub = h('div', 'stx-row-sub', e.text || (e.chat_items ? `${fmtNum(e.chat_items)} 条消息` : '空对话'));
+            body.append(top, sub);
+
+            const more = h('button', 'stx-ib stx-row-more');
+            more.type = 'button';
+            more.dataset.rowMore = '1';
+            more.title = '对话操作';
+            more.innerHTML = icon('ellipsis', 14);
+
+            row.append(avatarEl(e, 32), body, more);
+            frag.append(row);
+        }
+    }
+}
+
+function renderChars(frag) {
+    const c = ctx();
+    const chars = (c.characters || [])
+        .map((ch, idx) => ({ ch, idx }))
+        .filter(x => x.ch && matchesFilter(x.ch.name, x.ch.data?.creator_notes, x.ch.description));
+
+    if (!chars.length) {
+        frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的角色' : '还没有角色卡'));
+        return;
+    }
+
+    const sortMode = getSegSort('chars');
+    chars.sort((a, b) => {
+        if (sortMode === 'newest') return (Number(b.ch.date_added || 0) - Number(a.ch.date_added || 0));
+        if (sortMode === 'oldest') return (Number(a.ch.date_added || 0) - Number(b.ch.date_added || 0));
+        const fa = a.ch.fav === true || a.ch.fav === 'true' ? 1 : 0;
+        const fb = b.ch.fav === true || b.ch.fav === 'true' ? 1 : 0;
+        if (fa !== fb) return fb - fa;
+        return String(a.ch.name || '').localeCompare(String(b.ch.name || ''), 'zh-CN');
+    });
+
+    for (const { ch, idx } of chars) {
+        const row = h('div', 'stx-row');
+        if (!c.groupId && Number(c.characterId) === idx) row.classList.add('is-active');
+        row.dataset.kind = 'char';
+        row.dataset.idx = String(idx);
+        row.tabIndex = 0;
+
+        const body = h('div', 'stx-row-body');
+        const top = h('div', 'stx-row-top');
+        top.append(h('span', 'stx-row-name', ch.name || '未命名角色'));
+        if (ch.fav === true || ch.fav === 'true') {
+            const st = h('span', 'stx-row-star');
+            st.innerHTML = icon('star', 11);
+            top.append(st);
+        }
+        const desc = ch.data?.creator_notes || ch.description || '';
+        body.append(top, h('div', 'stx-row-sub', summary(desc, 48) || '点击开始对话'));
+        row.append(avatarEl({ avatar: ch.avatar, name: ch.name }, 32), body);
+        frag.append(row);
+    }
+}
+
+function renderGroups(frag) {
+    const c = ctx();
+    const groups = (c.groups || []).filter(g => g && matchesFilter(g.name));
+    if (!groups.length) {
+        frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的群组' : '还没有群组'));
+        return;
+    }
+    const sortMode = getSegSort('groups');
+    groups.sort((a, b) => {
+        if (sortMode === 'members') return (b.members?.length || 0) - (a.members?.length || 0);
+        return String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
+    });
+    for (const g of groups) {
+        const row = h('div', 'stx-row');
+        if (String(c.groupId) === String(g.id)) row.classList.add('is-active');
+        row.dataset.kind = 'group';
+        row.dataset.gid = String(g.id);
+        row.tabIndex = 0;
+
+        const body = h('div', 'stx-row-body');
+        body.append(
+            h('div', 'stx-row-name', g.name || '未命名群组'),
+            h('div', 'stx-row-sub', `${(g.members || []).length} 位成员`),
+        );
+        row.append(avatarEl({ group: g.id, groupAvatar: g.avatar_url, members: g.members, name: g.name }, 32), body);
+        frag.append(row);
+    }
+}
+
+async function onListClick(e) {
+    const more = e.target.closest('[data-row-more]');
+    const row = e.target.closest('.stx-row');
+    if (!row) return;
+    if (more && row.dataset.kind === 'chat') {
+        e.stopPropagation();
+        const entry = recent[Number(row.dataset.idx)];
+        if (entry) openChatContextMenu(more, entry);
+        return;
+    }
+    if (row.dataset.kind === 'chat') {
+        const entry = recent[Number(row.dataset.idx)];
+        if (entry) await openEntry(entry);
+    } else if (row.dataset.kind === 'char') {
+        await openCharacter(Number(row.dataset.idx));
+        if (isCompact()) flag.set('stx-side-collapsed', true);
+    } else if (row.dataset.kind === 'group') {
+        await openGroup(row.dataset.gid);
+        if (isCompact()) flag.set('stx-side-collapsed', true);
+    }
+}
+
+function onListContext(e) {
+    const row = e.target.closest('.stx-row[data-kind="chat"]');
+    if (!row) return;
+    e.preventDefault();
+    const entry = recent[Number(row.dataset.idx)];
+    if (entry) openChatContextMenu({ x: e.clientX, y: e.clientY }, entry);
+}
+
+function openChatContextMenu(anchor, entry) {
+    const pinned = isPinned(entry);
+    openMenu(anchor, [
+        {
+            label: pinned ? '取消置顶' : '置顶对话',
+            icon: 'pin',
+            onSelect: () => { setPinned(entry, !pinned); entry.pinned = !pinned; render(); },
+        },
+        {
+            label: '重命名…',
+            icon: 'pencil',
+            onSelect: async () => {
+                const next = window.prompt('输入新的聊天文件名：', stem(entry.file_name));
+                if (!next || next.trim() === stem(entry.file_name)) return;
+                try {
+                    await renameEntry(entry, next.trim());
+                    toast('success', '已重命名对话');
+                    await refresh({ hold: false });
+                } catch (err) {
+                    toast('error', `重命名失败：${err?.message || err}`);
+                }
+            },
+        },
+        { separator: true },
+        {
+            label: '删除对话',
+            icon: 'trash',
+            danger: true,
+            onSelect: async () => {
+                if (!window.confirm(`确定要删除「${entry.name}」的该聊天记录吗？`)) return;
+                try {
+                    await deleteEntry(entry);
+                    toast('info', '已删除对话');
+                    await refresh({ hold: false });
+                } catch (err) {
+                    toast('error', `删除失败：${err?.message || err}`);
+                }
+            },
+        },
+    ], { align: 'end' });
+}
+
+export function updateFooter() {
+    if (!root || !rail) return;
+    const c = ctx();
+    const status = onlineStatus();
+    const online = status && status !== 'no_connection';
+    let model = '';
+    try { model = String(c.getChatCompletionModel?.() || '').trim(); } catch { /* ignore */ }
+    const connBtn = root.querySelector('.stx-conn');
+    connBtn.classList.toggle('is-online', !!online);
+    connBtn.querySelector('.stx-conn-text').textContent = model || (online ? String(status) : '未连接 API（点此配置）');
+
+    const pImg = root.querySelector('.stx-persona-btn img');
+    const pSrc = personaAvatar();
+    if (pImg.getAttribute('src') !== pSrc) pImg.src = pSrc;
+    root.querySelector('.stx-persona-name').textContent = c.name1 || '用户';
+
+    const schemeBtn = rail.querySelector('[data-rail="scheme"]');
+    if (schemeBtn) {
+        const isLight = document.body.dataset.stxScheme === 'light';
+        schemeBtn.innerHTML = icon(isLight ? 'moon' : 'sun', 17);
+        schemeBtn.title = isLight ? '切换到深色模式' : '切换到浅色模式';
+    }
+}

@@ -1,0 +1,226 @@
+// SlateTavern UI · Core Isolation & Performance Engine.
+// 1. Cleanly isolates (disables) SillyTavern's active theme `#custom-style` while
+//    SlateTavern UI is mounted so third-party ST themes never clash
+//    with our dark/light color system or form controls. Restored 100% on unmount().
+// 2. Eliminates ST's global `body:has(...) #top-settings-holder:has(...)` streaming
+//    bottleneck (~6x faster token streaming after opening drawers).
+// 3. Rewrites extension `body:has(.CLASS)` rules (e.g., TavernHelper's `.TH-popup`)
+//    into zero-cost `body[data-stx-has-*]` attributes.
+
+const SUBJECT = '#top-settings-holder:has(.drawer-content.openDrawer:not(.fillLeft):not(.fillRight))';
+const LIFTED = '.drawer-content.maximized, .drawer-content.open, #character_popup.open';
+const CENTRED = '.drawer-content.openDrawer:not(.fillLeft):not(.fillRight)';
+const BODY_HAS = /^body:has\(\.(-?[_a-zA-Z][\w-]*)\)((?:::?[a-z-]+)?)$/;
+
+let mounted = false;
+let isolateTheme = true;
+let disabledCustomStyles = new Map(); // HTMLStyleElement -> prevDisabled
+let removed = [];
+let zIndex = null;
+let watchClass = null;
+let watchList = null;
+let rewritten = [];
+let present = new Map();
+let watchHas = null;
+let watchHead = null;
+let pending = [];
+
+const isOwn = sheet => sheet?.ownerNode?.dataset?.stxStyle === '1';
+const isStCustomStyle = node => node instanceof HTMLStyleElement && (node.id === 'custom-style' || node.id === 'custom-theme-style');
+
+export function setIsolateThemeCss(enabled) {
+    isolateTheme = !!enabled;
+    syncCustomStyleIsolation();
+}
+
+function syncCustomStyleIsolation() {
+    if (!mounted) return;
+    const nodes = document.querySelectorAll('style#custom-style, style#custom-theme-style');
+    if (isolateTheme) {
+        for (const el of nodes) {
+            if (!disabledCustomStyles.has(el)) {
+                disabledCustomStyles.set(el, !!el.disabled);
+            }
+            el.disabled = true;
+            if (el.sheet) el.sheet.disabled = true;
+        }
+    } else {
+        restoreCustomStyles();
+    }
+}
+
+function restoreCustomStyles() {
+    for (const [el, prev] of disabledCustomStyles) {
+        if (el.isConnected) {
+            el.disabled = prev;
+            if (el.sheet) el.sheet.disabled = prev;
+        }
+    }
+    disabledCustomStyles.clear();
+}
+
+function takeRules(owner) {
+    let rules;
+    try { rules = owner.cssRules; } catch { return; }
+    for (let i = rules.length - 1; i >= 0; i--) {
+        const r = rules[i];
+        const sel = r.selectorText;
+        if (sel && sel.startsWith('body:has(') && sel.includes(SUBJECT) && r.style?.length === 1 && r.style.getPropertyValue('z-index')) {
+            zIndex ??= [r.style.getPropertyValue('z-index'), r.style.getPropertyPriority('z-index')];
+            removed.push({ owner, index: i, text: r.cssText });
+            owner.deleteRule(i);
+        } else if (r.cssRules?.length && !sel) {
+            takeRules(r);
+        }
+    }
+}
+
+function rewriteRules(owner) {
+    let rules;
+    try { rules = owner.cssRules; } catch { return; }
+    for (let i = rules.length - 1; i >= 0; i--) {
+        const r = rules[i];
+        const sel = r.selectorText;
+        const m = sel && !r.cssRules?.length && BODY_HAS.exec(sel);
+        if (m) {
+            const attr = 'data-stx-has-' + m[1].toLowerCase().replace(/[^a-z0-9-]/g, '-');
+            const text = r.cssText;
+            const body = r.style.cssText;
+            owner.deleteRule(i);
+            owner.insertRule(`body[${attr}]${m[2]} { ${body} }`, i);
+            rewritten.push({ owner, rule: owner.cssRules[i], text });
+            if (!present.has(m[1])) {
+                present.set(m[1], { attr, list: document.getElementsByClassName(m[1]), on: null });
+            }
+        } else if (r.cssRules?.length && !sel) {
+            rewriteRules(r);
+        }
+    }
+}
+
+function applyZ() {
+    const holder = document.getElementById('top-settings-holder');
+    if (!holder || !zIndex) return;
+    const lift = !!document.querySelector(LIFTED) && !!holder.querySelector(CENTRED);
+    if (lift) holder.style.setProperty('z-index', zIndex[0], zIndex[1]);
+    else holder.style.removeProperty('z-index');
+}
+
+function observeDrawers() {
+    watchClass?.disconnect();
+    for (const el of document.querySelectorAll('.drawer-content, #character_popup')) {
+        watchClass?.observe(el, { attributes: true, attributeFilter: ['class'] });
+    }
+}
+
+function addsClass(records, cls) {
+    for (const r of records) {
+        for (const n of r.addedNodes) {
+            if (n.nodeType === 1 && (n.classList.contains(cls) || n.getElementsByClassName(cls).length)) return true;
+        }
+    }
+    return false;
+}
+
+function syncHas(records = null) {
+    for (const [cls, s] of present) {
+        if (records && s.on !== null && !(s.on ? records.some(r => r.removedNodes.length) : addsClass(records, cls))) continue;
+        const on = s.list.length > 0;
+        if (on !== s.on) {
+            s.on = on;
+            document.body.toggleAttribute(s.attr, on);
+        }
+    }
+}
+
+function adopt(sheet) {
+    if (!sheet || isOwn(sheet)) return;
+    if (isStCustomStyle(sheet.ownerNode)) {
+        syncCustomStyleIsolation();
+        return;
+    }
+    rewriteRules(sheet);
+    if (!present.size) return;
+    if (!watchHas) {
+        watchHas = new MutationObserver(records => { try { syncHas(records); } catch { /* ignore */ } });
+        watchHas.observe(document.body, { childList: true, subtree: true });
+    }
+    syncHas();
+}
+
+function adoptNode(node) {
+    if (isStCustomStyle(node)) {
+        syncCustomStyleIsolation();
+        return;
+    }
+    if (node instanceof HTMLStyleElement) { adopt(node.sheet); return; }
+    if (!(node instanceof HTMLLinkElement) || !/\bstylesheet\b/i.test(node.rel)) return;
+    if (node.sheet) { adopt(node.sheet); return; }
+    const onLoad = () => {
+        pending = pending.filter(([l]) => l !== node);
+        if (mounted) adopt(node.sheet);
+    };
+    pending.push([node, onLoad]);
+    node.addEventListener('load', onLoad, { once: true });
+}
+
+export function mount({ isolateThemeCss = true } = {}) {
+    if (mounted) return;
+    mounted = true;
+    isolateTheme = !!isolateThemeCss;
+    syncCustomStyleIsolation();
+
+    for (const sheet of document.styleSheets) {
+        if (!isOwn(sheet) && !isStCustomStyle(sheet.ownerNode)) takeRules(sheet);
+    }
+    if (removed.length) {
+        const run = () => { try { applyZ(); } catch { /* ignore */ } };
+        watchClass = new MutationObserver(run);
+        watchList = new MutationObserver(() => { observeDrawers(); run(); });
+        for (const id of ['top-settings-holder', 'movingDivs']) {
+            const el = document.getElementById(id);
+            if (el) watchList.observe(el, { childList: true });
+        }
+        observeDrawers();
+        run();
+    }
+    for (const sheet of document.styleSheets) adopt(sheet);
+    for (const link of document.querySelectorAll('link[rel="stylesheet"]')) if (!link.sheet) adoptNode(link);
+    watchHead = new MutationObserver(records => {
+        for (const r of records) {
+            if (isStCustomStyle(r.target)) { syncCustomStyleIsolation(); continue; }
+            for (const n of r.addedNodes) adoptNode(n);
+        }
+    });
+    watchHead.observe(document.head, { childList: true, subtree: true });
+}
+
+export function unmount() {
+    if (!mounted) return;
+    mounted = false;
+    watchClass?.disconnect();
+    watchList?.disconnect();
+    watchHas?.disconnect();
+    watchHead?.disconnect();
+    watchClass = watchList = watchHas = watchHead = null;
+    for (const [link, onLoad] of pending) link.removeEventListener('load', onLoad);
+    pending = [];
+    restoreCustomStyles();
+    document.getElementById('top-settings-holder')?.style.removeProperty('z-index');
+    for (const { owner, index, text } of removed.reverse()) {
+        try { owner.insertRule(text, Math.min(index, owner.cssRules.length)); } catch { /* ignore */ }
+    }
+    removed = [];
+    zIndex = null;
+    for (const { owner, rule, text } of rewritten.reverse()) {
+        try {
+            const i = Array.prototype.indexOf.call(owner.cssRules, rule);
+            if (i < 0) continue;
+            owner.deleteRule(i);
+            owner.insertRule(text, i);
+        } catch { /* ignore */ }
+    }
+    rewritten = [];
+    for (const { attr } of present.values()) document.body.removeAttribute(attr);
+    present = new Map();
+}

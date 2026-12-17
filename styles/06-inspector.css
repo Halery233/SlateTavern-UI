@@ -1,0 +1,210 @@
+/* ============================================================================
+   SlateTavern UI · 06-inspector.css
+   Right Inspector Rail wrapping #right-nav-panel (Character / Group / Chat Info)
+   ============================================================================ */
+
+html body.stx-shell #right-nav-panel {
+    position: fixed !important;
+    top: var(--stx-frame-gap, 8px) !important;
+    right: var(--stx-frame-gap, 8px) !important;
+    bottom: var(--stx-frame-gap, 8px) !important;
+    left: auto !important;
+    width: var(--stx-insp-w) !important;
+    max-width: var(--stx-insp-w) !important;
+    height: calc(100% - var(--stx-frame-gap, 8px) * 2) !important;
+    max-height: calc(100% - var(--stx-frame-gap, 8px) * 2) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--stx-bg-canvas) !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    z-index: 3004 !important;
+    transform: translateX(calc(100% + 16px));
+    pointer-events: none;
+    transition: transform var(--stx-dur-panel) var(--stx-ease);
+}
+
+html body.stx-shell[data-stx-insp-open] #right-nav-panel.openDrawer {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: translateX(0) !important;
+    pointer-events: auto !important;
+}
+
+/* Inspector Header */
+html body.stx-shell #stx-insp-head {
+    height: var(--stx-header-h);
+    padding: 0 10px 0 12px;
+    border-bottom: 1px solid var(--stx-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    background: var(--stx-bg-canvas);
+}
+
+html body.stx-shell .stx-insp-seg {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 2px;
+    border-radius: var(--stx-r-ctl);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+}
+
+html body.stx-shell .stx-insp-seg button {
+    height: 26px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--stx-text-3);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+}
+html body.stx-shell .stx-insp-seg button.is-active {
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-1);
+    box-shadow: var(--stx-sh-sm);
+}
+
+/* Hide ST's redundant right-panel top tabs (character list lives in left sidebar now) */
+html body.stx-shell #right-nav-panel #rm_button_panel_pin_div,
+html body.stx-shell #right-nav-panel #rm_button_characters,
+html body.stx-shell #right-nav-panel #rm_button_selected_ch {
+    display: none !important;
+}
+
+/* Scrollable body inside Inspector */
+html body.stx-shell #right-nav-panel #rightNavDrawerIcon,
+html body.stx-shell #right-nav-panel #rm_characters_block {
+    display: none !important;
+}
+
+html body.stx-shell #right-nav-panel #rm_ch_create_block,
+html body.stx-shell #right-nav-panel #rm_group_chats_block,
+html body.stx-shell #right-nav-panel #stx-insp-chat {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 14px 28px !important;
+}
+
+/* Toggle between Character/Group view and This-Chat view */
+html body.stx-shell #right-nav-panel[data-stx-tab="chat"] :is(#rm_ch_create_block, #rm_group_chats_block, .right_menu_button_row) {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel:not([data-stx-tab="chat"]) #stx-insp-chat {
+    display: none !important;
+}
+
+/* Hide empty state when active form is visible */
+html body.stx-shell #stx-insp-empty {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--stx-text-3);
+}
+html body.stx-shell #right-nav-panel[data-stx-empty="1"]:not([data-stx-tab="chat"]) #stx-insp-empty {
+    display: flex;
+}
+html body.stx-shell #right-nav-panel[data-stx-empty="1"]:not([data-stx-tab="chat"]) :is(#rm_ch_create_block, #rm_group_chats_block) {
+    display: none !important;
+}
+
+/* Character Form Cleanups inside Inspector */
+html body.stx-shell #right-nav-panel #avatar_div_div {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+html body.stx-shell #right-nav-panel #avatar_load_preview {
+    width: 112px !important;
+    height: 148px !important;
+    border-radius: var(--stx-r-card) !important;
+    object-fit: cover;
+    border: 1px solid var(--stx-border-strong);
+}
+
+html body.stx-shell #right-nav-panel #form_create textarea {
+    min-height: 92px;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+/* This-Chat Inspector Tab Cards */
+html body.stx-shell .stx-insp-card {
+    border: 1px solid var(--stx-border);
+    border-radius: var(--stx-r-card);
+    background: var(--stx-bg-surface);
+    padding: 12px;
+    margin-bottom: 10px;
+}
+html body.stx-shell .stx-insp-card-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--stx-text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+}
+html body.stx-shell .stx-insp-stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+html body.stx-shell .stx-insp-stat {
+    padding: 8px 10px;
+    border-radius: var(--stx-r-row);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+}
+html body.stx-shell .stx-insp-stat b {
+    display: block;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-insp-stat span {
+    font-size: 11px;
+    color: var(--stx-text-3);
+}
+html body.stx-shell .stx-insp-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+html body.stx-shell .stx-insp-action {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--stx-r-ctl);
+    background: transparent;
+    color: var(--stx-text-1);
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+html body.stx-shell .stx-insp-action:hover {
+    background: var(--stx-bg-hover);
+    border-color: var(--stx-border-subtle);
+}

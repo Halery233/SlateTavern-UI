@@ -1,0 +1,534 @@
+// SlateTavern UI · Unified 2-Pane Settings Modal.
+// Wraps all 8 built-in ST top-bar drawers + Shell Appearance + TauriTavern native settings
+// + dynamically discovered Third-Party Topbar Drawers (so external plugins never disappear).
+
+import { icon } from './icons.js';
+import {
+    appearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
+    PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, META_MODES, UI_FONTS, READ_FONTS,
+    UI_SCALE, UI_SIZE, READ_SIZE, READ_WIDTH, NAV_WIDTH,
+} from './store.js';
+import { setIsolateThemeCss } from './core-fixes.js';
+import {
+    h, guard, flag, toggleDrawer, SET_PANELS, isTauri, registerSettings, getShellApi,
+} from './util.js';
+
+const BASE_PAGES = [
+    { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
+    { id: 'ai',      group: '模型与提示', name: '生成参数',       icon: 'sliders',     panel: SET_PANELS.ai,      lead: '预设、提示词顺序、上下文长度与采样参数。' },
+    { id: 'fmt',     group: '模型与提示', name: '提示词与格式',   icon: 'text-quote',  panel: SET_PANELS.fmt,     lead: '上下文模板、指令模式与高级格式化。' },
+    { id: 'wi',      group: '世界与角色', name: '世界书',         icon: 'book-marked', panel: SET_PANELS.wi,      lead: '全局、角色与对话绑定的世界书条目。' },
+    { id: 'persona', group: '世界与角色', name: '人设',           icon: 'contact',     panel: SET_PANELS.persona, lead: '对话中的身份、头像与描述。' },
+    { id: 'bg',      group: '世界与角色', name: '背景',           icon: 'image',       panel: SET_PANELS.bg,      lead: '聊天背景图管理。' },
+    { id: 'look',    group: '系统与扩展', name: '外观与布局',     icon: 'palette',     panel: null,               lead: '主题、字体、缩放与聊天排版。' },
+    { id: 'user',    group: '系统与扩展', name: '通用设置',       icon: 'settings',    panel: SET_PANELS.user,    lead: 'SillyTavern 原生界面与聊天行为选项。' },
+    { id: 'ext',     group: '系统与扩展', name: '扩展管理',       icon: 'puzzle',      panel: SET_PANELS.ext,     lead: '管理已安装的内置与第三方扩展。' },
+    { id: 'about',   group: '系统与扩展', name: '关于',           icon: 'info',        panel: null,               lead: '版本信息与快捷键。' },
+];
+
+let dim = null;
+let modal = null;
+let openNow = false;
+let currentPageId = 'look';
+let navigating = false;
+let extraDrawerPages = []; // Discovered third-party drawers inside #top-settings-holder
+
+function allPages() {
+    const pages = [...BASE_PAGES];
+    if (isTauri()) {
+        pages.splice(pages.length - 1, 0, {
+            id: 'tauri',
+            group: '系统与扩展',
+            name: 'TauriTavern',
+            icon: 'monitor',
+            panel: null,
+            lead: '客户端原生设置。',
+        });
+    }
+    for (const ext of extraDrawerPages) {
+        pages.splice(pages.length - 1, 0, {
+            id: `extdrawer:${ext.panelId}`,
+            group: '顶栏第三方扩展',
+            name: ext.name,
+            icon: 'blocks',
+            panel: ext.panelId,
+            lead: '第三方扩展顶栏面板。',
+        });
+    }
+    return pages;
+}
+
+export const isOpen = () => openNow;
+export const isNavigating = () => navigating;
+
+export function setExtraDrawerPages(list) {
+    extraDrawerPages = Array.isArray(list) ? list : [];
+    if (modal) renderNav(modal.querySelector('.stx-set-search input')?.value || '');
+}
+
+export function mount() {
+    dim = guard(h('div'));
+    dim.id = 'stx-set-dim';
+    dim.addEventListener('click', () => close());
+
+    modal = guard(h('section'));
+    modal.id = 'stx-settings';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-label', '设置');
+    modal.innerHTML = `
+        <nav class="stx-set-nav">
+            <div class="stx-set-search">
+                ${icon('search', 14)}
+                <input type="text" placeholder="筛选设置页…" autocomplete="off">
+            </div>
+            <div class="stx-set-nav-list"></div>
+        </nav>
+        <div class="stx-set-main">
+            <div class="stx-set-head">
+                <div class="stx-set-head-text">
+                    <h2 class="stx-set-title"></h2>
+                    <p class="stx-set-lead"></p>
+                </div>
+                <button type="button" class="stx-ib" data-act="close" title="关闭 (Esc)">${icon('x', 17)}</button>
+            </div>
+            <div class="stx-set-body"></div>
+        </div>
+    `;
+
+    modal.querySelector('[data-act="close"]').addEventListener('click', () => close());
+    modal.querySelector('.stx-set-search input').addEventListener('input', e => renderNav(e.target.value));
+    modal.querySelector('.stx-set-nav-list').addEventListener('click', e => {
+        const item = e.target.closest('[data-page]');
+        if (item) selectPage(item.dataset.page);
+    });
+
+    document.body.append(dim, modal);
+    renderNav('');
+    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages });
+}
+
+export function unmount() {
+    if (openNow) close();
+    registerSettings(null);
+    dim?.remove();
+    modal?.remove();
+    dim = modal = null;
+}
+
+function renderNav(filterText) {
+    if (!modal) return;
+    const q = String(filterText || '').trim().toLowerCase();
+    const listEl = modal.querySelector('.stx-set-nav-list');
+    const frag = document.createDocumentFragment();
+    let lastGroup = null;
+
+    for (const p of allPages()) {
+        if (q && !p.name.toLowerCase().includes(q) && !p.lead.toLowerCase().includes(q)) continue;
+        if (p.group !== lastGroup) {
+            lastGroup = p.group;
+            frag.append(h('div', 'stx-set-nav-group', p.group));
+        }
+        const btn = h('button', 'stx-set-item');
+        btn.type = 'button';
+        btn.dataset.page = p.id;
+        if (p.id === currentPageId) btn.classList.add('is-active');
+        btn.innerHTML = `${icon(p.icon, 15)}<span></span>`;
+        btn.querySelector('span').textContent = p.name;
+        frag.append(btn);
+    }
+    listEl.replaceChildren(frag);
+}
+
+export async function open(pageId = null) {
+    if (!modal) return;
+    openNow = true;
+    flag.set('stx-set-open', true);
+    const target = pageId || currentPageId || 'look';
+    await selectPage(target);
+}
+
+export async function close() {
+    if (!openNow) return;
+    openNow = false;
+    flag.set('stx-set-open', false);
+    navigating = true;
+    try {
+        for (const p of allPages()) {
+            if (p.panel) {
+                const el = document.getElementById(p.panel);
+                if (el?.classList.contains('openDrawer')) await toggleDrawer(p.panel, false);
+            }
+        }
+    } finally {
+        navigating = false;
+    }
+}
+
+export async function selectPage(pageId) {
+    const pages = allPages();
+    const page = pages.find(p => p.id === pageId) || pages.find(p => p.id === 'look');
+    if (!page || !modal) return;
+
+    currentPageId = page.id;
+    modal.querySelector('.stx-set-title').textContent = page.name;
+    modal.querySelector('.stx-set-lead').textContent = page.lead;
+    for (const b of modal.querySelectorAll('.stx-set-item')) {
+        b.classList.toggle('is-active', b.dataset.page === page.id);
+    }
+
+    const body = modal.querySelector('.stx-set-body');
+    navigating = true;
+    try {
+        // Close any other open drawer inside #top-settings-holder (except right inspector)
+        for (const p of pages) {
+            if (p.panel && p.panel !== page.panel) {
+                const el = document.getElementById(p.panel);
+                if (el?.classList.contains('openDrawer')) await toggleDrawer(p.panel, false);
+            }
+        }
+        if (page.panel) {
+            body.replaceChildren();
+            await toggleDrawer(page.panel, true);
+        } else if (page.id === 'look') {
+            renderLookPage(body);
+        } else if (page.id === 'tauri') {
+            renderTauriPage(body);
+        } else if (page.id === 'about') {
+            renderAboutPage(body);
+        }
+    } finally {
+        navigating = false;
+    }
+}
+
+/** Called when ST or an extension opens a drawer programmatically */
+export function syncDrawerState(panelId, isNowOpen) {
+    if (navigating) return;
+    const match = allPages().find(p => p.panel === panelId);
+    if (!match) return;
+    if (isNowOpen && !openNow) {
+        openNow = true;
+        flag.set('stx-set-open', true);
+        currentPageId = match.id;
+        modal.querySelector('.stx-set-title').textContent = match.name;
+        modal.querySelector('.stx-set-lead').textContent = match.lead;
+        renderNav(modal.querySelector('.stx-set-search input')?.value || '');
+    } else if (isNowOpen && openNow) {
+        currentPageId = match.id;
+        modal.querySelector('.stx-set-title').textContent = match.name;
+        modal.querySelector('.stx-set-lead').textContent = match.lead;
+        for (const b of modal.querySelectorAll('.stx-set-item')) {
+            b.classList.toggle('is-active', b.dataset.page === match.id);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Shell Pages
+const THEME_CARDS = [
+    { palette: 'linear', scheme: 'dark',  name: 'Linear 曜石深空', desc: '深邃中性黑 · 靛蓝', outer: '#09090b', pane: '#111215', line: '#ededf0', accent: '#5e6ad2' },
+    { palette: 'linear', scheme: 'light', name: 'Linear 石膏明亮', desc: '冷灰画布 · 纯白纸面', outer: '#eceef2', pane: '#ffffff', line: '#14161c', accent: '#4f5bd5' },
+    { palette: 'claude', scheme: 'dark',  name: 'Claude 暖炭深色', desc: '温润暖炭 · 陶土红', outer: '#141312', pane: '#1f1e1b', line: '#efeae2', accent: '#d97757' },
+    { palette: 'claude', scheme: 'light', name: 'Claude 暖纸书卷', desc: '温润米白 · 陶土红', outer: '#eae6dd', pane: '#faf8f4', line: '#1f1c18', accent: '#c45b38' },
+];
+
+function renderLookPage(body) {
+    const a = appearance();
+    const navW = getNavWidth();
+    body.innerHTML = `
+        <div class="stx-set-section">
+            <div class="stx-set-section-title">主题预设</div>
+            <div class="stx-theme-grid">
+                ${THEME_CARDS.map(t => {
+                    const active = a.palette === t.palette && a.scheme === t.scheme;
+                    return `
+                        <button type="button" class="stx-theme-card ${active ? 'is-active' : ''}" data-preset-palette="${t.palette}" data-preset-scheme="${t.scheme}">
+                            <div class="stx-theme-preview" style="background:${t.outer}">
+                                <span class="stx-tp-rail" style="background:${t.pane}"></span>
+                                <div class="stx-tp-pane" style="background:${t.pane}">
+                                    <span class="stx-tp-line" style="background:${t.line};width:72%"></span>
+                                    <span class="stx-tp-line" style="background:${t.line};width:48%;opacity:.38"></span>
+                                    <span class="stx-tp-pill" style="background:${t.accent}"></span>
+                                </div>
+                            </div>
+                            <div class="stx-theme-meta">
+                                <span class="stx-theme-name">${t.name}</span>
+                                <span class="stx-theme-desc">${t.desc}</span>
+                            </div>
+                        </button>
+                    `;
+                }).join('')}
+            </div>
+
+            <div class="stx-card-group">
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">风格色系<small>选择整体色系</small></div>
+                    <div class="stx-seg-inline" data-bind="palette">
+                        ${PALETTES.map(p => `<button type="button" data-val="${p.id}" class="${a.palette === p.id ? 'is-active' : ''}">${p.name}</button>`).join('')}
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">明暗模式<small>深色、浅色或跟随系统</small></div>
+                    <div class="stx-seg-inline" data-bind="scheme">
+                        ${SCHEMES.map(s => `<button type="button" data-val="${s.id}" class="${a.scheme === s.id ? 'is-active' : ''}">${s.name}</button>`).join('')}
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">强调色<small>按钮与选中高亮色</small></div>
+                    <div class="stx-swatches" data-bind="accent">
+                        ${ACCENTS.map(c => `<button type="button" class="stx-swatch ${a.accent === c.id ? 'is-active' : ''}" data-val="${c.id}" title="${c.name}" style="background:${c.color}"></button>`).join('')}
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">隔离原主题自定义样式<small>暂停当前 SillyTavern 主题的 custom_css，避免样式冲突</small></div>
+                    <input type="checkbox" data-check="isolateThemeCss" ${a.isolateThemeCss ? 'checked' : ''}>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">背景壁纸<small>纯色画布或透显背景图</small></div>
+                    <div class="stx-seg-inline" data-bind="wallpaper">
+                        <button type="button" data-val="hide" class="${a.wallpaper === 'hide' ? 'is-active' : ''}">纯色画布</button>
+                        <button type="button" data-val="show" class="${a.wallpaper === 'show' ? 'is-active' : ''}">透显壁纸</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stx-set-section">
+            <div class="stx-set-section-title">字体与缩放</div>
+            <div class="stx-card-group">
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">界面缩放<small>按当前设备独立保存，等比例缩放界面、图标与弹窗（松手生效）</small></div>
+                    <div class="stx-scale-ctl">
+                        <div class="stx-seg-inline" data-scale-preset>
+                            ${[90, 100, 115, 125, 140].map(p => `<button type="button" data-val="${p}" class="${a.uiScale === p ? 'is-active' : ''}">${p}%</button>`).join('')}
+                        </div>
+                        <div class="stx-range-wrap">
+                            <input type="range" data-scale-range min="${UI_SCALE.min}" max="${UI_SCALE.max}" step="${UI_SCALE.step}" value="${a.uiScale}">
+                            <span class="stx-range-val">${a.uiScale}%</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">界面字体<small>侧栏、顶栏与设置控件字体</small></div>
+                    <div class="stx-font-ctl">
+                        <select class="stx-select" data-select="uiFont">
+                            ${UI_FONTS.map(f => `<option value="${f.id}" ${a.uiFont === f.id ? 'selected' : ''}>${f.name}</option>`).join('')}
+                        </select>
+                        <input type="text" class="stx-input stx-font-custom" data-text="uiFontCustom" placeholder="输入本地字体名，如 MiSans, PingFang SC" value="${a.uiFontCustom.replace(/"/g, '&quot;')}" style="display:${a.uiFont === 'custom' ? 'block' : 'none'}">
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">正文字体<small>聊天消息阅读区字体，可与界面字体独立设置</small></div>
+                    <div class="stx-font-ctl">
+                        <select class="stx-select" data-select="readFont">
+                            ${READ_FONTS.map(f => `<option value="${f.id}" ${a.readFont === f.id ? 'selected' : ''}>${f.name}</option>`).join('')}
+                        </select>
+                        <input type="text" class="stx-input stx-font-custom" data-text="readFontCustom" placeholder="输入本地字体名，如 Source Han Serif SC" value="${a.readFontCustom.replace(/"/g, '&quot;')}" style="display:${a.readFont === 'custom' ? 'block' : 'none'}">
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">界面字号<small>调节侧栏、顶栏与控件文字大小</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-range="uiSize" min="${UI_SIZE.min}" max="${UI_SIZE.max}" step="${UI_SIZE.step}" value="${a.uiSize}">
+                        <span class="stx-range-val">${a.uiSize}px</span>
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">导航栏宽度<small>也可拖拽导航栏右边缘调整，双击边界复位</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-nav-width min="${NAV_WIDTH.min}" max="${NAV_WIDTH.max}" step="${NAV_WIDTH.step}" value="${navW}">
+                        <span class="stx-range-val">${navW}px</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stx-set-section">
+            <div class="stx-set-section-title">聊天与阅读排版</div>
+            <div class="stx-card-group">
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">对话样式<small>选择消息的排布形式</small></div>
+                    <div class="stx-seg-inline" data-bind="chatStyle">
+                        ${CHAT_STYLES.map(s => `<button type="button" data-val="${s.id}" title="${s.desc}" class="${a.chatStyle === s.id ? 'is-active' : ''}">${s.name}</button>`).join('')}
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">正文字号<small>聊天消息区文字大小</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-range="readSize" min="${READ_SIZE.min}" max="${READ_SIZE.max}" step="${READ_SIZE.step}" value="${a.readSize}">
+                        <span class="stx-range-val">${a.readSize}px</span>
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">阅读栏宽<small>聊天内容区最大宽度</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-range="readWidth" min="${READ_WIDTH.min}" max="${READ_WIDTH.max}" step="${READ_WIDTH.step}" value="${a.readWidth}">
+                        <span class="stx-range-val">${a.readWidth}px</span>
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">消息元信息与操作<small>楼层、Token 统计与操作按钮的显示方式</small></div>
+                    <div class="stx-seg-inline" data-bind="meta">
+                        ${META_MODES.map(m => `<button type="button" data-val="${m.id}" class="${a.meta === m.id ? 'is-active' : ''}">${m.name}</button>`).join('')}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stx-set-section">
+            <div class="stx-set-section-title">界面切换</div>
+            <div class="stx-card-group">
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">恢复原生界面<small>关闭后可在「扩展管理 → SlateTavern UI」重新启用</small></div>
+                    <button type="button" class="stx-btn" data-act="disable-shell">切换回原生界面</button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    // Visual 4-Theme Preset Cards
+    body.querySelectorAll('.stx-theme-card').forEach(card => {
+        card.addEventListener('click', () => {
+            setAppearance('palette', card.dataset.presetPalette);
+            setAppearance('scheme', card.dataset.presetScheme);
+            getShellApi()?.refreshFooter?.();
+            renderLookPage(body);
+        });
+    });
+
+    body.querySelectorAll('[data-bind]').forEach(group => {
+        const key = group.dataset.bind;
+        group.addEventListener('click', e => {
+            const btn = e.target.closest('[data-val]');
+            if (!btn) return;
+            setAppearance(key, btn.dataset.val);
+            getShellApi()?.refreshFooter?.();
+            if (key === 'palette' || key === 'scheme') renderLookPage(body);
+            else {
+                for (const b of group.querySelectorAll('[data-val]')) b.classList.toggle('is-active', b === btn);
+            }
+        });
+    });
+
+    const isoCb = body.querySelector('[data-check="isolateThemeCss"]');
+    isoCb?.addEventListener('change', () => {
+        setAppearance('isolateThemeCss', isoCb.checked);
+        setIsolateThemeCss(isoCb.checked);
+    });
+
+    body.querySelectorAll('[data-select]').forEach(sel => {
+        const key = sel.dataset.select;
+        sel.addEventListener('change', () => {
+            setAppearance(key, sel.value);
+            const customInput = sel.parentElement.querySelector('.stx-font-custom');
+            if (customInput) customInput.style.display = sel.value === 'custom' ? 'block' : 'none';
+        });
+    });
+
+    body.querySelectorAll('[data-text]').forEach(inp => {
+        const key = inp.dataset.text;
+        inp.addEventListener('input', () => setAppearance(key, inp.value));
+    });
+
+    const scaleRange = body.querySelector('[data-scale-range]');
+    const scalePresets = body.querySelector('[data-scale-preset]');
+    const syncScaleUi = val => {
+        if (scaleRange) {
+            scaleRange.value = String(val);
+            scaleRange.parentElement.querySelector('.stx-range-val').textContent = `${val}%`;
+        }
+        if (scalePresets) {
+            for (const b of scalePresets.querySelectorAll('[data-val]')) {
+                b.classList.toggle('is-active', Number(b.dataset.val) === val);
+            }
+        }
+    };
+    scalePresets?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-val]');
+        if (!btn) return;
+        const v = setUiScale(Number(btn.dataset.val));
+        syncScaleUi(v);
+    });
+    if (scaleRange) {
+        const valEl = scaleRange.parentElement.querySelector('.stx-range-val');
+        scaleRange.addEventListener('input', () => {
+            valEl.textContent = `${Number(scaleRange.value)}%`;
+        });
+        scaleRange.addEventListener('change', () => {
+            const v = setUiScale(Number(scaleRange.value));
+            syncScaleUi(v);
+        });
+    }
+
+    body.querySelectorAll('[data-range]').forEach(input => {
+        const key = input.dataset.range;
+        const valEl = input.parentElement.querySelector('.stx-range-val');
+        input.addEventListener('input', () => {
+            const v = Number(input.value);
+            valEl.textContent = `${v}px`;
+            setAppearance(key, v);
+        });
+    });
+
+    const navInput = body.querySelector('[data-nav-width]');
+    if (navInput) {
+        const valEl = navInput.parentElement.querySelector('.stx-range-val');
+        navInput.addEventListener('input', () => {
+            const w = setNavWidth(Number(navInput.value));
+            valEl.textContent = `${w}px`;
+        });
+    }
+
+    body.querySelector('[data-act="disable-shell"]')?.addEventListener('click', () => {
+        setEnabled(false);
+        getShellApi()?.disable?.();
+    });
+}
+
+function renderTauriPage(body) {
+    body.innerHTML = `
+        <div class="stx-set-section">
+            <div class="stx-set-section-title">TauriTavern 客户端</div>
+            <div class="stx-card-group">
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">TauriTavern 设置<small>打开客户端原生设置面板</small></div>
+                    <button type="button" class="stx-btn stx-btn-primary" data-act="open-tt">打开设置</button>
+                </div>
+            </div>
+            <p id="stx-tt-status" style="margin-top:10px;font-size:12.5px;color:var(--stx-text-3)"></p>
+        </div>
+    `;
+    body.querySelector('[data-act="open-tt"]')?.addEventListener('click', async () => {
+        const status = body.querySelector('#stx-tt-status');
+        try {
+            await (window.__TAURITAVERN__?.ready ?? window.__TAURITAVERN_MAIN_READY__);
+            const btn = document.getElementById('tauritavern_settings_button');
+            if (!btn) throw new Error('未检测到 #tauritavern_settings_button，请确认客户端版本');
+            await close();
+            btn.click();
+        } catch (err) {
+            status.textContent = err?.message || String(err);
+        }
+    });
+}
+
+function renderAboutPage(body) {
+    body.innerHTML = `
+        <div class="stx-set-section">
+            <div class="stx-set-section-title">SlateTavern UI</div>
+            <div class="stx-card-group">
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
+                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.0</span>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>
+                    <span style="font-family:var(--stx-mono);font-size:12px;color:var(--stx-text-2)">Ctrl+K 命令 · Ctrl+\\ 侧栏 · Ctrl+. 检视器</span>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">安全模式<small>在地址栏附加 ?classic 可临时以原生界面启动</small></div>
+                    <code style="font-family:var(--stx-mono);font-size:12px;color:var(--stx-accent)">?classic</code>
+                </div>
+            </div>
+        </div>
+    `;
+}

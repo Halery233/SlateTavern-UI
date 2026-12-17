@@ -1,0 +1,334 @@
+// SlateTavern UI · Shell Coordinator (enable / disable / event routing / safe fallback).
+
+import { local, appearance, applyAppearance, clearAppearance, importStPinsOnce } from './store.js';
+import {
+    ctx, h, flag, loadStCore, setShellApi, toggleDrawer,
+    SET_PANELS, INSP_ID, isCompact, getSettings, getInspector, toast,
+} from './util.js';
+import { closeMenu } from './menu.js';
+import * as coreFixes from './core-fixes.js';
+import * as sidebar from './sidebar.js';
+import * as header from './header.js';
+import * as reading from './reading.js';
+import * as composer from './composer.js';
+import * as inspector from './inspector.js';
+import * as settings from './settings.js';
+import * as palette from './palette.js';
+import * as keys from './keys.js';
+import * as worldbook from './worldbook.js';
+import * as prompt from './prompt.js';
+import * as compat from './compat.js';
+
+const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-insp-open'];
+
+let on = false;
+let shell = null;
+let listeners = [];
+let observers = [];
+let timers = [];
+let decorateRaf = 0;
+let compactMq = null;
+let onCompactChange = null;
+
+export const isOn = () => on;
+
+function listen(type, fn) {
+    if (!type) return;
+    const { eventSource } = ctx();
+    eventSource?.on?.(type, fn);
+    listeners.push([type, fn]);
+}
+
+function later(fn, ms) {
+    const t = setTimeout(() => {
+        timers = timers.filter(x => x !== t);
+        if (on) safe(fn)();
+    }, ms);
+    timers.push(t);
+}
+
+const debounced = (fn, ms) => {
+    let t;
+    return () => {
+        clearTimeout(t);
+        t = setTimeout(() => { if (on) safe(fn)(); }, ms);
+    };
+};
+
+function safe(fn) {
+    return (...args) => {
+        if (!on) return;
+        try {
+            const r = fn(...args);
+            if (r && typeof r.catch === 'function') r.catch(handleError);
+        } catch (e) {
+            handleError(e);
+        }
+    };
+}
+
+function handleError(e) {
+    console.error('[SlateTavern] runtime error:', e);
+}
+
+const api = {
+    setCollapsed(v) {
+        const next = !!v;
+        flag.set('stx-side-collapsed', next);
+        if (!isCompact()) local.set('sidebar', next ? 'collapsed' : 'open');
+    },
+    syncHeaderInspector(open) {
+        header.syncInspectorButton(open);
+    },
+    refreshFooter() {
+        sidebar.updateFooter();
+    },
+    disable() {
+        disable({ reload: true });
+    },
+};
+
+function updateWelcome() {
+    if (!on) return;
+    const c = ctx();
+    const isWel = c.characterId === undefined && !c.groupId
+        && (!!document.querySelector('#chat .welcomePanel') || !document.querySelector('#chat > .mes'));
+    const was = flag.has('stx-welcome');
+    flag.set('stx-welcome', isWel);
+    if (isWel && !was) header.renderWelcome();
+}
+
+function scheduleDecorate() {
+    if (decorateRaf || !on) return;
+    decorateRaf = requestAnimationFrame(safe(() => {
+        decorateRaf = 0;
+        reading.decorate();
+    }));
+}
+
+async function alignPanels() {
+    const wantInsp = !isCompact() && local.get('inspector') === 'open';
+    for (const el of document.querySelectorAll('#top-settings-holder .drawer-content.openDrawer')) {
+        if (el.id === INSP_ID && wantInsp) continue;
+        if (el.id) await toggleDrawer(el.id, false);
+    }
+    if (wantInsp) {
+        flag.set('stx-insp-open', true);
+        await toggleDrawer(INSP_ID, true);
+        header.syncInspectorButton(true);
+        inspector.sync();
+    }
+    watchDrawers();
+}
+
+function watchDrawers() {
+    const holder = document.getElementById('top-settings-holder');
+    if (!holder) return;
+
+    const mo = new MutationObserver(safe(recs => {
+        for (const r of recs) {
+            const el = r.target;
+            if (!el.classList?.contains('drawer-content')) continue;
+            const nowOpen = el.classList.contains('openDrawer');
+            const wasOpen = /\bopenDrawer\b/.test(r.oldValue || '');
+            if (nowOpen === wasOpen) continue;
+
+            if (el.id === INSP_ID) {
+                flag.set('stx-insp-open', nowOpen);
+                header.syncInspectorButton(nowOpen);
+                inspector.sync();
+            } else if (el.id) {
+                getSettings()?.syncDrawerState?.(el.id, nowOpen);
+            }
+        }
+    }));
+
+    const observeAll = () => {
+        mo.disconnect();
+        for (const el of holder.querySelectorAll('.drawer-content')) {
+            mo.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+        }
+    };
+    observeAll();
+
+    const listMo = new MutationObserver(observeAll);
+    listMo.observe(holder, { childList: true });
+    observers.push(mo, listMo);
+}
+
+export async function enable({ appReady = false } = {}) {
+    if (on) return;
+    on = true;
+    try {
+        await loadStCore();
+        document.body.classList.add('stx-shell');
+        const app = appearance();
+        coreFixes.mount({ isolateThemeCss: app.isolateThemeCss });
+        applyAppearance();
+
+        if (isCompact() || local.get('sidebar') === 'collapsed') {
+            flag.set('stx-side-collapsed', true);
+        }
+        compactMq = window.matchMedia('(max-width: 960px)');
+        onCompactChange = e => {
+            if (!on) return;
+            if (e.matches) flag.set('stx-side-collapsed', true);
+            else flag.set('stx-side-collapsed', local.get('sidebar') === 'collapsed');
+        };
+        compactMq.addEventListener?.('change', onCompactChange);
+
+        shell = h('div');
+        shell.id = 'stx-shell';
+        document.body.append(shell);
+        setShellApi(api);
+
+        sidebar.mount(shell, api);
+        header.mount(shell, api);
+        composer.mount();
+        inspector.mount();
+        settings.mount();
+        palette.mount();
+        keys.mount(api);
+        reading.mount();
+        worldbook.mount();
+        prompt.mount();
+        compat.mount();
+
+        if (reading.patchTemplate() && document.querySelector('#chat > .mes')) {
+            const c = ctx();
+            if (c.characterId !== undefined || c.groupId) c.reloadCurrentChat?.()?.catch?.(() => {});
+        }
+        reading.decorate();
+        updateWelcome();
+
+        const { eventTypes: E } = ctx();
+        const refreshRecent = debounced(() => sidebar.refresh(), 260);
+        const refreshSoon = debounced(() => sidebar.refresh(), 1200);
+
+        listen(E.APP_READY, safe(onReady));
+        listen(E.CHAT_CHANGED, safe(() => {
+            header.updateTitle();
+            updateWelcome();
+            sidebar.render();
+            inspector.sync();
+            refreshRecent();
+            scheduleDecorate();
+            composer.syncText();
+        }));
+
+        for (const t of [
+            E.MESSAGE_SWIPED, E.MESSAGE_UPDATED, E.MESSAGE_EDITED, E.MESSAGE_RECEIVED,
+            E.MESSAGE_DELETED, E.MORE_MESSAGES_LOADED, E.CHARACTER_MESSAGE_RENDERED, E.USER_MESSAGE_RENDERED,
+        ]) listen(t, scheduleDecorate);
+
+        for (const t of [
+            E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
+            E.MAIN_API_CHANGED, E.SETTINGS_UPDATED, E.CONNECTION_PROFILE_LOADED, E.SETTINGS_LOADED,
+        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); }));
+
+        for (const t of [E.MESSAGE_SENT, E.GENERATION_ENDED, E.GENERATION_STOPPED, E.IMPERSONATE_READY]) {
+            listen(t, safe(() => setTimeout(composer.syncText, 0)));
+        }
+
+        for (const t of [
+            E.CHAT_CREATED, E.CHAT_DELETED, E.CHAT_RENAMED, E.GROUP_CHAT_CREATED, E.GROUP_CHAT_DELETED,
+            E.CHARACTER_DELETED, E.CHARACTER_EDITED, E.CHARACTER_RENAMED, E.GROUP_UPDATED,
+        ]) listen(t, safe(() => { refreshRecent(); inspector.sync(); }));
+
+        for (const t of [E.MESSAGE_SENT, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED, E.MESSAGE_SWIPED]) {
+            listen(t, safe(() => { header.updateTitle(); refreshSoon(); }));
+        }
+
+        listen(E.PERSONA_CHANGED, safe(() => { sidebar.updateFooter(); header.renderWelcome(); }));
+        listen(E.GENERATION_STARTED, safe((type, _opts, dryRun) => {
+            if (!dryRun && type !== 'quiet') header.setGenerating(true);
+        }));
+        for (const t of [E.GENERATION_ENDED, E.GENERATION_STOPPED, E.MESSAGE_RECEIVED, E.CHAT_CHANGED]) {
+            listen(t, safe(() => header.setGenerating(false)));
+        }
+
+        const chat = document.getElementById('chat');
+        if (chat) {
+            const welDeb = debounced(updateWelcome, 40);
+            const mo = new MutationObserver(() => { welDeb(); scheduleDecorate(); });
+            mo.observe(chat, { childList: true });
+            observers.push(mo);
+        }
+
+        shell.addEventListener('stx-recent', safe(() => header.renderWelcome()));
+
+        if (appReady || !document.getElementById('preloader')) onReady();
+    } catch (e) {
+        console.error('[SlateTavern] shell failed to start, falling back to classic UI', e);
+        disable({ reload: false });
+        toast('error', 'SlateTavern UI 启动失败，已自动退回原生界面。');
+    }
+}
+
+let readyDone = false;
+async function onReady() {
+    if (!on || readyDone) return;
+    readyDone = true;
+    await importStPinsOnce();
+    applyAppearance();
+    sidebar.updateFooter();
+    header.updateTitle();
+    composer.updateModel();
+    reading.decorate();
+    updateWelcome();
+    await sidebar.refresh();
+    later(alignPanels, 550);
+}
+
+export function disable({ reload = true } = {}) {
+    if (!on) return;
+    on = false;
+    readyDone = false;
+
+    const { eventSource } = ctx();
+    for (const [t, fn] of listeners) {
+        try { eventSource?.removeListener?.(t, fn); } catch { /* ignore */ }
+    }
+    listeners = [];
+    observers.forEach(o => o.disconnect());
+    observers = [];
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (decorateRaf) cancelAnimationFrame(decorateRaf);
+    decorateRaf = 0;
+    if (compactMq && onCompactChange) compactMq.removeEventListener?.('change', onCompactChange);
+    compactMq = onCompactChange = null;
+
+    try { closeMenu(); } catch { /* ignore */ }
+    try { keys.unmount(); } catch { /* ignore */ }
+    try { palette.unmount(); } catch { /* ignore */ }
+    try { compat.unmount(); } catch { /* ignore */ }
+    try { worldbook.unmount(); } catch { /* ignore */ }
+    try { prompt.unmount(); } catch { /* ignore */ }
+    try { settings.unmount(); } catch { /* ignore */ }
+    try { inspector.unmount(); } catch { /* ignore */ }
+    try { composer.unmount(); } catch { /* ignore */ }
+    try { reading.restoreTemplate(); reading.unmount(); } catch { /* ignore */ }
+    try { header.unmount(); } catch { /* ignore */ }
+    try { sidebar.unmount(); } catch { /* ignore */ }
+    try { coreFixes.unmount(); } catch { /* ignore */ }
+    try { clearAppearance(); } catch { /* ignore */ }
+
+    setShellApi(null);
+    shell?.remove();
+    shell = null;
+    document.querySelectorAll('[id^="stx-"]').forEach(n => {
+        if (n.id !== 'stx-native-ext-card') n.remove();
+    });
+    document.body.classList.remove('stx-shell');
+    for (const f of BODY_FLAGS) flag.set(f, false);
+
+    // Sync checkbox inside ST's native Extensions settings card if present
+    const cb = document.getElementById('stx_enable_shell');
+    if (cb) cb.checked = false;
+
+    if (reload) {
+        const c = ctx();
+        if (c.characterId !== undefined || c.groupId) c.reloadCurrentChat?.()?.catch?.(() => {});
+    }
+}

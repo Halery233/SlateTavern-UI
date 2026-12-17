@@ -1,0 +1,341 @@
+/* ============================================================================
+   SlateTavern UI · 05-complex-pages.css
+   Deep Adaptation for SillyTavern's Complex Native Pages:
+   1. World Info (#WorldInfo)
+   2. Presets & Prompt Manager (#left-nav-panel, #completion_prompt_manager_popup)
+   3. API Connection (#rm_api_block)
+   4. Prompt Formatting (#AdvancedFormatting)
+   5. Persona (#PersonaManagement) & User Settings (#user-settings-block)
+   ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+   1. World Info (#WorldInfo)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #WorldInfo .world_info_header_block,
+html body.stx-shell #WorldInfo #wiTopBlock {
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border);
+    border-radius: var(--stx-r-card);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+html body.stx-shell #WorldInfo #world_popup_entries_list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+html body.stx-shell #WorldInfo .world_entry {
+    border: 1px solid var(--stx-border) !important;
+    border-radius: var(--stx-r-card) !important;
+    background: var(--stx-bg-subtle) !important;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell #WorldInfo .world_entry:hover {
+    border-color: var(--stx-border-strong) !important;
+}
+
+html body.stx-shell #WorldInfo .world_entry .inline-drawer {
+    border: none !important;
+    background: transparent !important;
+    margin: 0 !important;
+}
+html body.stx-shell #WorldInfo .world_entry .inline-drawer-header {
+    padding: 4px 2px !important;
+}
+html body.stx-shell #WorldInfo .world_entry .inline-drawer-content {
+    padding: 10px 2px 4px !important;
+}
+
+html body.stx-shell #WorldInfo .world_entry textarea[name="content"] {
+    min-height: 110px;
+    font-family: var(--stx-font);
+    line-height: 1.6;
+}
+
+/* World Info column header & strategy select alignment */
+html body.stx-shell #WorldInfo #WIEntryHeaderTitlesPC > small {
+    white-space: nowrap;
+}
+
+html body.stx-shell #WorldInfo .world_entry input[type="number"] {
+    padding: 3px 5px !important;
+    text-align: center;
+}
+
+html body.stx-shell #WorldInfo select[name="entryStateSelector"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    min-width: 88px !important;
+    padding: 3px 20px 3px 22px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    text-align-last: center !important;
+    background-repeat: no-repeat, no-repeat !important;
+    background-position: left 8px center, right 7px center !important;
+    background-size: 11px 11px, 10px 10px !important;
+}
+html body.stx-shell #WorldInfo select[name="entryStateSelector"][data-stx-state="constant"] {
+    color: #60a5fa !important;
+    border-color: rgba(59, 130, 246, 0.35) !important;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cdefs%3E%3CradialGradient id='g' cx='38%25' cy='32%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%2393c5fd'/%3E%3Cstop offset='55%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%231d4ed8'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='6' cy='6' r='5.2' fill='url(%23g)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238a8f98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") !important;
+}
+html body.stx-shell #WorldInfo select[name="entryStateSelector"][data-stx-state="normal"] {
+    color: #34d399 !important;
+    border-color: rgba(16, 185, 129, 0.35) !important;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cdefs%3E%3CradialGradient id='g' cx='38%25' cy='32%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%236ee7b7'/%3E%3Cstop offset='55%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%23047857'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='6' cy='6' r='5.2' fill='url(%23g)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238a8f98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") !important;
+}
+html body.stx-shell #WorldInfo select[name="entryStateSelector"][data-stx-state="vectorized"] {
+    color: #a78bfa !important;
+    border-color: rgba(139, 92, 246, 0.35) !important;
+    background-size: 12px 12px, 10px 10px !important;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a78bfa' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.7 9.3a3.2 3.2 0 0 0 4.5 0l1.9-1.9a3.2 3.2 0 0 0-4.5-4.5L7.5 4'/%3E%3Cpath d='M9.3 6.7a3.2 3.2 0 0 0-4.5 0L2.9 8.6a3.2 3.2 0 1 0 4.5 4.5L8.5 12'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238a8f98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") !important;
+}
+html body.stx-shell[data-stx-scheme="light"] #WorldInfo select[name="entryStateSelector"][data-stx-state="constant"] { color: #1d4ed8 !important; }
+html body.stx-shell[data-stx-scheme="light"] #WorldInfo select[name="entryStateSelector"][data-stx-state="normal"] { color: #047857 !important; }
+html body.stx-shell[data-stx-scheme="light"] #WorldInfo select[name="entryStateSelector"][data-stx-state="vectorized"] {
+    color: #6d28d9 !important;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236d28d9' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.7 9.3a3.2 3.2 0 0 0 4.5 0l1.9-1.9a3.2 3.2 0 0 0-4.5-4.5L7.5 4'/%3E%3Cpath d='M9.3 6.7a3.2 3.2 0 0 0-4.5 0L2.9 8.6a3.2 3.2 0 1 0 4.5 4.5L8.5 12'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236c7282' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E") !important;
+}
+
+html body.stx-shell #WorldInfo .stx-wb-more {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: var(--stx-r-ctl);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-elevated);
+    color: var(--stx-text-1);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-left: 6px;
+    white-space: nowrap;
+}
+html body.stx-shell #WorldInfo .stx-wb-more:hover {
+    background: var(--stx-bg-active);
+}
+
+/* Pagination */
+html body.stx-shell .paginationjs .paginationjs-pages li > a {
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-2) !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 6px !important;
+    margin: 0 2px;
+}
+html body.stx-shell .paginationjs .paginationjs-pages li.active > a {
+    background: var(--stx-accent) !important;
+    color: var(--stx-text-on-accent) !important;
+    border-color: transparent !important;
+}
+
+/* ----------------------------------------------------------------------------
+   2. Presets & Prompt Manager (#left-nav-panel, #completion_prompt_manager_popup)
+   Eliminates the awkward absolute-positioned top whitespace gap in ST!
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #left-nav-panel > #clickSlidersTips {
+    position: static !important;
+    flex: none !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 28px 10px 0 !important;
+    padding: 0 2px !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    text-align: left !important;
+    color: var(--stx-text-3) !important;
+}
+
+html body.stx-shell #left-nav-panel > a.topRightInset {
+    position: absolute !important;
+    top: 16px !important;
+    right: 22px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: var(--stx-text-3) !important;
+}
+
+html body.stx-shell #left-nav-panel > .scrollableInner {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+
+html body.stx-shell #left-nav-panel .range-block {
+    padding: 8px 10px;
+    border-radius: var(--stx-r-row);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+    margin-bottom: 8px;
+}
+
+html body.stx-shell #completion_prompt_manager_list {
+    border: 1px solid var(--stx-border) !important;
+    border-radius: var(--stx-r-card) !important;
+    background: var(--stx-bg-subtle) !important;
+    overflow: hidden;
+    padding: 4px !important;
+}
+
+html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt {
+    border: 1px solid transparent !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+    border-radius: var(--stx-r-row) !important;
+    padding: 7px 10px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt:last-child {
+    border-bottom-color: transparent !important;
+}
+html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt:hover {
+    background: var(--stx-bg-hover) !important;
+}
+html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled {
+    opacity: 0.52;
+}
+
+/* Prompt Editor Modal (#completion_prompt_manager_popup) */
+html body.stx-shell #completion_prompt_manager_popup {
+    background: var(--stx-bg-surface) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    border-radius: var(--stx-r-modal) !important;
+    box-shadow: var(--stx-sh-lg) !important;
+    backdrop-filter: none !important;
+    padding: 18px 22px !important;
+    max-width: min(780px, 94%) !important;
+}
+
+html body.stx-shell #completion_prompt_manager_popup .stx-prompt-native {
+    display: none !important;
+}
+html body.stx-shell .stx-prompt-triggers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+html body.stx-shell .stx-prompt-triggers label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--stx-r-pill);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-subtle);
+    font-size: 12px;
+    cursor: pointer;
+}
+html body.stx-shell .stx-prompt-triggers label:has(input:checked) {
+    background: var(--stx-accent-soft);
+    border-color: var(--stx-accent-border);
+    color: var(--stx-accent);
+}
+html body.stx-shell .stx-prompt-trigger-hint {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--stx-text-3);
+}
+
+/* ----------------------------------------------------------------------------
+   3. API Connection (#rm_api_block)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #rm_api_block .flex-container {
+    gap: 8px;
+}
+html body.stx-shell #rm_api_block h4 {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--stx-text-1);
+    margin: 12px 0 6px;
+}
+html body.stx-shell #rm_api_block hr {
+    border: none;
+    border-top: 1px solid var(--stx-border);
+    margin: 14px 0;
+}
+
+/* ----------------------------------------------------------------------------
+   4. Prompt Formatting (#AdvancedFormatting) & User Settings (#user-settings-block)
+   Clean vertical rhythm & guaranteed readable contrast in Dark & Light modes
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #user-settings-block,
+html body.stx-shell #user-settings-block * {
+    --grey70: var(--stx-text-2);
+    --grey50: var(--stx-text-2);
+}
+
+html body.stx-shell #user-settings-block #user-settings-block-content,
+html body.stx-shell #AdvancedFormatting .flex-container.flexNoGap {
+    gap: 16px !important;
+}
+
+html body.stx-shell #user-settings-block .ui-settings-panel,
+html body.stx-shell #user-settings-block .user-settings-block-column {
+    min-width: 240px;
+}
+
+html body.stx-shell #user-settings-block .range-block {
+    padding: 8px 10px;
+    border-radius: var(--stx-r-row);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+    margin-bottom: 8px;
+}
+
+html body.stx-shell #user-settings-block .checkbox_label,
+html body.stx-shell #AdvancedFormatting .checkbox_label,
+html body.stx-shell #left-nav-panel .checkbox_label,
+html body.stx-shell #rm_api_block .checkbox_label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 2px;
+    font-size: var(--stx-ui-sm);
+    color: var(--stx-text-1) !important;
+    cursor: pointer;
+}
+
+/* ----------------------------------------------------------------------------
+   5. Persona (#PersonaManagement) & Backgrounds (#Backgrounds)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #PersonaManagement .avatar-container,
+html body.stx-shell #PersonaManagement .persona_container {
+    border: 1px solid var(--stx-border) !important;
+    border-radius: var(--stx-r-card) !important;
+    background: var(--stx-bg-subtle) !important;
+    padding: 8px !important;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell #PersonaManagement .avatar-container:hover,
+html body.stx-shell #PersonaManagement .persona_container:hover {
+    border-color: var(--stx-border-strong) !important;
+}
+html body.stx-shell #PersonaManagement .avatar-container.selected,
+html body.stx-shell #PersonaManagement .persona_container.selected {
+    border-color: var(--stx-accent) !important;
+    background: var(--stx-accent-soft) !important;
+}
+
+html body.stx-shell #Backgrounds .bg_example {
+    border-radius: var(--stx-r-card) !important;
+    border: 1px solid var(--stx-border) !important;
+    overflow: hidden;
+}

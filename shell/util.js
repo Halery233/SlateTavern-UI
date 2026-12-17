@@ -1,0 +1,337 @@
+// SlateTavern UI · Safe SillyTavern Bridge & Shared Helpers.
+// Uses resilient dynamic/context-based access so version differences between
+// SillyTavern & TauriTavern never crash the UI shell.
+
+import { local } from './store.js';
+
+export const ctx = () => SillyTavern.getContext();
+
+// Lazy-loaded core ST modules (with graceful fallback if an export is renamed)
+let stScript = null;
+let stGroups = null;
+let stBookmarks = null;
+
+export async function loadStCore() {
+    if (!stScript) {
+        try { stScript = await import('../../../../../script.js'); } catch (e) { console.warn('[SlateTavern] script.js import fallback', e); stScript = {}; }
+    }
+    if (!stGroups) {
+        try { stGroups = await import('../../../../group-chats.js'); } catch { stGroups = {}; }
+    }
+    if (!stBookmarks) {
+        try { stBookmarks = await import('../../../../bookmarks.js'); } catch { stBookmarks = {}; }
+    }
+    return { stScript, stGroups, stBookmarks };
+}
+
+export const getStScript = () => stScript || {};
+export const getStGroups = () => stGroups || {};
+export const getStBookmarks = () => stBookmarks || {};
+
+export const INSP_ID = 'right-nav-panel';
+
+// Built-in ST top-bar settings drawers
+export const SET_PANELS = {
+    api: 'rm_api_block',
+    ai: 'left-nav-panel',
+    fmt: 'AdvancedFormatting',
+    wi: 'WorldInfo',
+    persona: 'PersonaManagement',
+    bg: 'Backgrounds',
+    user: 'user-settings-block',
+    ext: 'rm_extensions_block',
+};
+
+export const BUILTIN_DRAWER_IDS = new Set([...Object.values(SET_PANELS), INSP_ID]);
+
+export const flag = {
+    set(name, on = true) { document.body.toggleAttribute('data-' + name, !!on); },
+    has: name => document.body.hasAttribute('data-' + name),
+};
+
+export function h(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+}
+
+export function toast(kind, msg) {
+    try { window.toastr?.[kind]?.(msg, 'SlateTavern UI', { timeOut: 2600 }); } catch { /* ignore */ }
+}
+
+export function isTauri() {
+    return !!(window.__TAURITAVERN__ || window.__TAURI_RUNNING__ || window.__TAURI__);
+}
+
+export function isCompact() {
+    return window.matchMedia('(max-width: 960px)').matches;
+}
+
+export function uiZoom() {
+    const z = parseFloat(document.documentElement.style.zoom);
+    return Number.isFinite(z) && z > 0 ? z : 1;
+}
+
+export function modKeyLabel() {
+    return /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Ctrl+';
+}
+
+export function modCombo(key) {
+    const m = modKeyLabel();
+    return m === '⌘' ? `⌘${key}` : `Ctrl+${key}`;
+}
+
+/** Keep Select2 dropdowns clean when clicking guarded shell UI */
+export function closeSelect2s(target = null) {
+    const jq = window.jQuery;
+    if (!jq) return;
+    for (const select of document.querySelectorAll('select.select2-hidden-accessible')) {
+        const s2 = jq(select).data('select2');
+        if (!s2?.isOpen?.()) continue;
+        if (target && s2.$container?.[0]?.contains(target)) continue;
+        try { jq(select).select2('close'); } catch { /* ignore */ }
+    }
+}
+
+/** Prevent shell interactions from triggering ST's global "click outside" drawer closers */
+export function guard(el) {
+    el.addEventListener('mousedown', e => { closeSelect2s(e.target); e.stopPropagation(); });
+    el.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    return el;
+}
+
+export function clickSt(selector) {
+    const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    if (!el) return false;
+    if (window.jQuery) window.jQuery(el).trigger('click');
+    else el.click();
+    return true;
+}
+
+/** Safely open or close any drawer inside #top-settings-holder via ST's native toggle.
+ *  IMPORTANT: ST's doNavbarIconClick expects `this` to be `.drawer-toggle` so
+ *  `$(this).siblings('.drawer-content')` resolves the drawer body! */
+export async function toggleDrawer(panelId, wantOpen) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return false;
+    const isOpen = panel.classList.contains('openDrawer');
+    if (wantOpen !== undefined && isOpen === !!wantOpen) return true;
+    const toggle = panel.closest('.drawer')?.querySelector(':scope > .drawer-toggle');
+    if (!toggle) return false;
+    const { stScript: sc } = await loadStCore();
+    if (typeof sc.doNavbarIconClick === 'function') {
+        try {
+            await sc.doNavbarIconClick.call(toggle);
+            return true;
+        } catch (err) {
+            console.warn('[SlateTavern] doNavbarIconClick failed, falling back to click', err);
+        }
+    }
+    clickSt(toggle);
+    return true;
+}
+
+// ---------------------------------------------------------------- Time & Text
+const pad = n => String(n).padStart(2, '0');
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+export function toDate(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return new Date(v);
+    const d = new Date(v);
+    if (!isNaN(d)) return d;
+    const m = String(v).match(/(\d{4})-(\d{1,2})-(\d{1,2})\s*@(\d{1,2})h\s*(\d{1,2})m/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    const t = Date.parse(String(v).replace(/(\d)(am|pm)/i, '$1 $2'));
+    return isNaN(t) ? null : new Date(t);
+}
+
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+export function fmtTime(v, now = new Date()) {
+    const d = toDate(v);
+    if (!d) return '';
+    const days = Math.round((dayStart(now) - dayStart(d)) / 864e5);
+    if (days <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    if (days === 1) return '昨天';
+    if (days < 7) return WEEK[d.getDay()];
+    if (d.getFullYear() === now.getFullYear()) return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+export function ageDays(v, now = new Date()) {
+    const d = toDate(v);
+    return d ? Math.round((dayStart(now) - dayStart(d)) / 864e5) : Infinity;
+}
+
+export function fmtNum(n) {
+    return Number(n || 0).toLocaleString('zh-CN');
+}
+
+export function stem(fileName) {
+    return String(fileName || '').replace(/\.jsonl$/i, '');
+}
+
+export function summary(text, max = 90) {
+    const s = String(text ?? '')
+        .replace(/<UpdateVariable[\s\S]*?(<\/UpdateVariable>|$)/gi, ' ')
+        .replace(/<thinking[\s\S]*?(<\/thinking>|$)/gi, ' ')
+        .replace(/<!--[\s\S]*?(-->|$)/g, ' ')
+        .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/```[\s\S]*?(```|$)/g, ' ')
+        .replace(/\[\s*\{\s*"op"\s*:[\s\S]*$/g, ' ')
+        .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+        .replace(/[*_~`#>|]+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return s.length > max ? s.slice(0, max) + '…' : s;
+}
+
+export function thumb(type, file) {
+    if (!file) return 'img/five.png';
+    const sc = getStScript();
+    if (typeof sc.getThumbnailUrl === 'function') {
+        try { return sc.getThumbnailUrl(type, file); } catch { /* fallback */ }
+    }
+    return `/thumbnail?type=${encodeURIComponent(type)}&file=${encodeURIComponent(file)}`;
+}
+
+export function charIndex(avatar) {
+    const chars = ctx().characters || [];
+    return chars.findIndex(c => c?.avatar === avatar);
+}
+
+export function getCurrentChatId() {
+    const sc = getStScript();
+    if (typeof sc.getCurrentChatId === 'function') {
+        try { return sc.getCurrentChatId(); } catch { /* fallback */ }
+    }
+    return ctx().chatId || '';
+}
+
+export function onlineStatus() {
+    const sc = getStScript();
+    if (typeof sc.online_status === 'string') return sc.online_status;
+    return ctx().onlineStatus || 'no_connection';
+}
+
+export function personaAvatar() {
+    const sc = getStScript();
+    const av = sc.user_avatar || ctx().powerUserSettings?.default_persona || '';
+    return av ? thumb('persona', av) : 'img/user-default.png';
+}
+
+// ---------------------------------------------------------------- Chat Navigation
+export async function openCharacter(avatarOrIdx) {
+    const { stScript: sc } = await loadStCore();
+    const idx = typeof avatarOrIdx === 'number' ? avatarOrIdx : charIndex(avatarOrIdx);
+    if (idx < 0) return;
+    if (typeof sc.selectCharacterById === 'function') await sc.selectCharacterById(String(idx));
+    else ctx().selectCharacterById?.(String(idx));
+}
+
+export async function openGroup(groupId) {
+    const { stGroups: sg } = await loadStCore();
+    if (typeof sg.openGroupById === 'function') await sg.openGroupById(groupId);
+}
+
+export async function openEntry(entry) {
+    const { stScript: sc, stGroups: sg } = await loadStCore();
+    if (entry.group) {
+        if (typeof sg.openGroupChat === 'function') await sg.openGroupChat(entry.group, stem(entry.file_name));
+        else await openGroup(entry.group);
+    } else {
+        const idx = charIndex(entry.avatar);
+        if (idx >= 0) {
+            if (typeof sc.selectCharacterById === 'function') await sc.selectCharacterById(String(idx));
+            if (entry.file_name && typeof sc.openCharacterChat === 'function') {
+                await sc.openCharacterChat(stem(entry.file_name));
+            }
+        }
+    }
+    if (isCompact()) shellApi?.setCollapsed?.(true);
+}
+
+export async function startTempChat() {
+    const { stScript: sc } = await loadStCore();
+    if (typeof sc.newAssistantChat === 'function') await sc.newAssistantChat({ temporary: true });
+    else clickSt('#option_start_new_chat');
+}
+
+export async function renameEntry(entry, newName) {
+    const { stScript: sc } = await loadStCore();
+    if (typeof sc.renameGroupOrCharacterChat === 'function') {
+        await sc.renameGroupOrCharacterChat({
+            characterId: entry.group ? undefined : charIndex(entry.avatar),
+            groupId: entry.group || undefined,
+            oldFileName: stem(entry.file_name),
+            newFileName: newName,
+        });
+    }
+}
+
+export async function deleteEntry(entry) {
+    const { stScript: sc, stGroups: sg } = await loadStCore();
+    if (entry.group && typeof sg.deleteGroupChatByName === 'function') {
+        await sg.deleteGroupChatByName(entry.group, stem(entry.file_name));
+    } else if (typeof sc.deleteCharacterChatByName === 'function') {
+        await sc.deleteCharacterChatByName(stem(entry.file_name), entry.avatar);
+    }
+}
+
+// ---------------------------------------------------------------- Shell Cross-Module Registry
+let shellApi = null;
+let settingsMod = null;
+let inspectorMod = null;
+let paletteMod = null;
+
+export function setShellApi(api) { shellApi = api; }
+export function getShellApi() { return shellApi; }
+export function registerSettings(m) { settingsMod = m; }
+export function getSettings() { return settingsMod; }
+export function registerInspector(m) { inspectorMod = m; }
+export function getInspector() { return inspectorMod; }
+export function registerPalette(m) { paletteMod = m; }
+export function getPalette() { return paletteMod; }
+
+export async function openSettings(pageId = null) {
+    if (!settingsMod) return;
+    await settingsMod.open(pageId);
+}
+
+export async function setInspector(wantOpen, { persist = true } = {}) {
+    const next = wantOpen === undefined ? !flag.has('stx-insp-open') : !!wantOpen;
+    flag.set('stx-insp-open', next);
+    if (persist && !isCompact()) local.set('inspector', next ? 'open' : 'closed');
+    await toggleDrawer(INSP_ID, next);
+    inspectorMod?.sync?.();
+    shellApi?.syncHeaderInspector?.(next);
+}
+
+export function openPalette() {
+    paletteMod?.open?.();
+}
+
+export function isFloatingOpen(id) {
+    const el = document.getElementById(id);
+    if (!el) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetParent !== null;
+}
+
+// ---------------------------------------------------------------- Avatar Fallback
+const AV_COLORS = ['#4f46e5', '#2563eb', '#059669', '#d97706', '#e11d48', '#7c3aed', '#0891b2'];
+
+export function avatarColor(name) {
+    let h = 0;
+    const s = String(name || '?');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return AV_COLORS[Math.abs(h) % AV_COLORS.length];
+}
+
+export function initials(name) {
+    const s = String(name || '?').trim();
+    return s ? Array.from(s)[0].toUpperCase() : '?';
+}

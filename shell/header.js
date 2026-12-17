@@ -1,0 +1,204 @@
+// SlateTavern UI v2.0 · Linear Breadcrumb Workspace Header + Welcome View.
+
+import { icon } from './icons.js';
+import { openMenu } from './menu.js';
+import {
+    ctx, h, guard, fmtTime, fmtNum, clickSt, openEntry, openSettings,
+    startTempChat, setInspector, modCombo, isFloatingOpen, getStBookmarks,
+} from './util.js';
+import { getRecent, isLoaded, byLastMes, avatarEl } from './sidebar.js';
+
+let header = null;
+let welcome = null;
+let generating = false;
+
+export function mount(shell, api) {
+    header = guard(h('header'));
+    header.id = 'stx-header';
+    header.innerHTML = `
+        <div class="stx-head-left">
+            <button type="button" class="stx-ib stx-mobile-menu" data-act="toggle-nav" aria-label="展开导航栏" title="展开 / 收起导航栏 (${modCombo('\\')})">${icon('panel-left', 16)}</button>
+            <button type="button" class="stx-title-btn" data-act="title" aria-haspopup="menu">
+                <span class="stx-title-av"></span>
+                <span class="stx-title-text">
+                    <span class="stx-title-name"></span>
+                    <span class="stx-title-sub"></span>
+                </span>
+                ${icon('chevron-down', 13)}
+            </button>
+        </div>
+        <div class="stx-head-right">
+            <button type="button" class="stx-tool" data-act="wi" title="世界书">
+                ${icon('book-open', 14)}<span>世界书</span><i class="stx-badge-dot"></i>
+            </button>
+            <button type="button" class="stx-tool" data-act="an" title="作者注释">
+                ${icon('notebook-pen', 14)}<span>作者注释</span><i class="stx-badge-dot"></i>
+            </button>
+            <span class="stx-head-sep"></span>
+            <button type="button" class="stx-ib" data-act="insp" aria-label="右侧检视器" aria-pressed="false" title="角色 / 本次对话 (${modCombo('.')})">${icon('panel-right', 16)}</button>
+        </div>
+    `;
+
+    header.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        const act = b.dataset.act;
+        if (act === 'toggle-nav') api.setCollapsed(!document.body.hasAttribute('data-stx-side-collapsed'));
+        else if (act === 'title') openChatMenu(b);
+        else if (act === 'wi') openSettings('wi');
+        else if (act === 'an') clickSt('#option_toggle_AN');
+        else if (act === 'insp') setInspector();
+    });
+
+    welcome = guard(h('section'));
+    welcome.id = 'stx-welcome';
+    welcome.setAttribute('aria-label', '欢迎');
+    welcome.innerHTML = `
+        <div class="stx-wel-inner">
+            <h1 class="stx-wel-title"></h1>
+            <p class="stx-wel-sub">从最近对话继续，或开启一个新的故事。</p>
+            <div class="stx-wel-grid"></div>
+            <div class="stx-wel-actions">
+                <button type="button" class="stx-btn stx-btn-primary" data-act="create">${icon('user-plus', 15)}<span>新建角色</span></button>
+                <button type="button" class="stx-btn" data-act="import">${icon('file-input', 15)}<span>导入角色卡</span></button>
+                <button type="button" class="stx-btn" data-act="temp">${icon('message-square', 15)}<span>临时对话</span></button>
+                <button type="button" class="stx-btn" data-act="settings">${icon('palette', 15)}<span>外观与主题</span></button>
+            </div>
+        </div>
+    `;
+
+    welcome.addEventListener('click', async e => {
+        const card = e.target.closest('[data-idx]');
+        if (card) {
+            const entry = getRecent()[Number(card.dataset.idx)];
+            if (entry) await openEntry(entry);
+            return;
+        }
+        const b = e.target.closest('[data-act]');
+        if (!b) return;
+        const act = b.dataset.act;
+        if (act === 'create') { await setInspector(true); clickSt('#rm_button_create'); }
+        else if (act === 'import') clickSt('#character_import_button');
+        else if (act === 'temp') await startTempChat();
+        else if (act === 'settings') openSettings('look');
+    });
+
+    shell.append(header, welcome);
+}
+
+export function unmount() {
+    header?.remove();
+    welcome?.remove();
+    header = welcome = null;
+}
+
+export function setGenerating(on) {
+    generating = !!on;
+    updateTitle();
+}
+
+export function syncInspectorButton(open) {
+    const btn = header?.querySelector('[data-act="insp"]');
+    if (!btn) return;
+    btn.classList.toggle('is-active', !!open);
+    btn.setAttribute('aria-pressed', String(!!open));
+}
+
+export function syncFloating() {
+    const an = header?.querySelector('[data-act="an"]');
+    if (!an) return;
+    const open = isFloatingOpen('floatingPrompt');
+    an.classList.toggle('is-on', open);
+    an.setAttribute('aria-pressed', String(open));
+}
+
+const stShown = id => {
+    const el = document.getElementById(id);
+    return !!el && el.style.display !== 'none' && !el.classList.contains('displayNone');
+};
+
+function openChatMenu(anchor) {
+    const c = ctx();
+    const inChat = c.characterId !== undefined || !!c.groupId;
+    try { getStBookmarks().showBookmarksButtons?.(); } catch { /* ignore */ }
+    const bm = inChat && stShown('option_new_bookmark');
+    const back = inChat && stShown('option_back_to_main');
+    const conv = inChat && !c.groupId && stShown('option_convert_to_group');
+    openMenu(anchor, [
+        { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
+        { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => clickSt('#option_start_new_chat') },
+        bm && { label: '创建检查点', icon: 'flag', onSelect: () => clickSt('#option_new_bookmark') },
+        back && { label: '回到主线', icon: 'git-branch', onSelect: () => clickSt('#option_back_to_main') },
+        conv && { label: '转为群聊', icon: 'users', onSelect: () => clickSt('#option_convert_to_group') },
+        { separator: true },
+        { label: '关闭当前对话', icon: 'x', onSelect: () => clickSt('#option_close_chat') },
+    ]);
+}
+
+function charWorld(c) {
+    if (c.groupId || c.characterId === undefined) return '';
+    return c.characters?.[c.characterId]?.data?.extensions?.world || '';
+}
+
+export function updateTitle() {
+    if (!header) return;
+    const c = ctx();
+    const avBox = header.querySelector('.stx-title-av');
+    let name = c.name2 || '';
+    let avItem = { name, avatar: '' };
+
+    if (c.groupId) {
+        const g = (c.groups || []).find(x => String(x.id) === String(c.groupId));
+        name = g?.name || name;
+        avItem = { group: c.groupId, groupAvatar: g?.avatar_url, members: g?.members, name };
+    } else {
+        const ch = c.characters?.[c.characterId];
+        name = ch?.name || name;
+        avItem = { avatar: ch?.avatar, name };
+    }
+    avBox.replaceChildren(avatarEl(avItem, 24));
+    header.querySelector('.stx-title-name').textContent = name || '未选择对话';
+
+    const world = c.chatMetadata?.world_info || charWorld(c);
+    const count = Array.isArray(c.chat) ? c.chat.length : 0;
+    const subEl = header.querySelector('.stx-title-sub');
+    subEl.textContent = generating ? '正在生成回复…' : `${fmtNum(count)} 条消息${world ? ` · ${world}` : ''}`;
+    subEl.classList.toggle('is-gen', generating);
+
+    header.querySelector('[data-act="wi"]')?.classList.toggle('has-data', !!world);
+    header.querySelector('[data-act="an"]')?.classList.toggle('has-data', !!String(c.chatMetadata?.note_prompt ?? '').trim());
+    syncFloating();
+}
+
+function greeting() {
+    const hr = new Date().getHours();
+    const part = hr < 5 ? '夜深了' : hr < 11 ? '早上好' : hr < 13 ? '中午好' : hr < 18 ? '下午好' : '晚上好';
+    const n = ctx().name1;
+    return n ? `${part}，${n}` : part;
+}
+
+export function renderWelcome() {
+    if (!welcome) return;
+    welcome.querySelector('.stx-wel-title').textContent = greeting();
+    const grid = welcome.querySelector('.stx-wel-grid');
+    const all = getRecent();
+    const list = all.slice().sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || byLastMes(a, b)).slice(0, 6);
+
+    const frag = document.createDocumentFragment();
+    if (!isLoaded()) {
+        frag.append(h('div', 'stx-empty-note', '正在加载最近对话…'));
+    } else if (!list.length) {
+        frag.append(h('div', 'stx-empty-note', '在左侧选择角色卡，或点击下方按钮开始。'));
+    } else {
+        for (const e of list) {
+            const card = h('button', 'stx-wel-card');
+            card.type = 'button';
+            card.dataset.idx = String(all.indexOf(e));
+            const head = h('div', 'stx-wel-card-head');
+            head.append(avatarEl(e, 32), h('span', 'stx-row-name', e.name), h('span', 'stx-row-time', fmtTime(e.last_mes)));
+            card.append(head, h('div', 'stx-wel-card-text', e.text || `${fmtNum(e.chat_items || 0)} 条消息`));
+            frag.append(card);
+        }
+    }
+    grid.replaceChildren(frag);
+}

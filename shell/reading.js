@@ -1,0 +1,188 @@
+// SlateTavern UI · Reading Area Enhancements.
+// - Promotes copy & branch buttons into the main message action row (restored on teardown).
+// - Decorates messages with day headers and consecutive-speaker grouping.
+// - Provides a clean Jump-to-Latest pill when scrolled up.
+// - Gracefully trims 100vh empty space inside TavernHelper option-card iframes without
+//   touching custom character dashboards or status bars.
+
+import { icon } from './icons.js';
+import { ctx, h, toDate } from './util.js';
+
+const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+let moved = [];
+let jumpBtn = null;
+let scrollHandler = null;
+let loadHandler = null;
+let jumpRaf = 0;
+
+export function patchTemplate() {
+    const buttons = document.querySelector('#message_template .mes_buttons');
+    const hint = buttons?.querySelector(':scope > .extraMesButtonsHint');
+    if (!buttons || !hint || moved.length) return false;
+    for (const sel of ['.mes_copy', '.mes_create_branch']) {
+        const node = buttons.querySelector(`.extraMesButtons > ${sel}`);
+        if (!node) continue;
+        moved.push({ node, parent: node.parentElement, next: node.nextSibling });
+        buttons.insertBefore(node, hint);
+    }
+    return moved.length > 0;
+}
+
+export function restoreTemplate() {
+    for (const m of moved.reverse()) {
+        const next = m.next && m.next.parentNode === m.parent ? m.next : null;
+        m.parent.insertBefore(m.node, next);
+    }
+    const changed = moved.length > 0;
+    moved = [];
+    return changed;
+}
+
+function dayLabel(d, now = new Date()) {
+    const md = `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]}`;
+    return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}年${md}`;
+}
+
+function speakerKey(m) {
+    if (!m) return null;
+    return `${m.is_user ? 'u' : 'c'}:${m.is_system ? 's' : ''}:${m.name ?? ''}:${m.force_avatar ?? ''}`;
+}
+
+export function decorate() {
+    const chatEl = document.getElementById('chat');
+    if (!chatEl) return;
+    const chat = ctx().chat || [];
+    const now = new Date();
+    let prevKey = null;
+    let prevSpeaker = null;
+
+    for (const el of chatEl.children) {
+        if (!el.classList.contains('mes')) continue;
+        const m = chat[Number(el.getAttribute('mesid'))];
+        const d = toDate(m?.send_date);
+        const key = d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : prevKey;
+        const newDay = !!d && key !== prevKey;
+
+        el.classList.toggle('stx-day', newDay);
+        if (newDay) el.setAttribute('data-stx-day', dayLabel(d, now));
+        else el.removeAttribute('data-stx-day');
+
+        const who = speakerKey(m);
+        const cont = !newDay && who !== null && who === prevSpeaker && !m?.is_system;
+        el.classList.toggle('stx-cont', cont);
+
+        prevKey = key;
+        prevSpeaker = who;
+    }
+
+    for (const el of chatEl.children) {
+        if (!el.classList.contains('mes')) continue;
+        const next = el.nextElementSibling;
+        el.classList.toggle('stx-before-cont', !!next && next.classList.contains('stx-cont'));
+    }
+
+    fitCardFrames();
+    scheduleJumpUpdate();
+}
+
+export function undecorate() {
+    document.querySelectorAll('#chat > .mes').forEach(el => {
+        el.classList.remove('stx-day', 'stx-cont', 'stx-before-cont');
+        el.removeAttribute('data-stx-day');
+    });
+}
+
+// ---------------------------------------------------------------- Option-card iframe fit
+const FIT_ID = 'stx-fit-card';
+const FIT_CSS = 'html,body{min-height:0!important;height:auto!important}body{display:block!important;padding:2px 0!important}';
+
+function fitFrame(frame) {
+    let doc;
+    try { doc = frame.contentDocument; } catch { return; }
+    if (!doc?.documentElement) return;
+    // Match iframe element's color-scheme to embedded doc so Chromium keeps canvas transparent
+    try {
+        const inner = (doc.defaultView?.getComputedStyle(doc.documentElement)?.colorScheme || '').trim();
+        frame.style.setProperty('color-scheme', inner === 'dark' ? 'dark' : 'light', 'important');
+    } catch { /* cross-origin / detached */ }
+
+    if (!doc.body || doc.getElementById(FIT_ID)) return;
+    // Strictly only fix known 100vh option-card templates; leave all other iframes alone
+    if (!doc.querySelector('.glass-card .options-list')) return;
+    const style = doc.createElement('style');
+    style.id = FIT_ID;
+    style.textContent = FIT_CSS;
+    (doc.head || doc.documentElement).appendChild(style);
+    requestAnimationFrame(() => {
+        const hgt = doc.body.scrollHeight;
+        if (hgt > 0) frame.style.height = `${hgt}px`;
+    });
+}
+
+export function fitCardFrames() {
+    document.querySelectorAll('#chat iframe').forEach(frame => {
+        fitFrame(frame);
+        if (!frame.dataset.stxFit) {
+            frame.dataset.stxFit = '1';
+            frame.addEventListener('load', () => fitFrame(frame));
+        }
+    });
+}
+
+// ---------------------------------------------------------------- Jump-to-latest pill
+function ensureJumpBtn() {
+    if (jumpBtn && document.body.contains(jumpBtn)) return jumpBtn;
+    const host = document.getElementById('form_sheld');
+    if (!host) return null;
+    jumpBtn = h('button');
+    jumpBtn.id = 'stx-jump-latest';
+    jumpBtn.type = 'button';
+    jumpBtn.title = '回到最新消息';
+    jumpBtn.setAttribute('aria-label', '回到最新消息');
+    jumpBtn.innerHTML = icon('arrow-down', 16);
+    jumpBtn.addEventListener('click', () => {
+        const chat = document.getElementById('chat');
+        if (!chat) return;
+        chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
+    });
+    host.prepend(jumpBtn);
+    return jumpBtn;
+}
+
+function updateJumpBtn() {
+    jumpRaf = 0;
+    const chat = document.getElementById('chat');
+    const btn = ensureJumpBtn();
+    if (!chat || !btn) return;
+    const dist = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+    btn.classList.toggle('is-visible', dist > Math.max(480, chat.clientHeight * 0.75));
+}
+
+export function scheduleJumpUpdate() {
+    if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJumpBtn);
+}
+
+export function mount() {
+    ensureJumpBtn();
+    const chat = document.getElementById('chat');
+    if (chat) {
+        scrollHandler = () => scheduleJumpUpdate();
+        chat.addEventListener('scroll', scrollHandler, { passive: true });
+    }
+    loadHandler = e => {
+        if (e.target instanceof HTMLIFrameElement && e.target.closest('#chat')) fitFrame(e.target);
+    };
+    document.addEventListener('load', loadHandler, true);
+}
+
+export function unmount() {
+    if (jumpRaf) cancelAnimationFrame(jumpRaf);
+    jumpRaf = 0;
+    if (scrollHandler) document.getElementById('chat')?.removeEventListener('scroll', scrollHandler);
+    if (loadHandler) document.removeEventListener('load', loadHandler, true);
+    scrollHandler = loadHandler = null;
+    jumpBtn?.remove();
+    jumpBtn = null;
+    undecorate();
+}
