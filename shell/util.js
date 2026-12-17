@@ -285,6 +285,43 @@ export async function deleteEntry(entry) {
     }
 }
 
+export async function deleteCharacterEntry(avatar, { deleteChats = true } = {}) {
+    if (!avatar) throw new Error('无效的角色头像标识');
+    const c = ctx();
+    const { stScript: sc } = await loadStCore();
+    const isActive = !c.groupId && c.characters?.[c.characterId]?.avatar === avatar;
+    if (isActive) {
+        clickSt('#option_close_chat');
+        await new Promise(r => setTimeout(r, 80));
+    }
+    const res = await fetch('/api/characters/delete', {
+        method: 'POST',
+        headers: c.getRequestHeaders(),
+        body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (typeof sc.getCharacters === 'function') await sc.getCharacters();
+    else if (typeof c.getCharacters === 'function') await c.getCharacters();
+}
+
+export async function deleteGroupEntry(groupId) {
+    if (!groupId) throw new Error('无效的群组标识');
+    const c = ctx();
+    const { stGroups: sg } = await loadStCore();
+    if (String(c.groupId) === String(groupId)) {
+        clickSt('#option_close_chat');
+        await new Promise(r => setTimeout(r, 80));
+    }
+    const res = await fetch('/api/groups/delete', {
+        method: 'POST',
+        headers: c.getRequestHeaders(),
+        body: JSON.stringify({ id: groupId }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (typeof sg.getGroups === 'function') await sg.getGroups();
+    else if (typeof c.getGroups === 'function') await c.getGroups();
+}
+
 // ---------------------------------------------------------------- Shell Cross-Module Registry
 let shellApi = null;
 let settingsMod = null;

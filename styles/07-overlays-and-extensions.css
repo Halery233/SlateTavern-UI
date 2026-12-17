@@ -82,6 +82,86 @@ html body.stx-shell .stx-menu-sep {
 }
 
 /* ----------------------------------------------------------------------------
+   1b. Custom Confirm & Prompt Dialog (#stx-dialog-dim / #stx-dialog)
+   ---------------------------------------------------------------------------- */
+html body.stx-shell #stx-dialog-dim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--stx-z-menu) + 10);
+    background: var(--stx-bg-backdrop);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    pointer-events: auto;
+}
+
+html body.stx-shell #stx-dialog {
+    width: min(400px, 100%);
+    padding: 20px 20px 16px;
+    border-radius: var(--stx-r-modal);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    box-shadow: var(--stx-top-sheen), var(--stx-sh-lg);
+    font-family: var(--stx-font);
+    color: var(--stx-text-1);
+    box-sizing: border-box;
+}
+
+html body.stx-shell .stx-dlg-title {
+    font-size: 16px;
+    font-weight: 640;
+    line-height: 1.3;
+    color: var(--stx-text-1);
+    margin: 0 0 8px;
+}
+
+html body.stx-shell .stx-dlg-msg {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--stx-text-2);
+    word-break: break-word;
+}
+
+html body.stx-shell .stx-dlg-input {
+    width: 100% !important;
+    height: 36px !important;
+    padding: 0 11px !important;
+    margin: 0 0 14px !important;
+    border-radius: var(--stx-r-ctl) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: 14px !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+}
+html body.stx-shell .stx-dlg-input:focus {
+    border-color: var(--stx-accent-border) !important;
+    box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
+}
+
+html body.stx-shell .stx-dlg-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: var(--stx-text-2);
+    cursor: pointer;
+    user-select: none;
+}
+
+html body.stx-shell .stx-dlg-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* ----------------------------------------------------------------------------
    2. Command Palette (Ctrl/⌘ + K)
    ---------------------------------------------------------------------------- */
 html body.stx-shell #stx-palette-dim {
@@ -677,6 +757,16 @@ html body.stx-shell #stx-mobile-dim {
     inset: 0;
     background: var(--stx-bg-backdrop);
     z-index: calc(var(--stx-z-header) + 1);
+    opacity: 0;
+    will-change: opacity;
+    contain: strict;
+    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html body.stx-shell[data-stx-drawer-dragging] #stx-rail,
+html body.stx-shell[data-stx-drawer-dragging] #stx-sidebar,
+html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
+    transition: none !important;
+    visibility: visible !important;
 }
 
 /* Touch devices (no mouse hover): keep essential actions visible & easy to tap */
@@ -729,13 +819,21 @@ html body.stx-shell #stx-mobile-dim {
     }
 
     html body.stx-shell:not(#_):not(#__) #stx-sidebar {
+        top: 0 !important;
+        bottom: 0 !important;
+        left: var(--stx-rail-w) !important;
         width: min(280px, calc(100% - var(--stx-rail-w) - 24px)) !important;
-        box-shadow: var(--stx-sh-lg);
-        border-right: 1px solid var(--stx-border);
+        border-radius: 0 18px 18px 0 !important;
+        border-top: none !important;
+        border-bottom: none !important;
+        border-left: none !important;
+        border-right: 1px solid var(--stx-border-strong) !important;
+        box-shadow: none !important;
     }
 
     html body.stx-shell:not([data-stx-side-collapsed]) #stx-mobile-dim {
         display: block;
+        opacity: 1;
         pointer-events: auto;
     }
 
@@ -790,16 +888,28 @@ html body.stx-shell #stx-mobile-dim {
         --stx-set-head-h: 52px;
     }
 
-    /* Hide both rail & nav off-screen when collapsed so phone gets 100% full width */
+    /* GPU-composited unified slide-out drawer: weld #stx-rail + #stx-sidebar to the EXACT same
+       translate3d travel so both panels slide together as one rigid 120fps native drawer! */
     html body.stx-shell #stx-rail {
-        transition: transform var(--stx-dur-panel) var(--stx-ease);
+        will-change: transform;
+        contain: layout style paint;
+        backface-visibility: hidden;
+        transform: translate3d(0, 0, 0);
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                    visibility 0s linear 0s;
     }
     html body.stx-shell[data-stx-side-collapsed] #stx-rail {
-        transform: translateX(-100%);
+        transform: translate3d(calc(-1 * (var(--stx-rail-w) + var(--stx-nav-w))), 0, 0);
+        visibility: hidden;
         pointer-events: none;
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                    visibility 0s linear 200ms;
     }
     html body.stx-shell:not(#_):not(#__) #stx-sidebar {
-        width: min(272px, calc(100% - var(--stx-rail-w) - 36px)) !important;
+        width: var(--stx-nav-w) !important;
+    }
+    html body.stx-shell[data-stx-side-collapsed]:not(#_):not(#__) #stx-sidebar {
+        transform: translate3d(calc(-1 * (var(--stx-rail-w) + var(--stx-nav-w))), 0, 0);
     }
     html body.stx-shell:not(#_):not(#__) #stx-header {
         top: 0 !important;
@@ -818,8 +928,7 @@ html body.stx-shell #stx-mobile-dim {
         border-bottom: none !important;
     }
 
-    /* Gesture-first phone header: hide left/right sidebar toggle buttons (swipe right/left to open) */
-    html body.stx-shell #stx-header [data-act="toggle-nav"],
+    /* Gesture-first phone header: hide right inspector toggle (swipe left to open) */
     html body.stx-shell #stx-header [data-act="insp"] {
         display: none !important;
     }

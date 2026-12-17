@@ -1,0 +1,112 @@
+// SlateTavern UI · Modern Linear Confirm & Prompt Modal Dialogs.
+// Replaces ugly native browser window.confirm() / window.prompt() popups.
+
+import { h, guard } from './util.js';
+
+let activeClose = null;
+
+export function isDialogOpen() {
+    return typeof activeClose === 'function';
+}
+
+export function closeDialog() {
+    activeClose?.();
+}
+
+function openBase({ title, message, confirmText = '确定', cancelText = '取消', danger = false, input = null, checkbox = null }) {
+    closeDialog();
+    return new Promise(resolve => {
+        const dim = guard(h('div'));
+        dim.id = 'stx-dialog-dim';
+
+        const box = h('div');
+        box.id = 'stx-dialog';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+
+        const head = h('div', 'stx-dlg-title', title || '确认操作');
+        box.append(head);
+
+        if (message) {
+            box.append(h('p', 'stx-dlg-msg', message));
+        }
+
+        let inputEl = null;
+        if (input) {
+            inputEl = h('input', 'stx-dlg-input');
+            inputEl.type = 'text';
+            inputEl.value = input.defaultValue ?? '';
+            inputEl.placeholder = input.placeholder ?? '';
+            inputEl.autocomplete = 'off';
+            box.append(inputEl);
+        }
+
+        let checkEl = null;
+        if (checkbox) {
+            const lab = h('label', 'stx-dlg-check');
+            checkEl = h('input');
+            checkEl.type = 'checkbox';
+            checkEl.checked = !!checkbox.checked;
+            lab.append(checkEl, h('span', '', checkbox.label));
+            box.append(lab);
+        }
+
+        const actions = h('div', 'stx-dlg-actions');
+        const cancelBtn = h('button', 'stx-btn', cancelText);
+        cancelBtn.type = 'button';
+        const okBtn = h('button', `stx-btn ${danger ? 'stx-btn-danger' : 'stx-btn-primary'}`, confirmText);
+        okBtn.type = 'button';
+        actions.append(cancelBtn, okBtn);
+        box.append(actions);
+
+        dim.append(box);
+        document.body.append(dim);
+
+        let settled = false;
+        const finish = value => {
+            if (settled) return;
+            settled = true;
+            if (activeClose === cancel) activeClose = null;
+            dim.remove();
+            resolve(value);
+        };
+        const cancel = () => finish(null);
+        const submit = () => {
+            if (inputEl) finish(inputEl.value);
+            else if (checkEl) finish({ confirmed: true, checked: checkEl.checked });
+            else finish(true);
+        };
+
+        activeClose = cancel;
+        cancelBtn.addEventListener('click', cancel);
+        okBtn.addEventListener('click', submit);
+        dim.addEventListener('pointerdown', e => { if (e.target === dim) cancel(); });
+
+        if (inputEl) {
+            inputEl.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); submit(); }
+                else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
+            });
+            requestAnimationFrame(() => { inputEl.focus(); inputEl.select(); });
+        } else {
+            requestAnimationFrame(() => okBtn.focus());
+        }
+    });
+}
+
+export async function confirmDialog({ title, message, confirmText = '确定', cancelText = '取消', danger = false, checkbox = null }) {
+    const res = await openBase({ title, message, confirmText, cancelText, danger, checkbox });
+    if (checkbox) return res || { confirmed: false, checked: false };
+    return res === true;
+}
+
+export async function promptDialog({ title, message = '', defaultValue = '', placeholder = '', confirmText = '保存', cancelText = '取消' }) {
+    const res = await openBase({
+        title,
+        message,
+        confirmText,
+        cancelText,
+        input: { defaultValue, placeholder },
+    });
+    return typeof res === 'string' ? res : null;
+}

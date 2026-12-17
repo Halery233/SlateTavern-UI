@@ -1,6 +1,7 @@
 // SlateTavern UI · Global Keyboard Shortcuts (Ctrl/⌘+K, Ctrl/⌘+\, Ctrl/⌘+., Esc layers).
 
 import { isMenuOpen, closeMenu } from './menu.js';
+import { isDialogOpen, closeDialog } from './dialog.js';
 import { getPalette, getSettings, setInspector, flag, openPalette } from './util.js';
 
 let handler = null;
@@ -32,6 +33,7 @@ export function mount(api) {
         }
 
         if (e.key === 'Escape' && !e.defaultPrevented) {
+            if (isDialogOpen()) { closeDialog(); e.stopPropagation(); return; }
             if (isMenuOpen()) { closeMenu(); e.stopPropagation(); return; }
             if (getPalette()?.isOpen?.()) { getPalette().close(); e.stopPropagation(); return; }
             // Do not close Settings modal if a native popup or TavernHelper modal is on top

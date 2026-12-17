@@ -3,12 +3,13 @@
 
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
+import { confirmDialog, promptDialog } from './dialog.js';
 import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
 import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, thumb, charIndex, clickSt, toDate, fmtNum,
-    openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, getCurrentChatId,
-    personaAvatar, onlineStatus, setInspector, openPalette, modCombo, isTauri, isCompact, uiZoom,
-    avatarColor, initials, flag,
+    openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
+    deleteGroupEntry, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
+    modCombo, isTauri, isCompact, uiZoom, avatarColor, initials, flag,
 } from './util.js';
 
 const SECTIONS = {
@@ -73,13 +74,12 @@ export function mount(shell, api) {
     mobileDim.addEventListener('click', () => api.setCollapsed(true));
 
     // 1. Far-Left 48px Activity Icon Rail (Linear 2026)
-    const brandInitial = isTauri() ? 'T' : 'S';
     rail = guard(h('nav'));
     rail.id = 'stx-rail';
     rail.setAttribute('aria-label', '主功能导轨');
     rail.innerHTML = `
         <div class="stx-rail-group">
-            <button type="button" class="stx-rail-logo" data-rail="toggle-nav" title="展开 / 收起导航栏 (${modCombo('\\')})">${brandInitial}</button>
+            <button type="button" class="stx-rail-logo" data-rail="toggle-nav" aria-label="展开 / 收起导航栏" title="展开 / 收起导航栏 (${modCombo('\\')})">${icon('panel-left', 17)}</button>
             <button type="button" class="stx-rail-btn" data-seg="chats" title="最近对话">${icon('message-square', 17)}</button>
             <button type="button" class="stx-rail-btn" data-seg="chars" title="角色卡">${icon('contact', 17)}</button>
             <button type="button" class="stx-rail-btn" data-seg="groups" title="群组">${icon('users', 17)}</button>
@@ -491,7 +491,14 @@ function renderChars(frag) {
         }
         const desc = ch.data?.creator_notes || ch.description || '';
         body.append(top, h('div', 'stx-row-sub', summary(desc, 48) || '点击开始对话'));
-        row.append(avatarEl({ avatar: ch.avatar, name: ch.name }, 32), body);
+
+        const more = h('button', 'stx-ib stx-row-more');
+        more.type = 'button';
+        more.dataset.rowMore = '1';
+        more.title = '角色操作';
+        more.innerHTML = icon('ellipsis', 14);
+
+        row.append(avatarEl({ avatar: ch.avatar, name: ch.name }, 32), body, more);
         frag.append(row);
     }
 }
@@ -520,7 +527,14 @@ function renderGroups(frag) {
             h('div', 'stx-row-name', g.name || '未命名群组'),
             h('div', 'stx-row-sub', `${(g.members || []).length} 位成员`),
         );
-        row.append(avatarEl({ group: g.id, groupAvatar: g.avatar_url, members: g.members, name: g.name }, 32), body);
+
+        const more = h('button', 'stx-ib stx-row-more');
+        more.type = 'button';
+        more.dataset.rowMore = '1';
+        more.title = '群组操作';
+        more.innerHTML = icon('ellipsis', 14);
+
+        row.append(avatarEl({ group: g.id, groupAvatar: g.avatar_url, members: g.members, name: g.name }, 32), body, more);
         frag.append(row);
     }
 }
@@ -529,10 +543,16 @@ async function onListClick(e) {
     const more = e.target.closest('[data-row-more]');
     const row = e.target.closest('.stx-row');
     if (!row) return;
-    if (more && row.dataset.kind === 'chat') {
+    if (more) {
         e.stopPropagation();
-        const entry = recent[Number(row.dataset.idx)];
-        if (entry) openChatContextMenu(more, entry);
+        if (row.dataset.kind === 'chat') {
+            const entry = recent[Number(row.dataset.idx)];
+            if (entry) openChatContextMenu(more, entry);
+        } else if (row.dataset.kind === 'char') {
+            openCharContextMenu(more, Number(row.dataset.idx));
+        } else if (row.dataset.kind === 'group') {
+            openGroupContextMenu(more, row.dataset.gid);
+        }
         return;
     }
     if (row.dataset.kind === 'chat') {
@@ -551,11 +571,97 @@ async function onListClick(e) {
 }
 
 function onListContext(e) {
-    const row = e.target.closest('.stx-row[data-kind="chat"]');
+    const row = e.target.closest('.stx-row');
     if (!row) return;
     e.preventDefault();
-    const entry = recent[Number(row.dataset.idx)];
-    if (entry) openChatContextMenu({ x: e.clientX, y: e.clientY }, entry);
+    const pt = { x: e.clientX, y: e.clientY };
+    if (row.dataset.kind === 'chat') {
+        const entry = recent[Number(row.dataset.idx)];
+        if (entry) openChatContextMenu(pt, entry);
+    } else if (row.dataset.kind === 'char') {
+        openCharContextMenu(pt, Number(row.dataset.idx));
+    } else if (row.dataset.kind === 'group') {
+        openGroupContextMenu(pt, row.dataset.gid);
+    }
+}
+
+function openCharContextMenu(anchor, idx) {
+    const ch = (ctx().characters || [])[idx];
+    if (!ch) return;
+    openMenu(anchor, [
+        {
+            label: '打开并编辑角色',
+            icon: 'pencil',
+            onSelect: async () => {
+                if (isCompact()) flag.set('stx-side-collapsed', true);
+                await openCharacter(idx);
+                await setInspector(true);
+            },
+        },
+        { separator: true },
+        {
+            label: '删除角色卡…',
+            icon: 'trash',
+            danger: true,
+            onSelect: async () => {
+                const res = await confirmDialog({
+                    title: '删除角色卡',
+                    message: `确定要删除角色「${ch.name || '未命名角色'}」吗？此操作无法撤销。`,
+                    confirmText: '删除',
+                    danger: true,
+                    checkbox: { label: '同时删除该角色的所有聊天记录', checked: true },
+                });
+                if (!res.confirmed) return;
+                try {
+                    await deleteCharacterEntry(ch.avatar, { deleteChats: res.checked });
+                    toast('info', `已删除角色「${ch.name || '未命名角色'}」`);
+                    render();
+                    await refresh({ hold: false });
+                } catch (err) {
+                    toast('error', `删除失败：${err?.message || err}`);
+                }
+            },
+        },
+    ], { align: 'end' });
+}
+
+function openGroupContextMenu(anchor, gid) {
+    const g = (ctx().groups || []).find(x => String(x.id) === String(gid));
+    if (!g) return;
+    openMenu(anchor, [
+        {
+            label: '打开并编辑群组',
+            icon: 'pencil',
+            onSelect: async () => {
+                if (isCompact()) flag.set('stx-side-collapsed', true);
+                await openGroup(gid);
+                await setInspector(true);
+            },
+        },
+        { separator: true },
+        {
+            label: '删除群组…',
+            icon: 'trash',
+            danger: true,
+            onSelect: async () => {
+                const ok = await confirmDialog({
+                    title: '删除群组',
+                    message: `确定要删除群组「${g.name || '未命名群组'}」吗？`,
+                    confirmText: '删除',
+                    danger: true,
+                });
+                if (!ok) return;
+                try {
+                    await deleteGroupEntry(gid);
+                    toast('info', `已删除群组「${g.name || '未命名群组'}」`);
+                    render();
+                    await refresh({ hold: false });
+                } catch (err) {
+                    toast('error', `删除失败：${err?.message || err}`);
+                }
+            },
+        },
+    ], { align: 'end' });
 }
 
 function openChatContextMenu(anchor, entry) {
@@ -570,7 +676,12 @@ function openChatContextMenu(anchor, entry) {
             label: '重命名…',
             icon: 'pencil',
             onSelect: async () => {
-                const next = window.prompt('输入新的聊天文件名：', stem(entry.file_name));
+                const next = await promptDialog({
+                    title: '重命名对话',
+                    defaultValue: stem(entry.file_name),
+                    placeholder: '输入新的聊天文件名',
+                    confirmText: '保存',
+                });
                 if (!next || next.trim() === stem(entry.file_name)) return;
                 try {
                     await renameEntry(entry, next.trim());
@@ -587,7 +698,13 @@ function openChatContextMenu(anchor, entry) {
             icon: 'trash',
             danger: true,
             onSelect: async () => {
-                if (!window.confirm(`确定要删除「${entry.name}」的该聊天记录吗？`)) return;
+                const ok = await confirmDialog({
+                    title: '删除对话',
+                    message: `确定要删除「${entry.name}」的该聊天记录吗？删除后无法恢复。`,
+                    confirmText: '删除',
+                    danger: true,
+                });
+                if (!ok) return;
                 try {
                     await deleteEntry(entry);
                     toast('info', '已删除对话');

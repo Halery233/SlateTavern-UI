@@ -17,7 +17,6 @@ export function mount(shell, api) {
     header.id = 'stx-header';
     header.innerHTML = `
         <div class="stx-head-left">
-            <button type="button" class="stx-ib stx-mobile-menu" data-act="toggle-nav" aria-label="展开导航栏" title="展开 / 收起导航栏 (${modCombo('\\')})">${icon('panel-left', 16)}</button>
             <button type="button" class="stx-title-btn" data-act="title" aria-haspopup="menu">
                 <span class="stx-title-av"></span>
                 <span class="stx-title-text">
@@ -40,8 +39,7 @@ export function mount(shell, api) {
         const b = e.target.closest('[data-act]');
         if (!b) return;
         const act = b.dataset.act;
-        if (act === 'toggle-nav') api.setCollapsed(!document.body.hasAttribute('data-stx-side-collapsed'));
-        else if (act === 'title') openChatMenu(b);
+        if (act === 'title') openChatMenu(b);
         else if (act === 'wi') openSettings('wi');
         else if (act === 'insp') setInspector();
     });

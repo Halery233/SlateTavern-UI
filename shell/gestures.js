@@ -1,19 +1,20 @@
-// SlateTavern UI · Mobile Touch Swipe Gestures, ST Swipe Takeover & Android Back Hook.
-// - Takes over horizontal touch swipes on mobile and cleanly blocks SillyTavern's native
-//   swipe-to-reroll / switch-greeting gesture (without disabling `<` `>` swipe arrows).
-// - Swipe right  → open left sidebar (or go back from mobile Settings detail to menu, or close right inspector)
-// - Swipe left   → close left sidebar (or open right inspector when in chat)
-// - Integrates with TauriTavern's `window.__TAURITAVERN_HANDLE_BACK__()` contract so Android system back
-//   closes Shell overlays cleanly and guards against accidental single-swipe app exit on root screen.
+// SlateTavern UI · Mobile 120fps Finger-Tracking Drawer Gestures, ST Swipe Takeover & Android Back Hook.
+// - Live GPU translate3d finger-tracking for opening/closing the combined mobile drawer (zero stutter).
+// - Defers horizontal-scroll DOM inspection until horizontal intent is detected (zero vertical-scroll overhead).
+// - Blocks SillyTavern's native horizontal swipe-to-reroll / switch-greeting without disabling `<` `>` arrows.
+// - Integrates with TauriTavern's `window.__TAURITAVERN_HANDLE_BACK__()` contract.
 
 import { isMenuOpen, closeMenu } from './menu.js';
-import { ctx, flag, isCompact, setInspector, getSettings, getPalette, toast } from './util.js';
+import { isDialogOpen, closeDialog } from './dialog.js';
+import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast } from './util.js';
 
 let onStart = null;
+let onMove = null;
 let onEnd = null;
 let onCancel = null;
 let onStSwipe = null;
 let tracking = null;
+let dragRaf = 0;
 let mounted = false;
 let origHandleBack = null;
 let wrappedHandleBack = null;
@@ -38,7 +39,7 @@ function hasHorizontalScroll(el) {
 }
 
 function hasBlockingOverlay() {
-    if (isMenuOpen() || getPalette()?.isOpen?.()) return true;
+    if (isDialogOpen() || isMenuOpen() || getPalette()?.isOpen?.()) return true;
     return !!document.querySelector(NATIVE_POPUP_SELECTOR);
 }
 
@@ -63,6 +64,34 @@ function restoreStGestures() {
     savedStGestures = null;
 }
 
+function clearDrawerDrag() {
+    if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+    document.body.removeAttribute('data-stx-drawer-dragging');
+    const rail = document.getElementById('stx-rail');
+    const side = document.getElementById('stx-sidebar');
+    const dim = document.getElementById('stx-mobile-dim');
+    if (rail) rail.style.removeProperty('transform');
+    if (side) side.style.removeProperty('transform');
+    if (dim) {
+        dim.style.removeProperty('opacity');
+        dim.style.removeProperty('display');
+    }
+}
+
+function applyDrawerDrag(progress, totalW, phone) {
+    const p = Math.max(0, Math.min(1, progress));
+    const offset = Math.round((p - 1) * totalW);
+    const rail = document.getElementById('stx-rail');
+    const side = document.getElementById('stx-sidebar');
+    const dim = document.getElementById('stx-mobile-dim');
+    if (phone && rail) rail.style.transform = `translate3d(${offset}px, 0, 0)`;
+    if (side) side.style.transform = `translate3d(${offset}px, 0, 0)`;
+    if (dim) {
+        dim.style.display = 'block';
+        dim.style.opacity = String(Number(p.toFixed(3)));
+    }
+}
+
 function installBackHook(api) {
     if (!mounted || wrappedHandleBack) return;
     const prev = window.__TAURITAVERN_HANDLE_BACK__;
@@ -75,7 +104,11 @@ function installBackHook(api) {
     wrappedHandleBack = () => {
         if (!mounted) return callOrig();
 
-        // 1. Topmost Shell menus & Command Palette
+        // 1. Topmost Shell dialogs, menus & Command Palette
+        if (isDialogOpen()) {
+            closeDialog();
+            return true;
+        }
         if (isMenuOpen()) {
             closeMenu();
             return true;
@@ -166,87 +199,157 @@ export function mount(api) {
         if (hasBlockingOverlay()) return;
 
         const target = e.target instanceof Element ? e.target : null;
-        if (!target || hasHorizontalScroll(target)) return;
+        if (!target || target.closest(IGNORE_SELECTOR)) return;
 
         const t = e.touches[0];
+        const sideOpen = !flag.has('stx-side-collapsed');
+        const inspOpen = flag.has('stx-insp-open');
+        const setOpen = !!getSettings()?.isOpen?.();
         tracking = {
             x: t.clientX,
             y: t.clientY,
+            lastX: t.clientX,
             at: Date.now(),
             target,
+            sideOpen,
+            inspOpen,
+            setOpen,
+            axis: null,        // null | 'h' | 'v'
+            draggingSide: false,
+            totalW: 0,
+            phone: isPhone(),
         };
     };
 
+    onMove = e => {
+        if (!tracking || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - tracking.x;
+        const dy = t.clientY - tracking.y;
+        tracking.lastX = t.clientX;
+
+        if (!tracking.axis) {
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+            if (absX < 10 && absY < 10) return;
+            if (absY >= absX * 0.9 || hasHorizontalScroll(tracking.target)) {
+                tracking.axis = 'v';
+                return;
+            }
+            tracking.axis = 'h';
+
+            // Begin live GPU finger-tracking if opening or closing the left sidebar drawer
+            if (!tracking.setOpen && !tracking.inspOpen) {
+                const openingSide = !tracking.sideOpen && dx > 0;
+                const closingSide = tracking.sideOpen && dx < 0;
+                if (openingSide || closingSide) {
+                    const sideEl = document.getElementById('stx-sidebar');
+                    const railEl = document.getElementById('stx-rail');
+                    const sideW = sideEl?.offsetWidth || 272;
+                    const railW = tracking.phone ? (railEl?.offsetWidth || 48) : 0;
+                    tracking.totalW = sideW + railW;
+                    tracking.draggingSide = true;
+                    document.body.setAttribute('data-stx-drawer-dragging', '');
+                }
+            }
+        }
+
+        if (tracking.axis !== 'h' || !tracking.draggingSide) return;
+
+        tracking.progress = tracking.sideOpen
+            ? 1 + dx / tracking.totalW
+            : dx / tracking.totalW;
+
+        if (!dragRaf) {
+            dragRaf = requestAnimationFrame(() => {
+                dragRaf = 0;
+                if (tracking?.draggingSide) applyDrawerDrag(tracking.progress, tracking.totalW, tracking.phone);
+            });
+        }
+    };
+
     onEnd = e => {
-        if (!tracking || e.changedTouches.length !== 1) { tracking = null; return; }
+        if (!tracking || e.changedTouches.length !== 1) {
+            clearDrawerDrag();
+            tracking = null;
+            return;
+        }
         const start = tracking;
         tracking = null;
 
-        const dt = Date.now() - start.at;
-        if (dt > 650) return;
-
+        const dt = Math.max(1, Date.now() - start.at);
         const t = e.changedTouches[0];
         const dx = t.clientX - start.x;
         const dy = t.clientY - start.y;
         const absX = Math.abs(dx);
         const absY = Math.abs(dy);
-        if (absX < 56 || absX < absY * 1.4) return;
+
+        // Live-dragged sidebar snap decision (distance > 28% OR quick flick > 0.35 px/ms)
+        if (start.draggingSide) {
+            e.stopPropagation();
+            clearDrawerDrag();
+            const velocity = absX / dt;
+            const threshold = start.totalW * 0.28;
+            if (start.sideOpen) {
+                const shouldClose = dx < -threshold || (dx < -34 && velocity > 0.32);
+                api.setCollapsed(shouldClose);
+            } else {
+                const shouldOpen = dx > threshold || (dx > 34 && velocity > 0.32);
+                api.setCollapsed(!shouldOpen);
+            }
+            return;
+        }
+
+        if (start.axis === 'v' || dt > 650 || absX < 54 || absX < absY * 1.4) return;
+        if (hasHorizontalScroll(start.target)) return;
 
         // 1. Mobile Settings Level 2 (detail) → swipe right from anywhere returns to Level 1 menu
         const settings = getSettings();
         if (settings?.isOpen?.()) {
-            if (dx > 58 && settings.isMobileDetail?.()) {
+            if (dx > 56 && settings.isMobileDetail?.()) {
                 e.stopPropagation();
                 settings.showMobileMenu();
             }
             return;
         }
 
-        const sideOpen = !flag.has('stx-side-collapsed');
-        const inspOpen = flag.has('stx-insp-open');
-
-        // 2. Close an already-open drawer
-        if (sideOpen) {
-            if (dx < -52) {
-                e.stopPropagation();
-                api.setCollapsed(true);
-            }
-            return;
-        }
-        if (inspOpen) {
-            if (dx > 52) {
+        // 2. Close right inspector or open right inspector (swipe left in chat)
+        if (start.inspOpen) {
+            if (dx > 50) {
                 e.stopPropagation();
                 setInspector(false);
             }
             return;
         }
 
-        // 3. Full-screen horizontal swipe: right opens left sidebar, left opens right inspector (in chat)
-        if (dx > 0) {
-            e.stopPropagation();
-            api.setCollapsed(false);
-        } else if (!start.target.closest('#stx-welcome')) {
+        if (!start.sideOpen && dx < 0 && !start.target.closest('#stx-welcome')) {
             e.stopPropagation();
             setInspector(true);
         }
     };
 
-    onCancel = () => { tracking = null; };
+    onCancel = () => {
+        clearDrawerDrag();
+        tracking = null;
+    };
 
     window.addEventListener('touchstart', onStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', onMove, { passive: true, capture: true });
     window.addEventListener('touchend', onEnd, { passive: true, capture: true });
     window.addEventListener('touchcancel', onCancel, { passive: true, capture: true });
 }
 
 export function unmount() {
     mounted = false;
+    clearDrawerDrag();
     uninstallBackHook();
     restoreStGestures();
     if (onStSwipe) {
         for (const evt of ST_SWIPE_EVENTS) window.removeEventListener(evt, onStSwipe, true);
     }
     if (onStart) window.removeEventListener('touchstart', onStart, true);
+    if (onMove) window.removeEventListener('touchmove', onMove, true);
     if (onEnd) window.removeEventListener('touchend', onEnd, true);
     if (onCancel) window.removeEventListener('touchcancel', onCancel, true);
-    onStart = onEnd = onCancel = onStSwipe = tracking = null;
+    onStart = onMove = onEnd = onCancel = onStSwipe = tracking = null;
 }

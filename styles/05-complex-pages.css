@@ -314,6 +314,24 @@ html body.stx-shell #user-settings-block .user-settings-block-column {
     min-width: 240px;
 }
 
+/* Strip legacy glossy bevels/shadows on User Settings headers & keep dropdowns sleek */
+html body.stx-shell:not(#_):not(#__) #user-settings-block :is(h4, .title_restorable, .standoutHeader) {
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block select {
+    height: 32px !important;
+    padding: 0 10px !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block select:focus {
+    border-color: var(--stx-accent) !important;
+    box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
+    outline: none !important;
+}
+
 html body.stx-shell #user-settings-block .range-block {
     padding: 8px 10px;
     border-radius: var(--stx-r-row);

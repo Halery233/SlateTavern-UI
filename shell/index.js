@@ -6,6 +6,7 @@ import {
     SET_PANELS, INSP_ID, isCompact, getSettings, getInspector, toast,
 } from './util.js';
 import { closeMenu } from './menu.js';
+import { closeDialog } from './dialog.js';
 import * as coreFixes from './core-fixes.js';
 import * as sidebar from './sidebar.js';
 import * as header from './header.js';
@@ -304,6 +305,7 @@ export function disable({ reload = true } = {}) {
     if (compactMq && onCompactChange) compactMq.removeEventListener?.('change', onCompactChange);
     compactMq = onCompactChange = null;
 
+    try { closeDialog(); } catch { /* ignore */ }
     try { closeMenu(); } catch { /* ignore */ }
     try { keys.unmount(); } catch { /* ignore */ }
     try { gestures.unmount(); } catch { /* ignore */ }

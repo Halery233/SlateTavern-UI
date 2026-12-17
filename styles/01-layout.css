@@ -177,6 +177,14 @@ html body.stx-shell .stx-btn.stx-btn-primary {
 html body.stx-shell .stx-btn.stx-btn-primary:hover {
     background: var(--stx-accent-hover);
 }
+html body.stx-shell .stx-btn.stx-btn-danger {
+    background: var(--stx-danger);
+    border-color: transparent;
+    color: #ffffff;
+}
+html body.stx-shell .stx-btn.stx-btn-danger:hover {
+    filter: brightness(1.08);
+}
 
 /* Flat Keycap Chip (zero retro 3D <kbd> artifacts) */
 html body.stx-shell .stx-kbd {
@@ -227,26 +235,31 @@ html body.stx-shell .stx-rail-group {
 }
 
 html body.stx-shell .stx-rail-logo {
-    width: 30px;
-    height: 30px;
-    margin-bottom: 8px;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 6px;
     border-radius: 8px;
     border: 1px solid var(--stx-border);
     background: var(--stx-bg-surface);
-    color: var(--stx-text-1);
+    color: var(--stx-text-2);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
-    font-weight: 700;
     cursor: pointer;
     box-shadow: var(--stx-top-sheen);
-    transition: border-color var(--stx-dur-fast) var(--stx-ease),
-                transform var(--stx-dur-fast) var(--stx-ease);
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
 }
 html body.stx-shell .stx-rail-logo:hover {
-    border-color: var(--stx-accent-border);
-    color: var(--stx-accent);
+    background: var(--stx-bg-elevated);
+    border-color: var(--stx-border-strong);
+    color: var(--stx-text-1);
+}
+html body.stx-shell:not([data-stx-side-collapsed]) .stx-rail-logo {
+    background: var(--stx-bg-active);
+    border-color: var(--stx-border-strong);
+    color: var(--stx-text-1);
 }
 
 html body.stx-shell .stx-rail-btn {
@@ -299,34 +312,40 @@ html body.stx-shell #stx-rail-ext:empty {
 /* ----------------------------------------------------------------------------
    2. Resizable Navigation Panel (#stx-sidebar)
    ---------------------------------------------------------------------------- */
+/* Floating Rounded Sidebar Card (PC floats over left margin; GPU-promoted transform only!) */
 html body.stx-shell #stx-sidebar {
     position: fixed;
-    top: 0;
-    bottom: 0;
-    left: var(--stx-rail-w);
+    top: var(--stx-frame-gap);
+    bottom: var(--stx-frame-gap);
+    left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
     width: var(--stx-nav-w);
-    background: var(--stx-bg-outer);
-    border-right: 1px solid var(--stx-border-strong);
-    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.36);
+    background: var(--stx-bg-nav);
+    border: 1px solid var(--stx-border-strong);
+    border-radius: var(--stx-r-pane);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     pointer-events: auto;
     z-index: calc(var(--stx-z-header) + 2);
-    transform: translateX(0);
-    transition: transform var(--stx-dur-panel) var(--stx-ease),
-                opacity var(--stx-dur-panel) var(--stx-ease),
-                box-shadow var(--stx-dur-panel) var(--stx-ease);
+    will-change: transform;
+    contain: layout style paint;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0s linear 0s;
 }
 
 html body.stx-shell[data-stx-scheme="light"] #stx-sidebar {
-    box-shadow: 8px 0 28px rgba(15, 20, 30, 0.11);
+    box-shadow: 0 10px 30px rgba(15, 20, 30, 0.14);
 }
 
 html body.stx-shell[data-stx-side-collapsed] #stx-sidebar {
-    transform: translateX(calc(-100% - var(--stx-rail-w)));
-    opacity: 0;
-    box-shadow: none;
+    transform: translate3d(calc(-100% - var(--stx-rail-w) - 20px), 0, 0);
+    visibility: hidden;
     pointer-events: none;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0s linear 200ms;
 }
 
 /* PC Drag-to-Resize Handle on Right Edge */
@@ -717,10 +736,10 @@ html body.stx-shell .stx-head-left {
     transition: padding-left var(--stx-dur-panel) var(--stx-ease);
 }
 
-/* On desktop, glide only the header left controls clear of the floating sidebar */
+/* On desktop, glide only the header left controls clear of the floating rounded sidebar */
 @media (min-width: 961px) {
     html body.stx-shell:not([data-stx-side-collapsed]) .stx-head-left {
-        padding-left: calc(var(--stx-nav-w) + 2px);
+        padding-left: calc(var(--stx-nav-w) + var(--stx-frame-gap) + 6px);
     }
 }
 
