@@ -183,8 +183,8 @@ export function mount(shell, api) {
         const act = actBtn.dataset.act;
         if (act === 'new') openNewMenu(actBtn);
         else if (act === 'sort') openSortMenu(actBtn);
-        else if (act === 'conn') openSettings('api');
-        else if (act === 'persona') openSettings('persona');
+        else if (act === 'conn') { if (isCompact()) api.setCollapsed(true); openSettings('api'); }
+        else if (act === 'persona') { if (isCompact()) api.setCollapsed(true); openSettings('persona'); }
         else if (act === 'retry') refresh({ hold: false });
     });
 
@@ -288,11 +288,11 @@ function openNewMenu(anchor) {
     const c = ctx();
     const inChat = c.characterId !== undefined || !!c.groupId;
     openMenu(anchor, [
-        { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => clickSt('#option_start_new_chat') },
+        { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => { if (isCompact()) flag.set('stx-side-collapsed', true); clickSt('#option_start_new_chat'); } },
         { separator: true },
-        { label: '新建角色', icon: 'user-plus', onSelect: async () => { await setInspector(true); clickSt('#rm_button_create'); } },
-        { label: '导入角色卡', icon: 'file-input', onSelect: () => clickSt('#character_import_button') },
-        { label: '新建群组', icon: 'users', onSelect: async () => { await setInspector(true); clickSt('#rm_button_group_chats'); } },
+        { label: '新建角色', icon: 'user-plus', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_create'); } },
+        { label: '导入角色卡', icon: 'file-input', onSelect: () => { if (isCompact()) flag.set('stx-side-collapsed', true); clickSt('#character_import_button'); } },
+        { label: '新建群组', icon: 'users', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_group_chats'); } },
     ], { align: 'end' });
 }
 
@@ -537,13 +537,16 @@ async function onListClick(e) {
     }
     if (row.dataset.kind === 'chat') {
         const entry = recent[Number(row.dataset.idx)];
-        if (entry) await openEntry(entry);
+        if (entry) {
+            if (isCompact()) flag.set('stx-side-collapsed', true);
+            await openEntry(entry);
+        }
     } else if (row.dataset.kind === 'char') {
+        if (isCompact()) flag.set('stx-side-collapsed', true);
         await openCharacter(Number(row.dataset.idx));
-        if (isCompact()) flag.set('stx-side-collapsed', true);
     } else if (row.dataset.kind === 'group') {
-        await openGroup(row.dataset.gid);
         if (isCompact()) flag.set('stx-side-collapsed', true);
+        await openGroup(row.dataset.gid);
     }
 }
 

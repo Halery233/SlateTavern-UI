@@ -29,10 +29,10 @@ export function mount(shell, api) {
         </div>
         <div class="stx-head-right">
             <button type="button" class="stx-tool" data-act="wi" title="世界书">
-                ${icon('book-open', 14)}<span>世界书</span><i class="stx-badge-dot"></i>
+                ${icon('book-open', 14)}<span>世界书</span>
             </button>
             <button type="button" class="stx-tool" data-act="an" title="作者注释">
-                ${icon('notebook-pen', 14)}<span>作者注释</span><i class="stx-badge-dot"></i>
+                ${icon('notebook-pen', 14)}<span>作者注释</span>
             </button>
             <span class="stx-head-sep"></span>
             <button type="button" class="stx-ib" data-act="insp" aria-label="右侧检视器" aria-pressed="false" title="角色 / 本次对话 (${modCombo('.')})">${icon('panel-right', 16)}</button>

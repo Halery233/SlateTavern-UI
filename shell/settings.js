@@ -552,7 +552,7 @@ function renderAboutPage(body) {
             <div class="stx-card-group">
                 <div class="stx-set-row">
                     <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.3</span>
+                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.4</span>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>

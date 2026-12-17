@@ -5,7 +5,7 @@
 // - Mounts a clean toggle inside ST's native Extensions panel so you can re-enable
 //   the shell anytime after disabling it.
 
-const VERSION = '0.3.3';
+const VERSION = '0.3.4';
 const BASE_URL = new URL('./', import.meta.url);
 const STYLESHEETS = [
     'styles/00-tokens.css',

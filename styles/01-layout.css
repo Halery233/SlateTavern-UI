@@ -790,21 +790,32 @@ html body.stx-shell .stx-tool:hover {
     color: var(--stx-text-1);
 }
 
-html body.stx-shell .stx-tool.is-on {
+/* Active/bound data state (World Info / Author's Note): illuminated accent icon without extra dot */
+html body.stx-shell .stx-tool.has-data {
     background: var(--stx-accent-soft);
-    color: var(--stx-accent);
     border-color: var(--stx-accent-border);
+    color: var(--stx-accent);
+}
+html body.stx-shell .stx-tool[data-act="wi"].has-data svg {
+    fill: color-mix(in srgb, var(--stx-accent) 34%, transparent);
+    stroke-width: 2;
+}
+html body.stx-shell .stx-tool.has-data:hover {
+    background: color-mix(in srgb, var(--stx-accent) 18%, transparent);
+    border-color: var(--stx-accent);
+    color: var(--stx-accent);
 }
 
-html body.stx-shell .stx-tool .stx-badge-dot {
-    display: none;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+/* Actively toggled floating panel (e.g. Author's Note popup open) */
+html body.stx-shell .stx-tool.is-on {
     background: var(--stx-accent);
+    color: var(--stx-text-on-accent);
+    border-color: transparent;
 }
-html body.stx-shell .stx-tool.has-data .stx-badge-dot {
-    display: inline-block;
+html body.stx-shell .stx-tool.is-on:hover {
+    background: var(--stx-accent-hover);
+    color: var(--stx-text-on-accent);
+    border-color: transparent;
 }
 
 html body.stx-shell .stx-head-sep {

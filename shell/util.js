@@ -242,6 +242,7 @@ export async function openGroup(groupId) {
 }
 
 export async function openEntry(entry) {
+    if (isCompact()) shellApi?.setCollapsed?.(true);
     const { stScript: sc, stGroups: sg } = await loadStCore();
     if (entry.group) {
         if (typeof sg.openGroupChat === 'function') await sg.openGroupChat(entry.group, stem(entry.file_name));
@@ -255,7 +256,6 @@ export async function openEntry(entry) {
             }
         }
     }
-    if (isCompact()) shellApi?.setCollapsed?.(true);
 }
 
 export async function startTempChat() {
