@@ -114,20 +114,27 @@ export function mount() {
                 .map(o => o.textContent.trim());
             const hasAny = [...books.options].some(o => o.value !== '');
             const name = chosen[0] || (hasAny ? '未启用' : '暂无世界书');
-            const count = chosen.length > 1 ? `等 ${chosen.length} 本` : '';
+            const count = chosen.length > 1 ? `等 ${chosen.length} 本` : (chosen.length === 1 ? '1 本' : '');
             if (nameEl.textContent !== name) nameEl.textContent = name;
             if (countEl.textContent !== count) countEl.textContent = count;
+            countEl.hidden = !count;
             btn.classList.toggle('is-empty', !chosen.length);
         };
         const toggleActive = () => {
             const open = !selector.classList.contains('stx-wi-active-open');
             selector.classList.toggle('stx-wi-active-open', open);
             btn.setAttribute('aria-expanded', String(open));
+            if (open) {
+                const field = selector.querySelector('.select2-search__field');
+                if (field && !field.getAttribute('placeholder')) {
+                    field.setAttribute('placeholder', '搜索或添加世界书…');
+                }
+            }
         };
         btn.addEventListener('click', toggleActive);
         selector.prepend(btn);
         const $ = window.jQuery;
-        if ($) $(books).on('change.stxwb input.stxwb', updateActive);
+        if ($) $(books).on('change.stxwb input.stxwb select2:select.stxwb select2:unselect.stxwb select2:clear.stxwb', updateActive);
         else {
             books.addEventListener('change', updateActive);
             books.addEventListener('input', updateActive);

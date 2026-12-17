@@ -1513,11 +1513,14 @@ html body.stx-shell:not(#_):not(#__) dialog.popup .select2-search--inline .selec
     outline: none !important;
     color: var(--stx-text-1) !important;
     margin: 0 !important;
-    padding: 3px 4px !important;
+    padding: 2px 4px !important;
+    height: 24px !important;
     min-height: 24px !important;
-    line-height: 22px !important;
+    max-height: 26px !important;
+    line-height: 20px !important;
     font-size: var(--stx-ui-sm) !important;
     resize: none !important;
+    overflow: hidden !important;
 }
 html body.stx-shell:not(#_):not(#__) .select2-container--default .select2-search--inline .select2-search__field::placeholder {
     color: var(--stx-text-3) !important;
@@ -2894,18 +2897,62 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector {
         padding: 10px var(--stx-wi-inset) !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:has(> .stx-wi-active):not(:has(.select2-hidden-accessible)) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:has(> .stx-wi-active) {
         padding: 0 !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:has(> .stx-wi-active):not(:has(.select2-hidden-accessible)) > :is(.range-block-title, .range-block-range) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:has(> .stx-wi-active) > :is(.range-block-title, .range-block-range) {
         display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector.stx-wi-active-open:has(> .stx-wi-active):not(:has(.select2-hidden-accessible)) > .range-block-range {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector.stx-wi-active-open:has(> .stx-wi-active) > .range-block-range {
         display: block !important;
         width: 100% !important;
-        padding: 0 var(--stx-wi-inset) 12px !important;
+        padding: 4px var(--stx-wi-inset) 12px !important;
+        border-top: 1px solid var(--stx-border-subtle) !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:not(:has(.select2-hidden-accessible)) > .stx-wi-active {
+    /* Flush, borderless modern pill picker inside expanded mobile Active Books row (ZERO black box!) */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-container {
+        width: 100% !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-container--default .select2-selection--multiple {
+        padding: 6px 30px 2px 0 !important;
+        min-height: 36px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        gap: 7px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-container--default:is(.select2-container--focus, .select2-container--open) .select2-selection--multiple {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-selection--multiple .select2-selection__choice {
+        padding: 5px 8px 5px 12px !important;
+        font-size: 13px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-selection--multiple .select2-selection__clear {
+        top: 6px !important;
+        right: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-search--inline {
+        flex: 1 1 calc(100% + 30px) !important;
+        height: 34px !important;
+        margin: 4px -30px 0 0 !important;
+        padding: 0 11px !important;
+        border-radius: 9px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-surface) !important;
+        box-sizing: border-box !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector .select2-search--inline .select2-search__field {
+        height: 32px !important;
+        min-height: 32px !important;
+        max-height: 32px !important;
+        line-height: 32px !important;
+        font-size: 13.5px !important;
+        padding: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector > .stx-wi-active {
         display: flex !important;
         align-items: center;
         justify-content: space-between;
@@ -2922,20 +2969,36 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         text-align: left;
         cursor: pointer;
     }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector > .stx-wi-active:active {
+        background: var(--stx-bg-hover);
+    }
     html body.stx-shell #WorldInfo .stx-wi-active-val {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
         min-width: 0;
         color: var(--stx-text-3);
         font-size: 13.5px;
         font-weight: 450;
     }
     html body.stx-shell #WorldInfo .stx-wi-active-name {
-        max-width: 150px;
+        max-width: 136px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+    html body.stx-shell #WorldInfo .stx-wi-active-count {
+        flex-shrink: 0;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--stx-accent-soft);
+        color: var(--stx-accent);
+        font-size: 11.5px;
+        font-weight: 560;
+        line-height: 1.4;
+    }
+    html body.stx-shell #WorldInfo .stx-wi-active-count[hidden] {
+        display: none;
     }
     html body.stx-shell #WorldInfo .stx-wi-active-chev {
         transition: transform var(--stx-dur-fast) var(--stx-ease);
