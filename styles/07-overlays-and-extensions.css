@@ -833,21 +833,41 @@ html body.stx-shell #stx-mobile-dim {
         height: 30px;
     }
 
-    /* Reading area & compact avatar */
+    /* Full-width Phone Reading Area: stack avatar into compact top bar so message & cards get 100% width */
     html body.stx-shell #chat {
-        padding: 10px 8px calc(var(--stx-dock-h, 114px) + 18px) !important;
+        padding: 10px 8px calc(var(--stx-dock-h, 108px) + 18px) !important;
     }
     html body.stx-shell #chat > .mes {
-        padding: 10px 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 10px 10px !important;
         margin-bottom: 10px !important;
     }
     html body.stx-shell #chat > .mes .mesAvatarWrapper {
-        margin-right: 8px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin: 0 0 6px !important;
+    }
+    html body.stx-shell #chat > .mes.stx-cont .mesAvatarWrapper {
+        display: none !important;
     }
     html body.stx-shell #chat > .mes .avatar {
-        width: 28px !important;
-        height: 28px !important;
-        border-radius: 7px !important;
+        width: 24px !important;
+        height: 24px !important;
+        border-radius: 6px !important;
+    }
+    html body.stx-shell #chat > .mes .mes_block {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+    html body.stx-shell #chat > .mes .mes_text {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto;
     }
     html body.stx-shell #chat > .mes .mes_buttons {
         opacity: 0.78;
@@ -857,39 +877,46 @@ html body.stx-shell #stx-mobile-dim {
         top: -42px;
     }
 
-    /* Phone Composer: prevents iOS zoom (16px font) & prevents narrow-bar wrapping */
+    /* Phone Composer: single-row bottom controls, prevents iOS zoom & prevents clipping */
     html body.stx-shell:not(#_):not(#__) #form_sheld {
-        padding: 10px 8px 8px !important;
+        padding: 8px 8px 8px !important;
     }
     html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
         padding: 6px 8px !important;
+        row-gap: 4px !important;
         column-gap: 6px !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea {
         font-size: 16px !important;
-        min-height: 34px !important;
-        max-height: 150px !important;
+        min-height: 32px !important;
+        max-height: 128px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #rightSendForm {
+        gap: 4px !important;
     }
     html body.stx-shell #stx-plus,
     html body.stx-shell #extensionsMenuButton,
     html body.stx-shell:not(#_):not(#__) #send_but,
     html body.stx-shell:not(#_):not(#__) #mes_stop {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        line-height: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        line-height: 32px !important;
     }
     html body.stx-shell #stx-model {
-        max-width: 126px !important;
-        height: 32px !important;
-        padding: 0 7px !important;
-        gap: 5px !important;
+        flex: 0 1 112px !important;
+        max-width: 112px !important;
+        min-width: 0 !important;
+        height: 30px !important;
+        padding: 0 6px !important;
+        gap: 4px !important;
         font-size: 12px !important;
     }
     html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button) {
         height: 30px !important;
         min-height: 30px !important;
         padding: 0 10px !important;
+        flex-shrink: 0 !important;
     }
 
     /* Welcome Screen on Phone: cap to 3 recent cards so all 4 actions stay visible above the fold */
@@ -991,6 +1018,8 @@ html body.stx-shell #stx-mobile-dim {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
         padding: 4px 14px 28px;
         display: flex;
         flex-direction: column;
@@ -1168,11 +1197,14 @@ html body.stx-shell #stx-mobile-dim {
         flex: 1 1 140px !important;
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup {
-        width: calc(100% - 16px) !important;
-        max-width: calc(100% - 16px) !important;
-        max-height: calc(100% - 20px) !important;
-        padding: 14px 14px !important;
-        border-radius: 12px !important;
+        inset: 0 !important;
+        margin: auto !important;
+        box-sizing: border-box !important;
+        width: calc(100% - 20px) !important;
+        max-width: calc(100% - 20px) !important;
+        max-height: calc(100% - 24px) !important;
+        padding: 16px 14px !important;
+        border-radius: 13px !important;
     }
     html body.stx-shell #stx-palette-dim {
         padding-top: 12px;

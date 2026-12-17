@@ -109,14 +109,14 @@ export function mount(api) {
 
     onCancel = () => { tracking = null; };
 
-    document.addEventListener('touchstart', onStart, { passive: true });
-    document.addEventListener('touchend', onEnd, { passive: true });
-    document.addEventListener('touchcancel', onCancel, { passive: true });
+    document.addEventListener('touchstart', onStart, { passive: true, capture: true });
+    document.addEventListener('touchend', onEnd, { passive: true, capture: true });
+    document.addEventListener('touchcancel', onCancel, { passive: true, capture: true });
 }
 
 export function unmount() {
-    if (onStart) document.removeEventListener('touchstart', onStart);
-    if (onEnd) document.removeEventListener('touchend', onEnd);
-    if (onCancel) document.removeEventListener('touchcancel', onCancel);
+    if (onStart) document.removeEventListener('touchstart', onStart, true);
+    if (onEnd) document.removeEventListener('touchend', onEnd, true);
+    if (onCancel) document.removeEventListener('touchcancel', onCancel, true);
     onStart = onEnd = onCancel = tracking = null;
 }

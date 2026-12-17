@@ -45,14 +45,22 @@ html body.stx-shell:not(#_):not(#__) #send_form {
     pointer-events: auto;
 }
 
-/* Transparent Quick Replies Bar (#qr--bar) */
+/* Transparent Quick Replies Bar (#qr--bar)
+   CRITICAL: Do NOT force `display: flex !important` here so QR Helper / ST's native
+   hide/collapse logic (`display: none`, hidden classes) works 100% untouched! */
 html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) {
-    display: flex !important;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 6px;
-    overflow-x: auto;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    touch-action: pan-x !important;
+    -webkit-overflow-scrolling: touch;
     padding: 2px 2px !important;
     margin: 0 !important;
     background: transparent !important;
@@ -89,9 +97,11 @@ html body.stx-shell :is(#qr--bar, #qr-bar):not(:has(button, .qr--button, .menu_b
 }
 
 html body.stx-shell :is(#qr--bar, #qr-bar) .qr--buttons {
-    display: inline-flex !important;
-    flex-wrap: nowrap;
-    gap: 6px;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
     background: transparent !important;
@@ -177,12 +187,17 @@ html body.stx-shell #send_textarea::placeholder {
     text-align: left !important;
 }
 
-/* Row 2: Clean Bottom Action Bar */
-html body.stx-shell #leftSendForm {
+/* Row 2: Clean Bottom Action Bar (explicit flex-direction: row overrides ST mobile-styles.css column!) */
+html body.stx-shell:not(#_):not(#__) #leftSendForm {
     grid-column: 1 !important;
     grid-row: 2 !important;
     display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
     gap: 3px !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -190,11 +205,17 @@ html body.stx-shell #leftSendForm {
     border: 0 !important;
 }
 
-html body.stx-shell #rightSendForm {
+html body.stx-shell:not(#_):not(#__) #rightSendForm {
     grid-column: 3 !important;
     grid-row: 2 !important;
     display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
+    justify-content: flex-end !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
     gap: 5px !important;
     margin: 0 !important;
     padding: 0 !important;
