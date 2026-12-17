@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
 import { local } from './store.js';
 import {
-    ctx, h, guard, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
+    ctx, h, guard, flag, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
     registerInspector, fmtNum, toDate, getCurrentChatId, isFloatingOpen, getStGroups,
 } from './util.js';
 
@@ -220,7 +220,7 @@ export function unmount() {
 }
 
 function scheduleRender() {
-    if (!panel || raf) return;
+    if (!panel || raf || !flag.has('stx-insp-open')) return;
     raf = requestAnimationFrame(() => {
         raf = 0;
         render();
@@ -232,12 +232,13 @@ export function setTab(next, silent = false) {
     tab = next === 'chat' ? 'chat' : 'main';
     panel.dataset.stxTab = tab;
     if (!silent) local.set('inspTab', tab);
-    render();
+    if (flag.has('stx-insp-open')) render();
 }
 
 export function sync() {
     if (!panel) return;
     resyncKey = '';
+    if (!flag.has('stx-insp-open')) return;
     render();
 }
 

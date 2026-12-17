@@ -45,6 +45,8 @@ let loadFailed = false;
 let mouseIn = false;
 let pending = null;
 let filterText = '';
+let dirty = false;
+let openingChat = false;
 
 export const getRecent = () => recent;
 export const isLoaded = () => loaded;
@@ -211,6 +213,8 @@ export function unmount() {
     loaded = loadFailed = mouseIn = false;
     pending = null;
     filterText = '';
+    dirty = false;
+    openingChat = false;
 }
 
 /** Populate discovered third-party topbar extension buttons onto the far-left Icon Rail */
@@ -258,13 +262,20 @@ export function setSegment(seg, silent = false) {
         b.setAttribute('aria-selected', String(active));
     }
     if (!silent) local.set('seg', seg);
-    render();
+    render(true);
     if (changed && !silent) {
         const listEl = root.querySelector('.stx-side-list');
-        if (listEl) {
-            listEl.classList.remove('stx-tab-anim');
-            void listEl.offsetWidth;
-            listEl.classList.add('stx-tab-anim');
+        if (listEl && typeof listEl.animate === 'function' && !document.body.classList.contains('reduced-motion')) {
+            try {
+                listEl.getAnimations?.().forEach(a => a.cancel());
+                listEl.animate(
+                    [
+                        { opacity: 0.45, transform: 'translate3d(0, 4px, 0)' },
+                        { opacity: 1,    transform: 'translate3d(0, 0, 0)' },
+                    ],
+                    { duration: 135, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+                );
+            } catch { /* ignore */ }
         }
     }
 }
@@ -367,8 +378,18 @@ function isChatActive(e) {
     return !c.groupId && c.characters?.[c.characterId]?.avatar === e.avatar;
 }
 
-export function render() {
+export function flushIfDirty() {
+    if (dirty && root) render(true);
+}
+
+export function render(force = false) {
     if (!root) return;
+    // Skip rebuilding hidden mobile Hub list while inside a chat; flush lazily on return
+    if (!force && isPhone() && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
+        dirty = true;
+        return;
+    }
+    dirty = false;
     const listEl = root.querySelector('.stx-side-list');
     const seg = root.dataset.segment || 'chats';
     const frag = document.createDocumentFragment();
@@ -565,18 +586,29 @@ async function onListClick(e) {
         }
         return;
     }
+    if (openingChat) return;
+    const runOpen = async fn => {
+        openingChat = true;
+        row.classList.add('is-opening');
+        try {
+            if (isCompact()) flag.set('stx-side-collapsed', true);
+            if (isPhone()) {
+                // Paint immediate touch feedback on this frame before ST hydrates the chat
+                await new Promise(r => requestAnimationFrame(r));
+            }
+            await fn();
+        } finally {
+            row.classList.remove('is-opening');
+            openingChat = false;
+        }
+    };
     if (row.dataset.kind === 'chat') {
         const entry = recent[Number(row.dataset.idx)];
-        if (entry) {
-            if (isCompact()) flag.set('stx-side-collapsed', true);
-            await openEntry(entry);
-        }
+        if (entry) await runOpen(() => openEntry(entry));
     } else if (row.dataset.kind === 'char') {
-        if (isCompact()) flag.set('stx-side-collapsed', true);
-        await openCharacter(Number(row.dataset.idx));
+        await runOpen(() => openCharacter(Number(row.dataset.idx)));
     } else if (row.dataset.kind === 'group') {
-        if (isCompact()) flag.set('stx-side-collapsed', true);
-        await openGroup(row.dataset.gid);
+        await runOpen(() => openGroup(row.dataset.gid));
     }
 }
 

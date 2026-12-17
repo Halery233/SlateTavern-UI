@@ -102,37 +102,41 @@ export function mount() {
     if (selector && books) {
         const btn = guard(h('button', 'stx-wi-active'));
         btn.type = 'button';
-        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-expanded', 'true');
         btn.setAttribute('aria-controls', 'world_info');
         btn.innerHTML = `<span class="stx-wi-active-label">启用的世界书</span>`
             + `<span class="stx-wi-active-val"><span class="stx-wi-active-name"></span><span class="stx-wi-active-count"></span>${icon('chevron-right', 14, 'stx-wi-active-chev')}</span>`;
         const nameEl = btn.querySelector('.stx-wi-active-name');
         const countEl = btn.querySelector('.stx-wi-active-count');
+        const ensurePlaceholder = () => {
+            const field = selector.querySelector('.select2-search__field');
+            if (field && !field.getAttribute('placeholder')) {
+                field.setAttribute('placeholder', '搜索或添加世界书…');
+            }
+        };
         const updateActive = () => {
             const chosen = [...books.selectedOptions]
                 .filter(o => o.value !== '')
                 .map(o => o.textContent.trim());
             const hasAny = [...books.options].some(o => o.value !== '');
             const name = chosen[0] || (hasAny ? '未启用' : '暂无世界书');
-            const count = chosen.length > 1 ? `等 ${chosen.length} 本` : (chosen.length === 1 ? '1 本' : '');
+            const count = chosen.length ? `${chosen.length} 本` : '';
             if (nameEl.textContent !== name) nameEl.textContent = name;
             if (countEl.textContent !== count) countEl.textContent = count;
             countEl.hidden = !count;
             btn.classList.toggle('is-empty', !chosen.length);
+            ensurePlaceholder();
         };
         const toggleActive = () => {
             const open = !selector.classList.contains('stx-wi-active-open');
             selector.classList.toggle('stx-wi-active-open', open);
             btn.setAttribute('aria-expanded', String(open));
-            if (open) {
-                const field = selector.querySelector('.select2-search__field');
-                if (field && !field.getAttribute('placeholder')) {
-                    field.setAttribute('placeholder', '搜索或添加世界书…');
-                }
-            }
+            if (open) ensurePlaceholder();
         };
         btn.addEventListener('click', toggleActive);
+        selector.classList.add('stx-wi-active-open');
         selector.prepend(btn);
+        requestAnimationFrame(ensurePlaceholder);
         const $ = window.jQuery;
         if ($) $(books).on('change.stxwb input.stxwb select2:select.stxwb select2:unselect.stxwb select2:clear.stxwb', updateActive);
         else {

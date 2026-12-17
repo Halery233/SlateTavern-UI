@@ -65,8 +65,12 @@ export function decorate() {
         const newDay = !!d && key !== prevKey;
 
         el.classList.toggle('stx-day', newDay);
-        if (newDay) el.setAttribute('data-stx-day', dayLabel(d, now));
-        else el.removeAttribute('data-stx-day');
+        if (newDay) {
+            const lbl = dayLabel(d, now);
+            if (el.getAttribute('data-stx-day') !== lbl) el.setAttribute('data-stx-day', lbl);
+        } else if (el.hasAttribute('data-stx-day')) {
+            el.removeAttribute('data-stx-day');
+        }
 
         const who = speakerKey(m);
         const cont = !newDay && who !== null && who === prevSpeaker && !m?.is_system;
@@ -97,7 +101,8 @@ export function undecorate() {
 const FIT_ID = 'stx-fit-card';
 const FIT_CSS = 'html,body{min-height:0!important;height:auto!important}body{display:block!important;padding:2px 0!important}';
 
-function fitFrame(frame) {
+function fitFrame(frame, force = false) {
+    if (!force && frame.dataset.stxFitDone === '1') return;
     let doc;
     try { doc = frame.contentDocument; } catch { return; }
     if (!doc?.documentElement) return;
@@ -107,7 +112,9 @@ function fitFrame(frame) {
         frame.style.setProperty('color-scheme', inner === 'dark' ? 'dark' : 'light', 'important');
     } catch { /* cross-origin / detached */ }
 
-    if (!doc.body || doc.getElementById(FIT_ID)) return;
+    if (!doc.body) return;
+    frame.dataset.stxFitDone = '1';
+    if (doc.getElementById(FIT_ID)) return;
     // Strictly only fix known 100vh option-card templates; leave all other iframes alone
     if (!doc.querySelector('.glass-card .options-list')) return;
     const style = doc.createElement('style');
@@ -125,7 +132,7 @@ export function fitCardFrames() {
         fitFrame(frame);
         if (!frame.dataset.stxFit) {
             frame.dataset.stxFit = '1';
-            frame.addEventListener('load', () => fitFrame(frame));
+            frame.addEventListener('load', () => fitFrame(frame, true));
         }
     });
 }
@@ -171,7 +178,7 @@ export function mount() {
         chat.addEventListener('scroll', scrollHandler, { passive: true });
     }
     loadHandler = e => {
-        if (e.target instanceof HTMLIFrameElement && e.target.closest('#chat')) fitFrame(e.target);
+        if (e.target instanceof HTMLIFrameElement && e.target.closest('#chat')) fitFrame(e.target, true);
     };
     document.addEventListener('load', loadHandler, true);
 }

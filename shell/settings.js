@@ -14,7 +14,7 @@ import {
     h, guard, flag, toggleDrawer, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.3';
+const SHELL_VERSION = '0.4.4';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -94,9 +94,10 @@ async function closeOpenDrawers(exceptPanel = null) {
 
 export async function showMobileMenu({ keepDrawers = false } = {}) {
     if (!modal || !openNow) return;
-    if (isPhone() && flag.has('stx-welcome') && document.body.dataset.stxMobileTab === 'settings') {
+    if (isPhone() && flag.has('stx-welcome')) {
         dockMode = true;
         flag.set('stx-set-dock', true);
+        document.dispatchEvent(new CustomEvent('stx-settings-menu'));
     }
     setMobileView('menu');
     if (!keepDrawers) await closeOpenDrawers();
@@ -158,7 +159,13 @@ export function mount() {
         </div>
     `;
 
-    modal.querySelectorAll('[data-act="close"]').forEach(b => b.addEventListener('click', () => close()));
+    modal.querySelectorAll('[data-act="close"]').forEach(b => b.addEventListener('click', () => {
+        if (isMobileDetail() && (openedFromMenu || flag.has('stx-welcome'))) {
+            showMobileMenu();
+        } else {
+            close();
+        }
+    }));
     modal.querySelector('[data-act="toggle-scheme"]')?.addEventListener('click', () => {
         const next = document.body.dataset.stxScheme === 'light' ? 'dark' : 'light';
         setAppearance('scheme', next);

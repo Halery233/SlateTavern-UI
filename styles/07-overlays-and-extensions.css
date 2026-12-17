@@ -2987,6 +2987,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         overflow: hidden;
         text-overflow: ellipsis;
     }
+    html body.stx-shell #WorldInfo #WIMultiSelector.stx-wi-active-open .stx-wi-active-name {
+        display: none;
+    }
+    html body.stx-shell #stx-sidebar .stx-row.is-opening {
+        background: var(--stx-accent-soft) !important;
+        opacity: 0.82;
+        pointer-events: none;
+    }
     html body.stx-shell #WorldInfo .stx-wi-active-count {
         flex-shrink: 0;
         padding: 1px 7px;

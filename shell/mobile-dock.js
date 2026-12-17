@@ -19,6 +19,8 @@ let dock = null;
 let currentTab = 'chats';
 let onSegChange = null;
 let onSetClosed = null;
+let onSetMenu = null;
+let purgeTimer = 0;
 
 export const getTab = () => currentTab;
 
@@ -113,13 +115,18 @@ export async function setTab(next, { silent = false } = {}) {
 export function syncWelcomeState(isWelcome) {
     if (!dock) return;
     if (!isPhone()) return;
+    clearTimeout(purgeTimer);
+    purgeTimer = 0;
     if (!isWelcome) {
         if (currentTab === 'wi' || currentTab === 'settings') {
             currentTab = 'chats';
             updateButtons();
         }
-        // Clean up any kept-alive Hub drawers once the user actually enters a chat
-        getSettings()?.purgeKeepAlive?.();
+        // Defer cleaning up kept-alive Hub drawers so entering a chat stays responsive
+        purgeTimer = setTimeout(() => {
+            purgeTimer = 0;
+            if (!flag.has('stx-welcome')) getSettings()?.purgeKeepAlive?.();
+        }, 450);
         return;
     }
     if (currentTab === 'chats' || currentTab === 'chars') {
@@ -168,12 +175,23 @@ export function mount(shell) {
     };
     document.addEventListener('stx-settings-closed', onSetClosed);
 
+    onSetMenu = () => {
+        if (!isPhone() || !flag.has('stx-welcome')) return;
+        if (currentTab !== 'settings') {
+            currentTab = 'settings';
+            updateButtons();
+        }
+    };
+    document.addEventListener('stx-settings-menu', onSetMenu);
+
     document.body.append(dock);
     currentTab = 'chats';
     updateButtons();
 }
 
 export function unmount() {
+    clearTimeout(purgeTimer);
+    purgeTimer = 0;
     if (onSegChange) {
         document.getElementById('stx-shell')?.removeEventListener('stx-seg-change', onSegChange);
         onSegChange = null;
@@ -181,6 +199,10 @@ export function unmount() {
     if (onSetClosed) {
         document.removeEventListener('stx-settings-closed', onSetClosed);
         onSetClosed = null;
+    }
+    if (onSetMenu) {
+        document.removeEventListener('stx-settings-menu', onSetMenu);
+        onSetMenu = null;
     }
     dock?.remove();
     dock = null;

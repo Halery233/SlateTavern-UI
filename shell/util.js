@@ -244,16 +244,23 @@ export async function openGroup(groupId) {
 export async function openEntry(entry) {
     if (isCompact()) shellApi?.setCollapsed?.(true);
     const { stScript: sc, stGroups: sg } = await loadStCore();
+    const targetFile = stem(entry.file_name);
     if (entry.group) {
-        if (typeof sg.openGroupChat === 'function') await sg.openGroupChat(entry.group, stem(entry.file_name));
+        const c = ctx();
+        if (String(c.groupId) === String(entry.group) && (!targetFile || getCurrentChatId() === targetFile)) return;
+        if (typeof sg.openGroupChat === 'function') await sg.openGroupChat(entry.group, targetFile);
         else await openGroup(entry.group);
     } else {
         const idx = charIndex(entry.avatar);
-        if (idx >= 0) {
-            if (typeof sc.selectCharacterById === 'function') await sc.selectCharacterById(String(idx));
-            if (entry.file_name && typeof sc.openCharacterChat === 'function') {
-                await sc.openCharacterChat(stem(entry.file_name));
-            }
+        if (idx < 0) return;
+        const c = ctx();
+        const sameChar = !c.groupId && Number(c.characterId) === idx;
+        if (!sameChar && typeof sc.selectCharacterById === 'function') {
+            await sc.selectCharacterById(String(idx));
+        }
+        // Skip redundant second chat load if selectCharacterById already opened this exact chat file
+        if (targetFile && getCurrentChatId() !== targetFile && typeof sc.openCharacterChat === 'function') {
+            await sc.openCharacterChat(targetFile);
         }
     }
 }

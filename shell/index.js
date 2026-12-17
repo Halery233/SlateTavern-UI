@@ -3,7 +3,7 @@
 import { local, appearance, applyAppearance, clearAppearance, importStPinsOnce } from './store.js';
 import {
     ctx, h, flag, loadStCore, setShellApi, toggleDrawer,
-    SET_PANELS, INSP_ID, isCompact, getSettings, getInspector, toast,
+    SET_PANELS, INSP_ID, isCompact, isPhone, getSettings, getInspector, toast,
 } from './util.js';
 import { closeMenu } from './menu.js';
 import { closeDialog } from './dialog.js';
@@ -99,7 +99,10 @@ function updateWelcome() {
         && (!!document.querySelector('#chat .welcomePanel') || !document.querySelector('#chat > .mes'));
     const was = flag.has('stx-welcome');
     flag.set('stx-welcome', isWel);
-    if (isWel && !was) header.renderWelcome();
+    if (isWel && !was) {
+        sidebar.flushIfDirty();
+        header.renderWelcome();
+    }
     if (isWel !== was) mobileDock.syncWelcomeState(isWel);
 }
 
@@ -206,6 +209,7 @@ export async function enable({ appReady = false } = {}) {
 
         const { eventTypes: E } = ctx();
         const refreshRecent = debounced(() => sidebar.refresh(), 260);
+        const refreshRecentSlow = debounced(() => sidebar.refresh(), 950);
         const refreshSoon = debounced(() => sidebar.refresh(), 1200);
 
         listen(E.APP_READY, safe(onReady));
@@ -214,7 +218,8 @@ export async function enable({ appReady = false } = {}) {
             updateWelcome();
             sidebar.render();
             inspector.sync();
-            refreshRecent();
+            if (isPhone()) refreshRecentSlow();
+            else refreshRecent();
             scheduleDecorate();
             composer.syncText();
         }));
