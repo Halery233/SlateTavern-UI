@@ -21,8 +21,9 @@ import * as worldbook from './worldbook.js';
 import * as prompt from './prompt.js';
 import * as compat from './compat.js';
 import * as fonts from './fonts.js';
+import * as mobileDock from './mobile-dock.js';
 
-const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-insp-open'];
+const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-set-dock', 'stx-insp-open'];
 
 let on = false;
 let shell = null;
@@ -99,6 +100,7 @@ function updateWelcome() {
     const was = flag.has('stx-welcome');
     flag.set('stx-welcome', isWel);
     if (isWel && !was) header.renderWelcome();
+    if (isWel !== was) mobileDock.syncWelcomeState(isWel);
 }
 
 function scheduleDecorate() {
@@ -110,17 +112,11 @@ function scheduleDecorate() {
 }
 
 async function alignPanels() {
-    const wantInsp = !isCompact() && local.get('inspector') === 'open';
     for (const el of document.querySelectorAll('#top-settings-holder .drawer-content.openDrawer')) {
-        if (el.id === INSP_ID && wantInsp) continue;
         if (el.id) await toggleDrawer(el.id, false);
     }
-    if (wantInsp) {
-        flag.set('stx-insp-open', true);
-        await toggleDrawer(INSP_ID, true);
-        header.syncInspectorButton(true);
-        inspector.sync();
-    }
+    flag.set('stx-insp-open', false);
+    header.syncInspectorButton(false);
     watchDrawers();
 }
 
@@ -137,6 +133,7 @@ function watchDrawers() {
             if (nowOpen === wasOpen) continue;
 
             if (el.id === INSP_ID) {
+                if (!nowOpen && !isCompact() && getSettings()?.isNavigating?.()) continue;
                 flag.set('stx-insp-open', nowOpen);
                 header.syncInspectorButton(nowOpen);
                 inspector.sync();
@@ -188,6 +185,7 @@ export async function enable({ appReady = false } = {}) {
 
         sidebar.mount(shell, api);
         header.mount(shell, api);
+        mobileDock.mount(shell);
         composer.mount();
         inspector.mount();
         settings.mount();
@@ -238,13 +236,14 @@ export async function enable({ appReady = false } = {}) {
         for (const t of [
             E.CHAT_CREATED, E.CHAT_DELETED, E.CHAT_RENAMED, E.GROUP_CHAT_CREATED, E.GROUP_CHAT_DELETED,
             E.CHARACTER_DELETED, E.CHARACTER_EDITED, E.CHARACTER_RENAMED, E.GROUP_UPDATED,
+            E.CHARACTER_EDITOR_OPENED, E.WORLDINFO_SETTINGS_UPDATED,
         ]) listen(t, safe(() => { refreshRecent(); inspector.sync(); }));
 
         for (const t of [E.MESSAGE_SENT, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED, E.MESSAGE_SWIPED]) {
             listen(t, safe(() => { header.updateTitle(); refreshSoon(); }));
         }
 
-        listen(E.PERSONA_CHANGED, safe(() => { sidebar.updateFooter(); header.renderWelcome(); }));
+        listen(E.PERSONA_CHANGED, safe(() => { sidebar.updateFooter(); header.renderWelcome(); inspector.sync(); }));
         listen(E.GENERATION_STARTED, safe((type, _opts, dryRun) => {
             if (!dryRun && type !== 'quiet') header.setGenerating(true);
         }));
@@ -318,6 +317,7 @@ export function disable({ reload = true } = {}) {
     try { composer.unmount(); } catch { /* ignore */ }
     try { reading.restoreTemplate(); reading.unmount(); } catch { /* ignore */ }
     try { header.unmount(); } catch { /* ignore */ }
+    try { mobileDock.unmount(); } catch { /* ignore */ }
     try { sidebar.unmount(); } catch { /* ignore */ }
     try { coreFixes.unmount(); } catch { /* ignore */ }
     try { fonts.unloadCustomFonts(); } catch { /* ignore */ }

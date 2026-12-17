@@ -1,61 +1,77 @@
 /* ============================================================================
    SlateTavern UI · 06-inspector.css
-   Right Inspector Rail wrapping #right-nav-panel (Character / Group / Chat Info)
+   Floating Rounded Right Inspector Card wrapping #right-nav-panel
+   - Floats over the right margin on PC (never shifts centered reading text!)
+   - Hero portrait card, 4 quick actions, collapsible Description & default-
+     collapsed First Message, grouped info rows, token & creation date footer.
    ============================================================================ */
 
 html body.stx-shell #right-nav-panel {
     position: fixed !important;
-    top: var(--stx-frame-gap, 8px) !important;
-    right: var(--stx-frame-gap, 8px) !important;
-    bottom: var(--stx-frame-gap, 8px) !important;
+    top: var(--stx-frame-gap, 6px) !important;
+    right: var(--stx-frame-gap, 6px) !important;
+    bottom: var(--stx-frame-gap, 6px) !important;
     left: auto !important;
     width: var(--stx-insp-w) !important;
     max-width: var(--stx-insp-w) !important;
-    height: calc(100% - var(--stx-frame-gap, 8px) * 2) !important;
-    max-height: calc(100% - var(--stx-frame-gap, 8px) * 2) !important;
+    height: calc(100% - var(--stx-frame-gap, 6px) * 2) !important;
+    max-height: calc(100% - var(--stx-frame-gap, 6px) * 2) !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: var(--stx-bg-canvas) !important;
-    border: 1px solid var(--stx-border) !important;
-    border-radius: 10px !important;
-    box-shadow: none !important;
+    background: var(--stx-bg-nav) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    border-radius: var(--stx-r-pane) !important;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42) !important;
     backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
-    z-index: 3004 !important;
-    transform: translateX(calc(100% + 16px));
+    z-index: 46 !important;
+    will-change: transform;
+    contain: layout style paint;
+    backface-visibility: hidden;
+    transform: translate3d(calc(100% + 20px), 0, 0);
+    visibility: hidden;
     pointer-events: none;
-    transition: transform var(--stx-dur-panel) var(--stx-ease);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0s linear 200ms;
+}
+
+html body.stx-shell[data-stx-scheme="light"] #right-nav-panel {
+    box-shadow: 0 10px 30px rgba(15, 20, 30, 0.14) !important;
 }
 
 html body.stx-shell[data-stx-insp-open] #right-nav-panel.openDrawer {
     display: flex !important;
     visibility: visible !important;
     opacity: 1 !important;
-    transform: translateX(0) !important;
+    transform: translate3d(0, 0, 0) !important;
     pointer-events: auto !important;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                visibility 0s linear 0s !important;
 }
 
-/* Inspector Header */
+/* Inspector Header — Capsule Segment Tabs (角色 | 本次对话) + Close */
 html body.stx-shell #stx-insp-head {
     height: var(--stx-header-h);
     padding: 0 10px 0 12px;
-    border-bottom: 1px solid var(--stx-border);
+    border-bottom: 1px solid var(--stx-border-subtle);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     flex-shrink: 0;
-    background: var(--stx-bg-canvas);
+    background: var(--stx-bg-nav);
 }
 
 html body.stx-shell .stx-insp-seg {
     flex: 1;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    padding: 2px;
-    border-radius: var(--stx-r-ctl);
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
     background: var(--stx-bg-subtle);
     border: 1px solid var(--stx-border-subtle);
 }
@@ -63,51 +79,83 @@ html body.stx-shell .stx-insp-seg {
 html body.stx-shell .stx-insp-seg button {
     height: 26px;
     border: none;
-    border-radius: 5px;
+    border-radius: 7px;
     background: transparent;
     color: var(--stx-text-3);
     font-family: inherit;
     font-size: 12.5px;
-    font-weight: 500;
+    font-weight: 520;
     cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-insp-seg button:hover:not(.is-active):not(:disabled) {
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-insp-seg button:disabled {
+    opacity: 0.45;
+    cursor: default;
 }
 html body.stx-shell .stx-insp-seg button.is-active {
     background: var(--stx-bg-surface);
     color: var(--stx-text-1);
-    box-shadow: var(--stx-sh-sm);
+    font-weight: 600;
+    box-shadow: var(--stx-top-sheen), 0 1px 4px rgba(0, 0, 0, 0.22);
 }
 
-/* Hide ST's redundant right-panel top tabs (character list lives in left sidebar now) */
-html body.stx-shell #right-nav-panel #rm_button_panel_pin_div,
-html body.stx-shell #right-nav-panel #rm_button_characters,
-html body.stx-shell #right-nav-panel #rm_button_selected_ch {
+/* Hide ST's redundant right-panel top chrome (drag grip, lock, hot-swaps, pin tabs, char list) */
+html body.stx-shell #right-nav-panel > :is(
+    #right-nav-panelheader,
+    #CharListButtonAndHotSwaps,
+    #rm_PinAndTabs
+),
+html body.stx-shell #right-nav-panel :is(
+    #rm_button_panel_pin_div,
+    #rm_button_characters,
+    #rm_button_selected_ch,
+    #rightNavDrawerIcon,
+    #rm_characters_block,
+    .right_menu_button_row
+) {
     display: none !important;
 }
 
-/* Scrollable body inside Inspector */
-html body.stx-shell #right-nav-panel #rightNavDrawerIcon,
-html body.stx-shell #right-nav-panel #rm_characters_block {
-    display: none !important;
-}
-
-html body.stx-shell #right-nav-panel #rm_ch_create_block,
-html body.stx-shell #right-nav-panel #rm_group_chats_block,
+/* Scrollable body inside Inspector (.scrollableInner wraps ST's .right_menu blocks; scrollbar-free) */
+html body.stx-shell #right-nav-panel > .scrollableInner,
 html body.stx-shell #right-nav-panel #stx-insp-chat {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 14px 14px 28px !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    margin: 0 !important;
+    padding: 12px 12px 24px !important;
+    background: none !important;
+    overscroll-behavior: contain;
+    scrollbar-width: none !important;
+}
+html body.stx-shell #right-nav-panel > .scrollableInner::-webkit-scrollbar,
+html body.stx-shell #right-nav-panel #stx-insp-chat::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+}
+html body.stx-shell #right-nav-panel .scrollableInner > .right_menu {
+    display: none !important;
+    padding: 0 !important;
+    width: auto !important;
+}
+html body.stx-shell #right-nav-panel:is([data-stx-insp="char"], [data-stx-insp="create"]) #rm_ch_create_block {
+    display: block !important;
+    opacity: 1 !important;
+}
+html body.stx-shell #right-nav-panel:is([data-stx-insp="group"], [data-stx-insp="group_create"]) #rm_group_chats_block {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    opacity: 1 !important;
 }
 
-/* Toggle between Character/Group view and This-Chat view */
-html body.stx-shell #right-nav-panel[data-stx-tab="chat"] :is(#rm_ch_create_block, #rm_group_chats_block, .right_menu_button_row) {
-    display: none !important;
-}
-html body.stx-shell #right-nav-panel:not([data-stx-tab="chat"]) #stx-insp-chat {
-    display: none !important;
-}
-
-/* Hide empty state when active form is visible */
+/* View Switching (`empty` | `pending` | `char` | `group` | `create` | `group_create` | `chat`) */
 html body.stx-shell #stx-insp-empty {
     display: none;
     flex: 1;
@@ -115,96 +163,540 @@ html body.stx-shell #stx-insp-empty {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 32px 20px;
+    padding: 36px 22px;
     text-align: center;
     color: var(--stx-text-3);
 }
-html body.stx-shell #right-nav-panel[data-stx-empty="1"]:not([data-stx-tab="chat"]) #stx-insp-empty {
+html body.stx-shell .stx-insp-empty-t {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-insp-empty-s {
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="empty"] #stx-insp-empty,
+html body.stx-shell #right-nav-panel[data-stx-insp="pending"] #stx-insp-empty {
     display: flex;
 }
-html body.stx-shell #right-nav-panel[data-stx-empty="1"]:not([data-stx-tab="chat"]) :is(#rm_ch_create_block, #rm_group_chats_block) {
+html body.stx-shell #right-nav-panel[data-stx-insp="empty"] .stx-when-pending,
+html body.stx-shell #right-nav-panel[data-stx-insp="pending"] .stx-when-empty {
+    display: none;
+}
+
+html body.stx-shell #right-nav-panel:not([data-stx-insp="chat"]) #stx-insp-chat {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel:is([data-stx-insp="chat"], [data-stx-insp="empty"], [data-stx-insp="pending"], :not([data-stx-insp])) > .scrollableInner {
     display: none !important;
 }
 
-/* Character Form Cleanups inside Inspector */
-html body.stx-shell #right-nav-panel #avatar_div_div {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 12px;
-}
-html body.stx-shell #right-nav-panel #avatar_load_preview {
-    width: 112px !important;
-    height: 148px !important;
-    border-radius: var(--stx-r-card) !important;
-    object-fit: cover;
-    border: 1px solid var(--stx-border-strong);
+/* Hide shell character-card chrome when creating a new character or editing a group */
+html body.stx-shell #right-nav-panel:not([data-stx-insp="char"]) #form_create .stx-insp-x {
+    display: none !important;
 }
 
-html body.stx-shell #right-nav-panel #form_create textarea {
-    min-height: 92px;
-    font-size: 13px;
-    line-height: 1.55;
+/* ============================================================================
+   Modern Stylized Character Inspector (`data-stx-insp="char"`)
+   ============================================================================ */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #form_create {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
 }
 
-/* This-Chat Inspector Tab Cards */
-html body.stx-shell .stx-insp-card {
+/* Unwrap ST's avatar-and-name container so #tags_div participates directly in #form_create flex order */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] :is(#avatar-and-name-block, #avatar-and-name-block > .expander) {
+    display: contents !important;
+}
+
+/* Hide legacy raw ST form headers, labels, token counters & buttons replaced by our clean card layout */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #form_create :is(
+    #rm_ch_create_block_heading,
+    #avatar_div,
+    #avatar_div_div,
+    #name_div,
+    .ch_name_block,
+    .char_name_block,
+    #character_name_pole,
+    #result_info,
+    #create_button,
+    #delete_button,
+    #dupe_button,
+    #export_button,
+    #favorite_button,
+    #world_button,
+    #char_connections_button,
+    #advanced_div,
+    #char-management-dropdown,
+    #rm_button_create,
+    .character_select_menu,
+    #form_create_bottom_buttons,
+    .avatar_controls,
+    #description_div,
+    #first_message_div,
+    #creators_note_desc_hidden,
+    #descriptionWrapper > .extension_token_counter,
+    #firstMessageWrapper > .extension_token_counter,
+    #descriptionWrapper > label,
+    #descriptionWrapper > .flex-container,
+    #firstMessageWrapper > label,
+    #firstMessageWrapper > .flex-container,
+    #creator_notes_empty,
+    hr
+) {
+    display: none !important;
+}
+
+/* Explicit Flex Order inside #form_create */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #stx-insp-hero { order: -3; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tags_div { order: -2; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #stx-insp-qacts { order: -1; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #descriptionWrapper { order: 1; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #firstMessageWrapper { order: 2; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #stx-insp-rows { order: 3; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #spoiler_free_desc { order: 4; }
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #stx-insp-foot { order: 5; }
+
+/* Keep creator notes drawer hidden unless toggled via our 创作者注释 row; clean solid-surface styling */
+html body.stx-shell #right-nav-panel #spoiler_free_desc {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"][data-stx-notes] #spoiler_free_desc {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 12px !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+}
+html body.stx-shell #right-nav-panel #spoiler_free_desc > .inline-drawer-header {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+html body.stx-shell #right-nav-panel #spoiler_free_desc > .inline-drawer-content {
+    padding: 4px 0 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+    color: var(--stx-text-2) !important;
+}
+
+/* Hero Portrait Card */
+html body.stx-shell .stx-insp-hero {
+    position: relative;
+    width: 100%;
+    height: 204px;
+    border-radius: 13px;
+    overflow: hidden;
     border: 1px solid var(--stx-border);
-    border-radius: var(--stx-r-card);
     background: var(--stx-bg-surface);
-    padding: 12px;
-    margin-bottom: 10px;
+    flex-shrink: 0;
 }
-html body.stx-shell .stx-insp-card-title {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--stx-text-3);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 8px;
-}
-html body.stx-shell .stx-insp-stat-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-}
-html body.stx-shell .stx-insp-stat {
-    padding: 8px 10px;
-    border-radius: var(--stx-r-row);
-    background: var(--stx-bg-subtle);
-    border: 1px solid var(--stx-border-subtle);
-}
-html body.stx-shell .stx-insp-stat b {
+html body.stx-shell .stx-insp-hero-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
     display: block;
-    font-size: 15px;
-    font-weight: 650;
-    color: var(--stx-text-1);
 }
-html body.stx-shell .stx-insp-stat span {
-    font-size: 11px;
-    color: var(--stx-text-3);
+html body.stx-shell .stx-insp-hero-scrim {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 58%;
+    background: linear-gradient(to top, rgba(10, 10, 14, 0.88) 0%, rgba(10, 10, 14, 0.42) 55%, transparent 100%);
+    pointer-events: none;
 }
-html body.stx-shell .stx-insp-action-list {
+html body.stx-shell .stx-insp-hero-meta {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 11px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    align-items: flex-start;
+    gap: 6px;
 }
-html body.stx-shell .stx-insp-action {
+html body.stx-shell .stx-insp-hero-name {
+    max-width: 100%;
+    font-size: 16.5px;
+    font-weight: 680;
+    line-height: 1.25;
+    color: #ffffff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-insp-addtag {
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(20, 20, 24, 0.62);
+    color: rgba(255, 255, 255, 0.88);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 520;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-insp-addtag:hover {
+    background: rgba(34, 34, 40, 0.85);
+    border-color: rgba(255, 255, 255, 0.38);
+}
+
+/* Native Tags Box: compact inline chips right below hero (input shown only when tagging) */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tags_div {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"]:not([data-stx-tagging]) #tags_div:not(:has(.tag)) {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"]:not([data-stx-tagging]) #tags_div :is(.tag_controls, #tagInput, .tag_input_block, label, .flex-container:has(> #tagInput)) {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tags_div .tags_view {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"][data-stx-tagging] #tags_div > .tag_controls {
+    display: flex !important;
+    gap: 6px !important;
+    margin-top: 6px !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tagList {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+    margin: 0 !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tagList .tag {
+    font-size: 11.5px !important;
+    padding: 2px 8px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-2) !important;
+}
+
+/* 4-Button Quick Action Bar (收藏 / 新对话 / 世界书 / 更多) */
+html body.stx-shell .stx-insp-qacts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+html body.stx-shell .stx-insp-qbtn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 54px;
+    padding: 4px 2px;
+    border-radius: 11px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-card);
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--stx-top-sheen);
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-insp-qbtn:hover {
+    background: var(--stx-bg-card-hover);
+    border-color: var(--stx-border-strong);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-insp-qbtn.is-fav {
+    color: var(--stx-amber);
+    border-color: color-mix(in srgb, var(--stx-amber) 45%, transparent);
+    background: color-mix(in srgb, var(--stx-amber) 12%, var(--stx-bg-card));
+}
+html body.stx-shell .stx-insp-qbtn.is-fav svg {
+    fill: var(--stx-amber);
+}
+
+/* Collapsible Description & Default-Collapsed First Message Cards */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] :is(#descriptionWrapper, #firstMessageWrapper) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 12px !important;
+    background: var(--stx-bg-card) !important;
+    padding: 10px 12px !important;
+    margin: 0 !important;
+    box-shadow: var(--stx-top-sheen) !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] :is(#descriptionWrapper, #firstMessageWrapper) > :not(.stx-insp-x):not(#description_textarea):not(#firstmessage_textarea) {
+    display: none !important;
+}
+
+html body.stx-shell .stx-insp-card-hd {
     display: flex;
     align-items: center;
-    gap: 9px;
+    justify-content: space-between;
+    gap: 8px;
+}
+html body.stx-shell .stx-insp-card-toggle {
+    flex: 1;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+html body.stx-shell .stx-insp-card-toggle:hover {
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-insp-card-chev {
+    color: var(--stx-text-3);
+    transition: transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell :is(#descriptionWrapper, #firstMessageWrapper)[data-stx-collapsed="0"] .stx-insp-card-chev {
+    transform: rotate(90deg);
+}
+
+html body.stx-shell .stx-insp-card-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-insp-link {
+    padding: 2px 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--stx-accent);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 540;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-insp-link:hover {
+    background: var(--stx-accent-soft);
+}
+
+/* Summary text inside card — hidden completely when collapsed (`data-stx-collapsed="1"`) */
+html body.stx-shell .stx-insp-card-sum {
+    margin-top: 7px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--stx-text-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    cursor: pointer;
+}
+html body.stx-shell .stx-insp-card-sum::-webkit-scrollbar { display: none; }
+html body.stx-shell .stx-insp-card-sum.is-empty {
+    color: var(--stx-text-3);
+}
+html body.stx-shell :is(#descriptionWrapper, #firstMessageWrapper)[data-stx-collapsed="1"] .stx-insp-card-sum {
+    display: none !important;
+}
+
+/* Hide raw ST textareas unless inline Edit mode is active */
+html body.stx-shell #right-nav-panel[data-stx-insp="char"]:not([data-stx-edit="desc"]) #description_textarea {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"][data-stx-edit="desc"] #descriptionWrapper .stx-insp-card-sum {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"]:not([data-stx-edit="first"]) #firstmessage_textarea {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"][data-stx-edit="first"] #firstMessageWrapper .stx-insp-card-sum {
+    display: none !important;
+}
+html body.stx-shell #right-nav-panel[data-stx-insp="char"] :is(#description_textarea, #firstmessage_textarea) {
+    margin-top: 8px !important;
+    min-height: 132px !important;
+    width: 100% !important;
+    padding: 9px 11px !important;
+    border-radius: 9px !important;
+    background: var(--stx-bg-surface) !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+}
+
+/* Grouped Hairline Info & Action Rows (绑定人设 / 角色世界书 / 创作者注释 / 高级定义) */
+html body.stx-shell .stx-insp-rows {
+    display: flex;
+    flex-direction: column;
+    border-radius: 12px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-card);
+    overflow: hidden;
+    box-shadow: var(--stx-top-sheen);
+}
+html body.stx-shell .stx-insp-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid transparent;
-    border-radius: var(--stx-r-ctl);
+    min-height: 40px;
+    padding: 8px 12px;
+    border: none;
+    border-bottom: 1px solid var(--stx-border-subtle);
     background: transparent;
     color: var(--stx-text-1);
     font-family: inherit;
     font-size: 13px;
     text-align: left;
     cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell .stx-insp-action:hover {
+html body.stx-shell .stx-insp-row:last-child {
+    border-bottom: none;
+}
+html body.stx-shell .stx-insp-row:hover:not(:disabled) {
     background: var(--stx-bg-hover);
-    border-color: var(--stx-border-subtle);
+}
+html body.stx-shell .stx-insp-row:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+html body.stx-shell .stx-insp-row > svg:first-child {
+    color: var(--stx-text-3);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-insp-row-k {
+    font-weight: 500;
+    color: var(--stx-text-1);
+    white-space: nowrap;
+}
+html body.stx-shell .stx-insp-row-v {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    font-size: 12px;
+    color: var(--stx-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-insp-row-chev {
+    color: var(--stx-text-4);
+    flex-shrink: 0;
+}
+
+/* Footer: Token Stats & Created Date */
+html body.stx-shell .stx-insp-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 4px 0;
+    font-size: 11px;
+    color: var(--stx-text-3);
+}
+html body.stx-shell .stx-insp-tok {
+    font-family: var(--stx-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-insp-date {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* This-Chat Overview Card */
+html body.stx-shell .stx-insp-card {
+    border: 1px solid var(--stx-border);
+    border-radius: 12px;
+    background: var(--stx-bg-card);
+    overflow: hidden;
+    margin-bottom: 10px;
+    box-shadow: var(--stx-top-sheen);
+}
+html body.stx-shell .stx-insp-kv {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: none;
+    border-bottom: 1px solid var(--stx-border-subtle);
+    background: transparent;
+    font-family: inherit;
+    font-size: 12.5px;
+    text-align: left;
+}
+html body.stx-shell .stx-insp-kv:last-child {
+    border-bottom: none;
+}
+html body.stx-shell button.stx-insp-kv {
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell button.stx-insp-kv:hover {
+    background: var(--stx-bg-hover);
+}
+html body.stx-shell .stx-insp-kv-k {
+    color: var(--stx-text-3);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-insp-kv-v {
+    color: var(--stx-text-1);
+    font-weight: 520;
+    min-width: 0;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Native Create / Group Forms Fallback Cleanups */
+html body.stx-shell #right-nav-panel:not([data-stx-insp="char"]) #avatar_div_div {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+html body.stx-shell #right-nav-panel:not([data-stx-insp="char"]) #avatar_load_preview {
+    width: 112px !important;
+    height: 148px !important;
+    border-radius: var(--stx-r-card) !important;
+    object-fit: cover;
+    border: 1px solid var(--stx-border-strong);
 }

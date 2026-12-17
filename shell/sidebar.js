@@ -73,17 +73,13 @@ export function mount(shell, api) {
     mobileDim.id = 'stx-mobile-dim';
     mobileDim.addEventListener('click', () => api.setCollapsed(true));
 
-    // 1. Far-Left 48px Activity Icon Rail (Linear 2026)
+    // 1. Far-Left 48px Activity Icon Rail (PC; hidden on Phone in favor of Bottom Capsule Dock)
     rail = guard(h('nav'));
     rail.id = 'stx-rail';
     rail.setAttribute('aria-label', '主功能导轨');
     rail.innerHTML = `
         <div class="stx-rail-group">
             <button type="button" class="stx-rail-logo" data-rail="toggle-nav" aria-label="展开 / 收起导航栏" title="展开 / 收起导航栏 (${modCombo('\\')})">${icon('panel-left', 17)}</button>
-            <button type="button" class="stx-rail-btn" data-seg="chats" title="最近对话">${icon('message-square', 17)}</button>
-            <button type="button" class="stx-rail-btn" data-seg="chars" title="角色卡">${icon('contact', 17)}</button>
-            <button type="button" class="stx-rail-btn" data-seg="groups" title="群组">${icon('users', 17)}</button>
-            <span class="stx-rail-sep"></span>
             <button type="button" class="stx-rail-btn" data-rail="wi" title="世界书">${icon('book-marked', 17)}</button>
             <button type="button" class="stx-rail-btn" data-rail="search" title="命令面板 (${modCombo('K')})">${icon('search', 17)}</button>
         </div>
@@ -97,19 +93,6 @@ export function mount(shell, api) {
     `;
 
     rail.addEventListener('click', e => {
-        const segBtn = e.target.closest('button[data-seg]');
-        if (segBtn) {
-            const targetSeg = segBtn.dataset.seg;
-            if (flag.has('stx-side-collapsed')) {
-                api.setCollapsed(false);
-                setSegment(targetSeg);
-            } else if (root?.dataset.segment === targetSeg) {
-                api.setCollapsed(true);
-            } else {
-                setSegment(targetSeg);
-            }
-            return;
-        }
         const act = e.target.closest('[data-rail]')?.dataset.rail;
         if (!act) return;
         if (act === 'toggle-nav') { api.setCollapsed(!flag.has('stx-side-collapsed')); return; }
@@ -121,7 +104,7 @@ export function mount(shell, api) {
         else if (act === 'settings') openSettings(null);
     });
 
-    // 2. Resizable Navigation Panel
+    // 2. Resizable Floating Navigation Panel (with Horizontal Capsule Segment Tabs)
     root = guard(h('aside'));
     root.id = 'stx-sidebar';
     root.setAttribute('aria-label', '导航列表');
@@ -130,12 +113,17 @@ export function mount(shell, api) {
             <span class="stx-side-heading">对话</span>
             <div class="stx-side-head-acts">
                 <button type="button" class="stx-ib" data-act="sort" aria-label="排序" title="排序方式">${icon('arrow-down-up', 14)}</button>
-                <button type="button" class="stx-ib" data-act="new" aria-label="新建" title="新建对话 / 角色 / 群组" aria-haspopup="menu">${icon('plus', 15)}</button>
+                <button type="button" class="stx-ib" data-act="new" aria-label="新建" title="新建对话 / 角色 / 群组" aria-haspopup="menu">${icon('square-pen', 15)}</button>
             </div>
         </div>
         <div class="stx-nav-filter">
             ${icon('search', 13)}
-            <input type="text" placeholder="筛选最近对话…" autocomplete="off" spellcheck="false">
+            <input type="text" placeholder="搜索对话、角色、群组…" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="stx-seg-capsule" role="tablist" aria-label="导航分类">
+            <button type="button" role="tab" data-seg="chats">对话</button>
+            <button type="button" role="tab" data-seg="chars">角色</button>
+            <button type="button" role="tab" data-seg="groups">群组</button>
         </div>
         <div class="stx-side-list"></div>
         <div class="stx-side-foot">
@@ -178,6 +166,12 @@ export function mount(shell, api) {
     });
 
     root.addEventListener('click', e => {
+        const segBtn = e.target.closest('.stx-seg-capsule button[data-seg]');
+        if (segBtn) {
+            setSegment(segBtn.dataset.seg);
+            root.dispatchEvent(new CustomEvent('stx-seg-change', { bubbles: true, detail: segBtn.dataset.seg }));
+            return;
+        }
         const actBtn = e.target.closest('[data-act]');
         if (!actBtn) return;
         const act = actBtn.dataset.act;
@@ -249,6 +243,7 @@ function toggleScheme() {
 export function setSegment(seg, silent = false) {
     if (!root) return;
     if (!SECTIONS[seg]) seg = 'chats';
+    const changed = root.dataset.segment !== seg;
     root.dataset.segment = seg;
     root.querySelector('.stx-side-heading').textContent = SECTIONS[seg].title;
     const inp = root.querySelector('.stx-nav-filter input');
@@ -257,13 +252,21 @@ export function setSegment(seg, silent = false) {
         inp.value = '';
         filterText = '';
     }
-    for (const b of rail.querySelectorAll('button[data-seg]')) {
+    for (const b of root.querySelectorAll('.stx-seg-capsule button[data-seg]')) {
         const active = b.dataset.seg === seg;
         b.classList.toggle('is-active', active);
-        b.setAttribute('aria-current', active ? 'page' : 'false');
+        b.setAttribute('aria-selected', String(active));
     }
     if (!silent) local.set('seg', seg);
     render();
+    if (changed && !silent) {
+        const listEl = root.querySelector('.stx-side-list');
+        if (listEl) {
+            listEl.classList.remove('stx-tab-anim');
+            void listEl.offsetWidth;
+            listEl.classList.add('stx-tab-anim');
+        }
+    }
 }
 
 function getSegSort(seg) {
@@ -281,7 +284,7 @@ function openSortMenu(anchor) {
         icon: id === cur ? 'check' : undefined,
         checked: id === cur,
         onSelect: () => { local.set(`sort.${seg}`, id); render(); },
-    })), { align: 'end' });
+    })), { align: 'start' });
 }
 
 function openNewMenu(anchor) {
@@ -293,7 +296,7 @@ function openNewMenu(anchor) {
         { label: '新建角色', icon: 'user-plus', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_create'); } },
         { label: '导入角色卡', icon: 'file-input', onSelect: () => { if (isCompact()) flag.set('stx-side-collapsed', true); clickSt('#character_import_button'); } },
         { label: '新建群组', icon: 'users', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_group_chats'); } },
-    ], { align: 'end' });
+    ], { align: 'start' });
 }
 
 export async function refresh({ hold = true } = {}) {
@@ -588,6 +591,7 @@ function onListContext(e) {
 function openCharContextMenu(anchor, idx) {
     const ch = (ctx().characters || [])[idx];
     if (!ch) return;
+    const align = anchor instanceof Element ? 'end' : 'start';
     openMenu(anchor, [
         {
             label: '打开并编辑角色',
@@ -622,12 +626,13 @@ function openCharContextMenu(anchor, idx) {
                 }
             },
         },
-    ], { align: 'end' });
+    ], { align });
 }
 
 function openGroupContextMenu(anchor, gid) {
     const g = (ctx().groups || []).find(x => String(x.id) === String(gid));
     if (!g) return;
+    const align = anchor instanceof Element ? 'end' : 'start';
     openMenu(anchor, [
         {
             label: '打开并编辑群组',
@@ -661,11 +666,12 @@ function openGroupContextMenu(anchor, gid) {
                 }
             },
         },
-    ], { align: 'end' });
+    ], { align });
 }
 
 function openChatContextMenu(anchor, entry) {
     const pinned = isPinned(entry);
+    const align = anchor instanceof Element ? 'end' : 'start';
     openMenu(anchor, [
         {
             label: pinned ? '取消置顶' : '置顶对话',
@@ -714,7 +720,7 @@ function openChatContextMenu(anchor, entry) {
                 }
             },
         },
-    ], { align: 'end' });
+    ], { align });
 }
 
 export function updateFooter() {

@@ -342,11 +342,22 @@ export async function openSettings(pageId = null) {
     await settingsMod.open(pageId);
 }
 
+/** Restores `#right-nav-panel`'s `pinnedOpen` class to match ST's own lock checkbox. */
+export function restoreInspectorPin() {
+    const p = document.getElementById(INSP_ID);
+    if (!p) return;
+    const locked = !!document.getElementById('rm_button_panel_pin')?.checked;
+    p.classList.toggle('pinnedOpen', locked);
+}
+
 export async function setInspector(wantOpen, { persist = true } = {}) {
     const next = wantOpen === undefined ? !flag.has('stx-insp-open') : !!wantOpen;
+    const p = document.getElementById(INSP_ID);
     flag.set('stx-insp-open', next);
     if (persist && !isCompact()) local.set('inspector', next ? 'open' : 'closed');
+    if (next && p && !isCompact()) p.classList.add('pinnedOpen');
     await toggleDrawer(INSP_ID, next);
+    if (!next) restoreInspectorPin();
     inspectorMod?.sync?.();
     shellApi?.syncHeaderInspector?.(next);
 }

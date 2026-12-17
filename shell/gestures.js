@@ -7,6 +7,7 @@
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
 import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast } from './util.js';
+import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
 
 let onStart = null;
 let onMove = null;
@@ -124,21 +125,36 @@ function installBackHook(api) {
             if (callOrig()) return true;
         }
 
-        // 3. Shell Settings (Level 2 detail → Level 1 menu → close)
+        // 3. Shell Settings (Level 2 detail from menu → Level 1 menu; Dock tab wi/settings → 对话 tab; otherwise close)
         const settings = getSettings();
         if (settings?.isOpen?.()) {
-            if (settings.isMobileDetail?.()) settings.showMobileMenu();
-            else settings.close();
+            if (isPhone() && flag.has('stx-welcome') && settings.isDockMode?.()) {
+                setMobileDockTab('chats');
+                return true;
+            }
+            if (settings.canGoBackToMenu?.()) {
+                settings.showMobileMenu();
+            } else if (isPhone() && flag.has('stx-welcome')) {
+                setMobileDockTab('chats');
+            } else {
+                settings.close();
+            }
             return true;
         }
 
-        // 4. Right Inspector & Left Sidebar drawers
+        // 4. Right Inspector & Tablet Left Sidebar drawers
         if (flag.has('stx-insp-open')) {
             setInspector(false);
             return true;
         }
-        if (isCompact() && !flag.has('stx-side-collapsed')) {
+        if (isCompact() && !isPhone() && !flag.has('stx-side-collapsed')) {
             api.setCollapsed(true);
+            return true;
+        }
+
+        // 4b. On Phone Hub non-default tab (角色), Back returns to 对话 tab before exit prompt
+        if (isPhone() && flag.has('stx-welcome') && getMobileDockTab() !== 'chats') {
+            setMobileDockTab('chats');
             return true;
         }
 
@@ -238,16 +254,14 @@ export function mount(api) {
             }
             tracking.axis = 'h';
 
-            // Begin live GPU finger-tracking if opening or closing the left sidebar drawer
-            if (!tracking.setOpen && !tracking.inspOpen) {
+            // Begin live GPU finger-tracking ONLY on Tablet (641-960px); Phone uses bottom Capsule Dock
+            if (!tracking.phone && !tracking.setOpen && !tracking.inspOpen) {
                 const openingSide = !tracking.sideOpen && dx > 0;
                 const closingSide = tracking.sideOpen && dx < 0;
                 if (openingSide || closingSide) {
                     const sideEl = document.getElementById('stx-sidebar');
-                    const railEl = document.getElementById('stx-rail');
-                    const sideW = sideEl?.offsetWidth || 272;
-                    const railW = tracking.phone ? (railEl?.offsetWidth || 48) : 0;
-                    tracking.totalW = sideW + railW;
+                    const sideW = sideEl?.offsetWidth || 280;
+                    tracking.totalW = sideW;
                     tracking.draggingSide = true;
                     document.body.setAttribute('data-stx-drawer-dragging', '');
                 }
@@ -303,12 +317,13 @@ export function mount(api) {
         if (start.axis === 'v' || dt > 650 || absX < 54 || absX < absY * 1.4) return;
         if (hasHorizontalScroll(start.target)) return;
 
-        // 1. Mobile Settings Level 2 (detail) → swipe right from anywhere returns to Level 1 menu
+        // 1. Mobile Settings Level 2 (detail) → swipe right returns to Level 1 menu (or closes direct page)
         const settings = getSettings();
         if (settings?.isOpen?.()) {
             if (dx > 56 && settings.isMobileDetail?.()) {
                 e.stopPropagation();
-                settings.showMobileMenu();
+                if (settings.canGoBackToMenu?.()) settings.showMobileMenu();
+                else settings.close();
             }
             return;
         }
@@ -322,7 +337,7 @@ export function mount(api) {
             return;
         }
 
-        if (!start.sideOpen && dx < 0 && !start.target.closest('#stx-welcome')) {
+        if ((start.phone || !start.sideOpen) && dx < 0 && !flag.has('stx-welcome')) {
             e.stopPropagation();
             setInspector(true);
         }

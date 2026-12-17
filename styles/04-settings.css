@@ -151,12 +151,67 @@ html body.stx-shell .stx-set-item.is-active {
     color: var(--stx-accent);
     font-weight: 580;
 }
-/* Desktop hides mobile-only 2-level nav affordances */
+/* Desktop hides mobile-only 2-level nav affordances & moves About into the pinned bottom-left footer */
 html body.stx-shell .stx-set-nav-mobile-head,
 html body.stx-shell .stx-set-back,
 html body.stx-shell .stx-set-item-sub,
-html body.stx-shell .stx-set-item-chev {
+html body.stx-shell .stx-set-item-chev,
+html body.stx-shell .stx-set-nav-list [data-page="about"] {
     display: none;
+}
+
+html body.stx-shell .stx-set-nav-foot {
+    padding-top: 8px;
+    margin-top: auto;
+    border-top: 1px solid var(--stx-border-subtle);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-set-about-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 34px;
+    padding: 0 9px;
+    border: none;
+    border-radius: var(--stx-r-ctl);
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: var(--stx-ui-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-set-about-btn:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-set-about-btn.is-active {
+    background: var(--stx-accent-soft);
+    color: var(--stx-accent);
+    font-weight: 580;
+}
+html body.stx-shell .stx-set-about-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+html body.stx-shell .stx-set-about-ver {
+    font-family: var(--stx-mono);
+    font-size: 11px;
+    color: var(--stx-text-3);
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+}
+html body.stx-shell .stx-set-about-btn.is-active .stx-set-about-ver {
+    color: var(--stx-accent);
+    border-color: var(--stx-accent-border);
+    background: transparent;
 }
 
 html body.stx-shell .stx-set-item-ic {

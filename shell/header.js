@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import {
     ctx, h, guard, fmtTime, fmtNum, clickSt, openEntry, openSettings,
-    setInspector, modCombo, getStBookmarks,
+    setInspector, getInspector, openPalette, modCombo, isPhone, getStBookmarks,
 } from './util.js';
 import { getRecent, isLoaded, byLastMes, avatarEl, setSegment } from './sidebar.js';
 
@@ -32,6 +32,7 @@ export function mount(shell, api) {
             </button>
             <span class="stx-head-sep"></span>
             <button type="button" class="stx-ib" data-act="insp" aria-label="右侧检视器" aria-pressed="false" title="角色 / 本次对话 (${modCombo('.')})">${icon('panel-right', 16)}</button>
+            <button type="button" class="stx-ib stx-mobile-close-chat" data-act="close-chat" aria-label="关闭对话" title="关闭对话并返回主页">${icon('x', 18)}</button>
         </div>
     `;
 
@@ -42,6 +43,7 @@ export function mount(shell, api) {
         if (act === 'title') openChatMenu(b);
         else if (act === 'wi') openSettings('wi');
         else if (act === 'insp') setInspector();
+        else if (act === 'close-chat') clickSt('#option_close_chat');
     });
 
     welcome = guard(h('section'));
@@ -112,6 +114,27 @@ function openChatMenu(anchor) {
     const bm = inChat && stShown('option_new_bookmark');
     const back = inChat && stShown('option_back_to_main');
     const conv = inChat && !c.groupId && stShown('option_convert_to_group');
+
+    if (isPhone()) {
+        openMenu(anchor, [
+            { label: c.groupId && c.characterId === undefined ? '群组资料' : '角色资料', icon: 'contact', disabled: !inChat, onSelect: async () => { getInspector()?.setTab?.('main'); await setInspector(true); } },
+            { label: '本次对话', icon: 'file-text', disabled: !inChat, onSelect: async () => { getInspector()?.setTab?.('chat'); await setInspector(true); } },
+            { label: '世界书', icon: 'book-open', onSelect: () => openSettings('wi') },
+            { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
+            { separator: true },
+            { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
+            { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => clickSt('#option_start_new_chat') },
+            bm && { label: '创建检查点', icon: 'flag', onSelect: () => clickSt('#option_new_bookmark') },
+            back && { label: '回到主线', icon: 'git-branch', onSelect: () => clickSt('#option_back_to_main') },
+            conv && { label: '转为群聊', icon: 'users', onSelect: () => clickSt('#option_convert_to_group') },
+            { separator: true },
+            { label: '搜索…', icon: 'search', onSelect: () => openPalette() },
+            { label: '设置与外观', icon: 'settings', onSelect: () => openSettings(null) },
+            { label: '关闭对话', icon: 'x', onSelect: () => clickSt('#option_close_chat') },
+        ], { align: 'start' });
+        return;
+    }
+
     openMenu(anchor, [
         { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
         { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => clickSt('#option_start_new_chat') },

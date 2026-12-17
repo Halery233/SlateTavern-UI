@@ -11,8 +11,10 @@ import {
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
 import {
-    h, guard, flag, toggleDrawer, SET_PANELS, isTauri, isPhone, toast, registerSettings, getShellApi,
+    h, guard, flag, toggleDrawer, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
+
+const SHELL_VERSION = '0.4.0';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -64,7 +66,11 @@ function allPages() {
 
 export const isOpen = () => openNow;
 export const isNavigating = () => navigating;
-export const isMobileDetail = () => openNow && isPhone() && mobileView === 'detail';
+export const isMobileDetail = () => openNow && isPhone() && mobileView === 'detail' && !dockMode;
+export const canGoBackToMenu = () => isMobileDetail() && openedFromMenu;
+export const isDockMode = () => dockMode;
+let dockMode = false;
+let openedFromMenu = false;
 
 function setMobileView(view) {
     mobileView = view === 'menu' ? 'menu' : 'detail';
@@ -88,6 +94,10 @@ async function closeOpenDrawers(exceptPanel = null) {
 
 export async function showMobileMenu() {
     if (!modal || !openNow) return;
+    if (isPhone() && flag.has('stx-welcome') && document.body.dataset.stxMobileTab === 'settings') {
+        dockMode = true;
+        flag.set('stx-set-dock', true);
+    }
     setMobileView('menu');
     await closeOpenDrawers();
 }
@@ -110,13 +120,22 @@ export function mount() {
         <nav class="stx-set-nav">
             <div class="stx-set-nav-mobile-head">
                 <h2 class="stx-set-nav-mobile-title">设置</h2>
-                <button type="button" class="stx-ib" data-act="close" title="关闭">${icon('x', 18)}</button>
+                <div class="stx-set-nav-mobile-acts">
+                    <button type="button" class="stx-ib" data-act="toggle-scheme" title="切换深色 / 浅色">${icon('sun', 17)}</button>
+                    <button type="button" class="stx-ib" data-act="close" title="关闭">${icon('x', 18)}</button>
+                </div>
             </div>
             <div class="stx-set-search">
                 ${icon('search', 14)}
                 <input type="text" placeholder="筛选设置页…" autocomplete="off">
             </div>
             <div class="stx-set-nav-list"></div>
+            <div class="stx-set-nav-foot">
+                <button type="button" class="stx-set-about-btn" data-page="about">
+                    <span class="stx-set-about-left">${icon('info', 14)}<span>关于</span></span>
+                    <span class="stx-set-about-ver">v${SHELL_VERSION}</span>
+                </button>
+            </div>
         </nav>
         <div class="stx-set-main">
             <div class="stx-set-head">
@@ -134,16 +153,34 @@ export function mount() {
     `;
 
     modal.querySelectorAll('[data-act="close"]').forEach(b => b.addEventListener('click', () => close()));
+    modal.querySelector('[data-act="toggle-scheme"]')?.addEventListener('click', () => {
+        const next = document.body.dataset.stxScheme === 'light' ? 'dark' : 'light';
+        setAppearance('scheme', next);
+        getShellApi()?.refreshFooter?.();
+        syncSchemeToggle();
+    });
     modal.querySelector('[data-act="back"]').addEventListener('click', () => showMobileMenu());
     modal.querySelector('.stx-set-search input').addEventListener('input', e => renderNav(e.target.value));
     modal.querySelector('.stx-set-nav-list').addEventListener('click', e => {
         const item = e.target.closest('[data-page]');
         if (item) selectPage(item.dataset.page);
     });
+    modal.querySelector('.stx-set-nav-foot')?.addEventListener('click', e => {
+        const item = e.target.closest('[data-page]');
+        if (item) selectPage(item.dataset.page);
+    });
 
     document.body.append(dim, modal);
     renderNav('');
-    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail });
+    syncSchemeToggle();
+    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode });
+}
+
+function syncSchemeToggle() {
+    const btn = modal?.querySelector('[data-act="toggle-scheme"]');
+    if (!btn) return;
+    const isLight = document.body.dataset.stxScheme === 'light';
+    btn.innerHTML = icon(isLight ? 'moon' : 'sun', 17);
 }
 
 export function unmount() {
@@ -188,15 +225,19 @@ function renderNav(filterText) {
     listEl.replaceChildren(frag);
 }
 
-export async function open(pageId = null) {
+export async function open(pageId = null, { dockTab = false } = {}) {
     if (!modal) return;
     clearTimeout(closeTimer);
     closeTimer = 0;
     const seq = ++openSeq;
     const wasOpen = openNow;
     openNow = true;
+    dockMode = !!(dockTab && isPhone());
+    flag.set('stx-set-dock', dockMode);
+    syncSchemeToggle();
 
     if (isPhone() && !pageId) {
+        openedFromMenu = true;
         setMobileView('menu');
         await closeOpenDrawers();
         if (seq !== openSeq || !openNow) return;
@@ -204,10 +245,12 @@ export async function open(pageId = null) {
         return;
     }
 
+    openedFromMenu = false;
+
     const target = pageId || currentPageId || 'look';
     await selectPage(target);
     if (seq !== openSeq || !openNow) return;
-    if (!wasOpen) {
+    if (!wasOpen && !dockMode) {
         // Commit closed/pre-reveal layout on the newly opened drawer, then reveal frame + drawer together
         void modal.offsetHeight;
         requestAnimationFrame(() => {
@@ -218,18 +261,28 @@ export async function open(pageId = null) {
     }
 }
 
-export async function close() {
+export async function close({ instant = false } = {}) {
     if (!openNow) return;
     const seq = ++openSeq;
     openNow = false;
+    dockMode = false;
+    openedFromMenu = false;
+    flag.set('stx-set-dock', false);
     flag.set('stx-set-open', false);
     clearTimeout(closeTimer);
+    if (instant) {
+        delete document.body.dataset.stxSetMobileView;
+        modal?.removeAttribute('data-mobile-view');
+        await closeOpenDrawers();
+        return;
+    }
     closeTimer = setTimeout(async () => {
         closeTimer = 0;
         if (seq !== openSeq || openNow) return;
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
         await closeOpenDrawers();
+        document.dispatchEvent(new CustomEvent('stx-settings-closed'));
     }, 160);
 }
 
@@ -239,14 +292,22 @@ export async function selectPage(pageId) {
     if (!page || !modal) return;
 
     currentPageId = page.id;
+    // Entering any sub-page from Mobile Settings Dock tab exits dockMode so Back button appears & Dock hides
+    if (isPhone() && dockMode && document.body.dataset.stxMobileTab === 'settings') {
+        dockMode = false;
+        flag.set('stx-set-dock', false);
+    }
     setMobileView('detail');
     modal.querySelector('.stx-set-title').textContent = page.name;
     modal.querySelector('.stx-set-lead').textContent = page.lead;
-    for (const b of modal.querySelectorAll('.stx-set-item')) {
+    for (const b of modal.querySelectorAll('.stx-set-item, .stx-set-about-btn')) {
         b.classList.toggle('is-active', b.dataset.page === page.id);
     }
 
     const body = modal.querySelector('.stx-set-body');
+    const keepInsp = !isCompact() && flag.has('stx-insp-open');
+    const inspEl = keepInsp ? document.getElementById(INSP_ID) : null;
+    if (inspEl) inspEl.classList.add('pinnedOpen');
     await closeOpenDrawers(page.panel);
     navigating = true;
     try {
@@ -261,6 +322,11 @@ export async function selectPage(pageId) {
             renderAboutPage(body);
         }
     } finally {
+        if (keepInsp && inspEl && !inspEl.classList.contains('openDrawer')) {
+            inspEl.classList.add('openDrawer', 'pinnedOpen');
+            inspEl.classList.remove('closedDrawer');
+            flag.set('stx-insp-open', true);
+        }
         navigating = false;
     }
 }
@@ -283,7 +349,7 @@ export function syncDrawerState(panelId, isNowOpen) {
         setMobileView('detail');
         modal.querySelector('.stx-set-title').textContent = match.name;
         modal.querySelector('.stx-set-lead').textContent = match.lead;
-        for (const b of modal.querySelectorAll('.stx-set-item')) {
+        for (const b of modal.querySelectorAll('.stx-set-item, .stx-set-about-btn')) {
             b.classList.toggle('is-active', b.dataset.page === match.id);
         }
     }
@@ -649,7 +715,7 @@ function renderAboutPage(body) {
             <div class="stx-card-group">
                 <div class="stx-set-row">
                     <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v0.3.8</span>
+                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v${SHELL_VERSION}</span>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>

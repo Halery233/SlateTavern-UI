@@ -67,7 +67,9 @@ html body.stx-shell #top-settings-holder {
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    z-index: 3005 !important;
+    transform: none !important;
+    isolation: auto !important;
+    z-index: auto !important;
 }
 
 html body.stx-shell[data-stx-set-open] #top-settings-holder,
@@ -436,6 +438,50 @@ html body.stx-shell .stx-nav-filter input:focus {
     background: var(--stx-bg-surface) !important;
 }
 
+/* Horizontal Capsule Segment Switcher (对话 | 角色 | 群组) */
+html body.stx-shell .stx-seg-capsule {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin: 0 10px 8px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border-subtle);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-seg-capsule button {
+    height: 28px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--stx-text-3);
+    font-family: inherit;
+    font-size: var(--stx-ui-sm);
+    font-weight: 520;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                box-shadow var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-seg-capsule button:hover:not(.is-active) {
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-seg-capsule button.is-active {
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-1);
+    font-weight: 600;
+    box-shadow: var(--stx-top-sheen), 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+@keyframes stx-tab-fade {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+html body.stx-shell .stx-tab-anim {
+    animation: stx-tab-fade 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Nav List (scrollbar-free on both desktop & mobile for a crisp, uncluttered rail) */
 html body.stx-shell .stx-side-list {
     flex: 1;
@@ -534,15 +580,18 @@ html body.stx-shell .stx-row-sub {
 html body.stx-shell .stx-row-pin { color: var(--stx-accent); flex-shrink: 0; }
 html body.stx-shell .stx-row-star { color: var(--stx-amber); flex-shrink: 0; }
 
+/* PC uses right-click context menu directly (zero wasted right gap); touch devices show subtle … button */
 html body.stx-shell .stx-row-more {
-    opacity: 0;
-    width: 24px;
-    height: 24px;
-    margin-right: -3px;
+    display: none;
+    width: 28px;
+    height: 28px;
+    margin-right: -4px;
+    opacity: 0.72;
 }
-html body.stx-shell .stx-row:hover .stx-row-more,
-html body.stx-shell .stx-row:focus-within .stx-row-more {
-    opacity: 1;
+@media (hover: none), (max-width: 640px) {
+    html body.stx-shell .stx-row-more {
+        display: inline-flex;
+    }
 }
 
 /* Avatars */
@@ -666,8 +715,8 @@ html body.stx-shell .stx-empty-note {
 
 /* ----------------------------------------------------------------------------
    3. Rounded Inset Main Workspace Pane (#stx-header + #sheld + #stx-welcome)
-   Anchored permanently to the activity rail so floating #stx-sidebar NEVER
-   reflows, squeezes, or shifts centered reading text on PC!
+   Anchored permanently to BOTH left rail & right edge so floating left sidebar
+   AND floating right inspector NEVER reflow or shift centered reading text!
    ---------------------------------------------------------------------------- */
 html body.stx-shell #stx-header {
     position: fixed;
@@ -686,11 +735,6 @@ html body.stx-shell #stx-header {
     gap: 10px;
     pointer-events: auto;
     z-index: var(--stx-z-header);
-    transition: right var(--stx-dur-panel) var(--stx-ease);
-}
-
-html body.stx-shell[data-stx-insp-open] #stx-header {
-    right: calc(var(--stx-insp-w) + var(--stx-frame-gap) * 2);
 }
 
 html body.stx-shell #sheld {
@@ -713,12 +757,7 @@ html body.stx-shell #sheld {
     backdrop-filter: none !important;
     display: block !important;
     overflow: hidden !important;
-    transition: right var(--stx-dur-panel) var(--stx-ease);
     z-index: 10 !important;
-}
-
-html body.stx-shell[data-stx-insp-open] #sheld {
-    right: calc(var(--stx-insp-w) + var(--stx-frame-gap) * 2) !important;
 }
 
 html body.stx-shell[data-stx-welcome] #sheld {
@@ -736,10 +775,17 @@ html body.stx-shell .stx-head-left {
     transition: padding-left var(--stx-dur-panel) var(--stx-ease);
 }
 
-/* On desktop, glide only the header left controls clear of the floating rounded sidebar */
+html body.stx-shell .stx-head-right {
+    transition: padding-right var(--stx-dur-panel) var(--stx-ease);
+}
+
+/* On desktop, glide only the header left/right controls clear of the floating side cards */
 @media (min-width: 961px) {
     html body.stx-shell:not([data-stx-side-collapsed]) .stx-head-left {
         padding-left: calc(var(--stx-nav-w) + var(--stx-frame-gap) + 6px);
+    }
+    html body.stx-shell[data-stx-insp-open] .stx-head-right {
+        padding-right: calc(var(--stx-insp-w) + var(--stx-frame-gap) + 4px);
     }
 }
 
@@ -854,17 +900,12 @@ html body.stx-shell #stx-welcome {
     pointer-events: auto;
     z-index: 25;
     padding: 40px 28px;
-    transition: right var(--stx-dur-panel) var(--stx-ease);
 }
 
 html body.stx-shell[data-stx-welcome] #stx-welcome {
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-html body.stx-shell[data-stx-insp-open] #stx-welcome {
-    right: calc(var(--stx-insp-w) + var(--stx-frame-gap) * 2);
 }
 
 html body.stx-shell .stx-wel-inner {
