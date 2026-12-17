@@ -14,7 +14,7 @@ import {
     h, guard, flag, toggleDrawer, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.1';
+const SHELL_VERSION = '0.4.2';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -92,13 +92,19 @@ async function closeOpenDrawers(exceptPanel = null) {
     }
 }
 
-export async function showMobileMenu() {
+export async function showMobileMenu({ keepDrawers = false } = {}) {
     if (!modal || !openNow) return;
     if (isPhone() && flag.has('stx-welcome') && document.body.dataset.stxMobileTab === 'settings') {
         dockMode = true;
         flag.set('stx-set-dock', true);
     }
     setMobileView('menu');
+    if (!keepDrawers) await closeOpenDrawers();
+}
+
+/** Closes any hidden kept-alive mobile Dock drawers cleanly when leaving the Mobile Hub */
+export async function purgeKeepAlive() {
+    if (openNow) return;
     await closeOpenDrawers();
 }
 
@@ -173,7 +179,7 @@ export function mount() {
     document.body.append(dim, modal);
     renderNav('');
     syncSchemeToggle();
-    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode });
+    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode, purgeKeepAlive });
 }
 
 function syncSchemeToggle() {
@@ -239,15 +245,19 @@ export async function open(pageId = null, { dockTab = false } = {}) {
     if (isPhone() && !pageId) {
         openedFromMenu = true;
         setMobileView('menu');
-        await closeOpenDrawers();
-        if (seq !== openSeq || !openNow) return;
         flag.set('stx-set-open', true);
+        // Keep #WorldInfo hydrated on Dock tab switches so hopping 设置 ↔ 世界书 is instant (<2ms)
+        if (!dockMode) await closeOpenDrawers();
         return;
     }
 
     openedFromMenu = false;
 
     const target = pageId || currentPageId || 'look';
+    if (dockMode) {
+        // Reveal modal shell immediately so WorldInfo appears with zero frame delay
+        flag.set('stx-set-open', true);
+    }
     await selectPage(target);
     if (seq !== openSeq || !openNow) return;
     if (!wasOpen && !dockMode) {
@@ -261,7 +271,7 @@ export async function open(pageId = null, { dockTab = false } = {}) {
     }
 }
 
-export async function close({ instant = false } = {}) {
+export async function close({ instant = false, keepDrawers = false } = {}) {
     if (!openNow) return;
     const seq = ++openSeq;
     openNow = false;
@@ -273,7 +283,7 @@ export async function close({ instant = false } = {}) {
     if (instant) {
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
-        await closeOpenDrawers();
+        if (!keepDrawers) await closeOpenDrawers();
         return;
     }
     closeTimer = setTimeout(async () => {
@@ -281,7 +291,7 @@ export async function close({ instant = false } = {}) {
         if (seq !== openSeq || openNow) return;
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
-        await closeOpenDrawers();
+        if (!keepDrawers) await closeOpenDrawers();
         document.dispatchEvent(new CustomEvent('stx-settings-closed'));
     }, 160);
 }

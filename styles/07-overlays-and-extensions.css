@@ -322,19 +322,163 @@ html body.stx-shell #character_popup {
 }
 
 html body.stx-shell:not(#_):not(#__) dialog.popup {
-    padding: 18px 22px !important;
+    box-sizing: border-box !important;
+    width: min(540px, calc(100% - 32px)) !important;
+    min-width: 0 !important;
     max-width: calc(100% - 32px) !important;
-    max-height: calc(100% - 32px) !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    max-height: calc(100% - 48px) !important;
+    margin: auto !important;
+    padding: 18px 22px !important;
+    font-size: var(--stx-ui-size);
+    line-height: 1.5;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup:is(.wide_dialogue_popup, .wider_dialogue_popup, .large_dialogue_popup) {
+    width: min(740px, calc(100% - 32px)) !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup:not(.stx-ov-popup) textarea.height100p {
+    min-height: 44vh !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-button-close {
+    top: 14px !important;
+    right: 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 1px solid transparent !important;
+    border-radius: 50% !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-2) !important;
+    box-shadow: none !important;
+    filter: none !important;
+    font-size: 14px !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-button-close:hover {
+    background: var(--stx-bg-active) !important;
+    color: var(--stx-text-1) !important;
 }
 
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-body {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: 0 1 auto !important;
+}
 html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content {
     color: var(--stx-text-1) !important;
     font-size: var(--stx-ui-size);
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 2px 2px 4px;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content::-webkit-scrollbar {
+    display: none;
 }
 
 html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content :is(h3, h4, .popup-header) {
     color: var(--stx-text-1) !important;
+    font-weight: 620 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content h3 {
+    font-size: 16.5px !important;
+    margin: 0 0 8px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content h4 {
+    font-size: 13.5px !important;
+    margin: 10px 0 6px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content > hr:first-child,
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content hr + hr {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content hr {
+    border: 0 !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    margin: 10px 0 !important;
+    background: none !important;
+}
+
+/* Structured cards & drawers inside dialog.popup (e.g. Character Settings Overrides, Lorebook popups) */
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer {
+    margin: 8px 0 !important;
+    padding: 0 !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 11px !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+    text-align: left !important;
+    overflow: hidden;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-header,
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-header.standoutHeader {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 8px 13px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-size) !important;
+    font-weight: 560 !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-header:hover {
+    background: var(--stx-bg-hover) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-header > .inline-drawer-icon {
+    margin-left: auto !important;
+    color: var(--stx-text-3) !important;
+    font-size: 12px !important;
+    filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-header > .inline-drawer-icon.fa-circle-chevron-down::before {
+    content: "\f078" !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-header > .inline-drawer-icon.fa-circle-chevron-up::before {
+    content: "\f077" !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .inline-drawer > .inline-drawer-content {
+    padding: 10px 13px 13px !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    background: transparent !important;
+    text-align: left !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .standoutHeader {
+    background: var(--stx-bg-card) !important;
+    background-image: none !important;
+    border: 1px solid var(--stx-border) !important;
+    border-radius: 9px !important;
+    padding: 7px 12px !important;
+    box-shadow: none !important;
+    color: var(--stx-text-1) !important;
     font-weight: 600 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .range-block {
+    padding: 8px 12px !important;
+    margin: 0 0 8px !important;
+    border-radius: 9px !important;
+    border: 1px solid var(--stx-border-subtle) !important;
+    background: var(--stx-bg-card) !important;
+    text-align: left !important;
 }
 
 html body.stx-shell:not(#_):not(#__) dialog.popup :is(input[type="text"], input[type="search"]:not(.select2-search__field), input[type="url"], input[type="number"], input[type="password"], select, textarea:not(.select2-search__field), .text_pole, .popup-input) {
@@ -343,7 +487,20 @@ html body.stx-shell:not(#_):not(#__) dialog.popup :is(input[type="text"], input[
     border: 1px solid var(--stx-border-strong) !important;
     border-radius: var(--stx-r-ctl) !important;
     font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-sm) !important;
     box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup select {
+    min-height: 34px !important;
+    padding: 4px 10px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup select option {
+    background-color: var(--stx-bg-elevated) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup textarea:not(.select2-search__field) {
+    padding: 8px 11px !important;
+    line-height: 1.55 !important;
 }
 html body.stx-shell:not(#_):not(#__) dialog.popup :is(input[type="text"], input[type="search"]:not(.select2-search__field), input[type="url"], input[type="number"], input[type="password"], select, textarea:not(.select2-search__field), .text_pole, .popup-input):focus {
     border-color: var(--stx-accent-border) !important;
@@ -372,6 +529,9 @@ html body.stx-shell:not(#_):not(#__) dialog.popup .menu_button:hover {
 }
 
 html body.stx-shell:not(#_):not(#__) dialog.popup .popup-controls {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    justify-content: center !important;
     gap: 10px !important;
     margin-top: 14px !important;
     padding-top: 12px !important;
@@ -420,6 +580,830 @@ html body.stx-shell:not(#_):not(#__) dialog.popup label.checkbox_label > input[t
 html body.stx-shell dialog.popup::backdrop {
     background: var(--stx-bg-backdrop) !important;
     backdrop-filter: none !important;
+}
+
+/* Legacy #shadow_popup & #dialogue_popup */
+html body.stx-shell:not(#_):not(#__) #shadow_popup {
+    background: var(--stx-bg-backdrop) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #dialogue_popup {
+    box-sizing: border-box !important;
+    width: min(500px, calc(100% - 32px)) !important;
+    max-width: calc(100% - 32px) !important;
+    max-height: calc(100% - 48px) !important;
+    padding: 18px 22px !important;
+}
+
+/* Chat Character Settings Override Modal (dialog.popup.stx-ov-popup) */
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup {
+    width: min(560px, calc(100% - 32px)) !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    padding: 18px 20px 16px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .popup-button-close {
+    top: 18px !important;
+    right: 18px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .popup-content {
+    text-align: left !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 1 auto !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    margin: 0 0 8px !important;
+    padding: 0 38px 0 0 !important;
+    min-height: 30px;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-top :is(h1, h2, h3, h4) {
+    margin: 0 !important;
+    font-size: 16px !important;
+    font-weight: 650 !important;
+    color: var(--stx-text-1) !important;
+    line-height: 1.3 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-remove {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    flex-shrink: 0 !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    border-radius: 7px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    color: var(--stx-danger) !important;
+    font-size: 12.5px !important;
+    font-weight: 540 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-remove:hover {
+    background: var(--stx-danger-soft) !important;
+    border-color: var(--stx-danger) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-sub {
+    margin: 0 0 12px !important;
+    padding: 0 !important;
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+    color: var(--stx-text-3) !important;
+    text-align: left !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-sub :is(strong, b) {
+    color: var(--stx-text-2) !important;
+    font-weight: 600 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card {
+    box-sizing: border-box !important;
+    display: block !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+    text-align: left !important;
+    overflow: hidden;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card:last-of-type {
+    margin-bottom: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card[data-stx-ov-fold="1"] > :not(.stx-ov-hd) {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card[data-stx-ov-fold="0"] {
+    padding: 0 14px 12px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card[data-stx-ov-fold="0"] > .stx-ov-hd {
+    margin: 0 -14px 10px !important;
+    width: calc(100% + 28px) !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card[data-stx-ov-fold="0"] > .stx-ov-hd .stx-adv-chev {
+    transform: rotate(90deg);
+    color: var(--stx-accent);
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-label {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: var(--stx-text-3) !important;
+    line-height: 1.4 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card i.editor_maximize {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    margin-left: auto !important;
+    border-radius: 7px !important;
+    color: var(--stx-text-3) !important;
+    font-size: 13px !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card i.editor_maximize:hover {
+    background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card textarea {
+    width: 100% !important;
+    min-height: 108px !important;
+    max-height: 260px !important;
+    margin: 0 !important;
+    padding: 9px 11px !important;
+    border-radius: 9px !important;
+    background-color: var(--stx-bg-surface) !important;
+    resize: vertical !important;
+    box-sizing: border-box !important;
+}
+
+/* Manage Chat Files / Switch Chat History Modal (#shadow_select_chat_popup > #select_chat_popup) */
+html body.stx-shell:not(#_):not(#__) #shadow_select_chat_popup {
+    background: var(--stx-bg-backdrop) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup {
+    box-sizing: border-box !important;
+    width: min(760px, calc(100% - 32px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 32px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: min(720px, calc(100% - 48px)) !important;
+    padding: 16px 18px 16px !important;
+    border-radius: var(--stx-r-modal) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-surface) !important;
+    box-shadow: var(--stx-top-sheen), var(--stx-sh-lg) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-size);
+    line-height: 1.45;
+    overflow: hidden !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup > .flex-container:first-child,
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_popup_header {
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 12px !important;
+    padding: 0 0 12px !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #selectChatPopupHeaderText {
+    margin: 0 !important;
+    font-size: 16px !important;
+    font-weight: 650 !important;
+    color: var(--stx-text-1) !important;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup :is(.notes-link, .fa-circle-question) {
+    color: var(--stx-text-3) !important;
+    opacity: 0.72;
+    transition: opacity var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup :is(.notes-link, .fa-circle-question):hover {
+    opacity: 1;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup hr {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup > :not(#select_chat_div) :is(.menu_button, #newChatFromManageScreenButton, #chat_import_button) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 0 11px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    color: var(--stx-text-2) !important;
+    font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-sm) !important;
+    font-weight: 520 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    white-space: nowrap !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup > :not(#select_chat_div) :is(.menu_button, #chat_import_button):hover {
+    background: var(--stx-bg-card-hover) !important;
+    border-color: var(--stx-border-strong) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #newChatFromManageScreenButton {
+    background: var(--stx-accent-soft) !important;
+    border-color: var(--stx-accent-border) !important;
+    color: var(--stx-accent) !important;
+    font-weight: 580 !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #newChatFromManageScreenButton:hover {
+    background: var(--stx-accent) !important;
+    border-color: var(--stx-accent) !important;
+    color: var(--stx-text-on-accent) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_search {
+    flex: 1 1 160px !important;
+    min-width: 120px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-sm) !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_search::placeholder {
+    color: var(--stx-text-3) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_search:focus {
+    border-color: var(--stx-accent-border) !important;
+    box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
+    outline: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_cross {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: none !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-2) !important;
+    font-size: 14px !important;
+    opacity: 1 !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_cross:hover {
+    background: var(--stx-bg-active) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_cross.fa-circle-xmark::before {
+    content: "\f00d" !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_div {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 2px 0 4px !important;
+    margin: 0 !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_div::-webkit-scrollbar {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block_wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block {
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+    border-radius: 11px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+    text-align: left !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block:hover {
+    background: var(--stx-bg-card-hover) !important;
+    border-color: var(--stx-border-strong) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block[highlight],
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block.selected_chat {
+    background: var(--stx-accent-soft) !important;
+    border-color: var(--stx-accent-border) !important;
+    box-shadow: inset 3px 0 0 var(--stx-accent) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block .select_chat_block_filename,
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block .avatar_name {
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-size) !important;
+    font-weight: 600 !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block:is([highlight], .selected_chat) .select_chat_block_filename,
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block:is([highlight], .selected_chat) .avatar_name {
+    color: var(--stx-accent) !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(.chat_messages_num, .select_chat_block_info, .chat_file_date, .chat_file_size) {
+    font-family: var(--stx-mono) !important;
+    font-size: 11.5px !important;
+    color: var(--stx-text-3) !important;
+    font-variant-numeric: tabular-nums;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(
+    .menu_button,
+    .renameChatButton,
+    .export_chat_button,
+    .export_chat_txt_button,
+    .copy_chat_button,
+    .del_chat_button,
+    .fa-pencil,
+    .fa-pen-to-square,
+    .fa-file-export,
+    .fa-file-lines,
+    .fa-skull,
+    .fa-trash,
+    .fa-trash-can
+) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    margin: 0 1px !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    color: var(--stx-text-3) !important;
+    font-size: 12.5px !important;
+    opacity: 0.78 !important;
+    box-shadow: none !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                opacity var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(
+    .menu_button,
+    .renameChatButton,
+    .export_chat_button,
+    .export_chat_txt_button,
+    .copy_chat_button,
+    .fa-pencil,
+    .fa-pen-to-square,
+    .fa-file-export,
+    .fa-file-lines
+):hover {
+    background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+    opacity: 1 !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(.del_chat_button, .fa-skull).fa-skull::before {
+    content: "\f1f8" !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(.del_chat_button, .fa-skull, .fa-trash, .fa-trash-can):hover {
+    background: var(--stx-danger-soft) !important;
+    color: var(--stx-danger) !important;
+    opacity: 1 !important;
+}
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(.select_chat_block_mes, .chat_preview, .mes_text),
+html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block > div:last-child:not(:first-child):not(.flex-container) {
+    margin-top: 6px !important;
+    font-size: 12.5px !important;
+    line-height: 1.5 !important;
+    color: var(--stx-text-2) !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    word-break: break-word !important;
+}
+
+/* Advanced Definitions Modal (#character_popup — launched from Inspector "高级定义") */
+html body.stx-shell:not(#_):not(#__) #character_popup {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    box-sizing: border-box !important;
+    width: min(620px, calc(100% - 32px)) !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 32px) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100% - 48px) !important;
+    margin: 0 !important;
+    padding: 16px 18px 18px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scrollbar-width: none !important;
+    z-index: 4001 !important;
+    font-size: var(--stx-ui-size);
+    line-height: 1.5;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup::-webkit-scrollbar {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 8px !important;
+    margin: 0 38px 12px 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    min-width: 0;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text :is(h3, span) {
+    margin: 0 !important;
+    font-size: 16.5px !important;
+    font-weight: 650 !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text span {
+    color: var(--stx-text-3) !important;
+    font-weight: 500 !important;
+    font-size: 13.5px !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_cross {
+    position: absolute !important;
+    top: 13px !important;
+    right: 15px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-2) !important;
+    font-size: 14px !important;
+    opacity: 1 !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_cross:hover {
+    background: var(--stx-bg-active) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_cross.fa-circle-xmark::before {
+    content: "\f00d" !important;
+}
+/* Remove all redundant ST horizontal rules inside #character_popup */
+html body.stx-shell:not(#_):not(#__) #character_popup > hr,
+html body.stx-shell:not(#_):not(#__) #character_popup hr {
+    display: none !important;
+}
+
+/* Collapsible Accordion Section Cards inside #character_popup (all auto-collapsed by default!) */
+html body.stx-shell:not(#_):not(#__) #character_popup :is(
+    #personality_div,
+    #scenario_div,
+    #depth_prompt_div,
+    #talkativeness_div,
+    #mes_example_div
+) {
+    box-sizing: border-box !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+    text-align: left !important;
+    overflow: hidden;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(
+    #personality_div,
+    #scenario_div,
+    #depth_prompt_div,
+    #talkativeness_div,
+    #mes_example_div
+)[data-stx-adv-fold="1"] > :not(.stx-adv-hd) {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(
+    #personality_div,
+    #scenario_div,
+    #depth_prompt_div,
+    #talkativeness_div,
+    #mes_example_div
+)[data-stx-adv-fold="0"] {
+    padding: 0 14px 12px !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(
+    #personality_div,
+    #scenario_div,
+    #depth_prompt_div,
+    #talkativeness_div,
+    #mes_example_div
+)[data-stx-adv-fold="0"] > .stx-adv-hd {
+    margin: 0 -14px 10px !important;
+    width: calc(100% + 28px) !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-hd {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--stx-text-1) !important;
+    font-family: inherit !important;
+    font-size: var(--stx-ui-size) !important;
+    font-weight: 560 !important;
+    text-align: left !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-hd:hover {
+    background: var(--stx-bg-hover) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-chev {
+    color: var(--stx-text-3);
+    flex-shrink: 0;
+    transition: transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #character_popup [data-stx-adv-fold="0"] > .stx-adv-hd .stx-adv-chev {
+    transform: rotate(90deg);
+    color: var(--stx-accent);
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-title {
+    flex-shrink: 0;
+    color: var(--stx-text-1);
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: right;
+    font-size: 12px;
+    font-weight: 450;
+    color: var(--stx-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-meta.is-filled {
+    color: var(--stx-accent);
+    font-weight: 520;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer {
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-card) !important;
+    box-shadow: var(--stx-top-sheen) !important;
+    overflow: hidden;
+    text-align: left !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer .inline-drawer {
+    background: var(--stx-bg-surface) !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header,
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header.standoutHeader {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    min-height: 42px !important;
+    margin: 0 !important;
+    padding: 8px 14px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-size) !important;
+    font-weight: 580 !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header:hover {
+    background: var(--stx-bg-hover) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header h4 {
+    margin: 0 !important;
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-size) !important;
+    font-weight: 580 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header h4 small {
+    color: var(--stx-text-3) !important;
+    font-weight: 400 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-icon {
+    flex: none !important;
+    margin-left: auto !important;
+    color: var(--stx-text-3) !important;
+    font-size: 12px !important;
+    filter: none !important;
+    opacity: 1 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-icon.fa-circle-chevron-down::before {
+    content: "\f078" !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-icon.fa-circle-chevron-up::before {
+    content: "\f077" !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content {
+    padding: 10px 14px 14px !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    background: transparent !important;
+}
+
+/* Headings, maximize icons, token counters & form controls inside #character_popup */
+html body.stx-shell:not(#_):not(#__) #character_popup h4 {
+    margin: 0 0 6px !important;
+    color: var(--stx-text-2) !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup h5 {
+    margin: 8px 0 4px !important;
+    color: var(--stx-text-3) !important;
+    font-size: 12px !important;
+    font-weight: 560 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup h4.flex-container {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 6px !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup h4.flex-container > span {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup i.editor_maximize {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    margin-left: auto !important;
+    border-radius: 7px !important;
+    color: var(--stx-text-3) !important;
+    font-size: 13px !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #character_popup i.editor_maximize:hover {
+    background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .extension_token_counter {
+    font-family: var(--stx-mono) !important;
+    font-size: 11.5px !important;
+    color: var(--stx-text-3) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(input[type="text"], input[type="number"], input[type="url"], select, textarea, .text_pole) {
+    background-color: var(--stx-bg-surface) !important;
+    color: var(--stx-text-1) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    border-radius: 9px !important;
+    font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-sm) !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup textarea.text_pole {
+    padding: 9px 11px !important;
+    line-height: 1.55 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup select {
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup select option {
+    background-color: var(--stx-bg-elevated) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(input, select, textarea, .text_pole):focus {
+    border-color: var(--stx-accent-border) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .menu_button {
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-sm) !important;
+    font-weight: 520 !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .menu_button:hover {
+    background: var(--stx-bg-elevated) !important;
+    border-color: var(--stx-text-3) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_ok {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    min-width: 112px !important;
+    margin: 12px auto 0 !important;
+    padding: 0 24px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--stx-accent) !important;
+    color: var(--stx-text-on-accent) !important;
+    font-size: var(--stx-ui-sm) !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_ok:hover {
+    background: var(--stx-accent-hover) !important;
+}
+
+/* Pill Toggle Switches inside #character_popup & dialog.popup drawers (Character Overrides, etc.) */
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup .inline-drawer, dialog.popup .range-block) label.checkbox_label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 4px 2px !important;
+    text-align: left !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup .inline-drawer, dialog.popup .range-block) label.checkbox_label + label.checkbox_label {
+    border-top: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup .inline-drawer, dialog.popup .range-block) label.checkbox_label > input[type="checkbox"] {
+    order: 99 !important;
+    position: relative !important;
+    flex: none !important;
+    margin: 0 0 0 auto !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background-color: var(--stx-bg-subtle) !important;
+    background-image: none !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup .inline-drawer, dialog.popup .range-block) label.checkbox_label > input[type="checkbox"]::before {
+    display: block !important;
+    content: "" !important;
+    position: absolute !important;
+    top: 2px !important;
+    left: 2px !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    background: var(--stx-text-2) !important;
+    transition: transform var(--stx-dur-fast) var(--stx-ease), background-color var(--stx-dur-fast) var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup .inline-drawer, dialog.popup .range-block) label.checkbox_label > input[type="checkbox"]:checked {
+    background-color: var(--stx-accent) !important;
+    border-color: var(--stx-accent) !important;
+    background-image: none !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup .inline-drawer, dialog.popup .range-block) label.checkbox_label > input[type="checkbox"]:checked::before {
+    background: #ffffff !important;
+    transform: translateX(16px) !important;
 }
 
 /* Select2 Dropdowns & Multi-Select Tag Chips (used heavily in World Info, Tags, Popups, Extensions) */
@@ -1372,25 +2356,28 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         box-shadow: none !important;
     }
 
-    /* Native 2-Level Mobile Settings App + Seamless Dock Tab Integration (zero black flash!) */
+    /* Native 2-Level Mobile Settings App + Seamless Zero-Lag Dock Tab Integration */
     html body.stx-shell #stx-settings {
         flex-direction: column;
         background: var(--stx-bg-canvas);
+        contain: layout style paint;
+        transform: none !important;
+        transition: none !important;
+    }
+    html body.stx-shell:not([data-stx-set-open]) #stx-settings {
+        display: none !important;
     }
     html body.stx-shell[data-stx-set-dock] #stx-set-dim {
         display: none !important;
     }
-    html body.stx-shell[data-stx-set-dock] #stx-settings,
     html body.stx-shell[data-stx-set-dock] #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
         transform: none !important;
         transition: none !important;
+        contain: layout style paint;
     }
-    /* Animate inner content layers while solid container backgrounds stay opaque (zero black flash!) */
-    html body.stx-shell #stx-sidebar.stx-tab-anim > :not(#stx-side-resizer),
-    html body.stx-shell #stx-sidebar .stx-side-list.stx-tab-anim,
-    html body.stx-shell #stx-settings .stx-set-nav.stx-tab-anim,
-    html body.stx-shell #WorldInfo.stx-tab-anim > * {
-        animation: stx-tab-fade 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    /* Keep hydrated Dock drawers (e.g. #WorldInfo) completely out of layout/paint when switched away */
+    html body.stx-shell:not([data-stx-set-open]) #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
+        display: none !important;
     }
     html body.stx-shell[data-stx-set-dock] .stx-set-nav-mobile-head [data-act="close"],
     html body.stx-shell[data-stx-set-dock] .stx-set-head .stx-set-back,
@@ -1606,11 +2593,9 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: calc(100% - var(--stx-hub-head-h)) !important;
         background: var(--stx-bg-canvas) !important;
         padding: 6px 12px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+        will-change: transform;
     }
     html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #left-nav-panel.openDrawer {
-        padding: 8px 8px 24px !important;
-    }
-    html body.stx-shell:not([data-stx-set-mobile-view="menu"]) #top-settings-holder #PersonaManagement.openDrawer {
         padding: 8px 8px 24px !important;
     }
     html body.stx-shell #left-nav-panel .range-block {
@@ -1664,59 +2649,261 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 0 8px;
     }
 
-    /* Native Persona Management, World Info, Popups & Command Palette on Phone */
+    /* ========================================================================
+       Mobile Persona Management (#PersonaManagement)
+       Clean Inset-Grouped Layout in SlateTavern Solid-Surface Style:
+       - External muted section headers above cards (`当前用户设定` / `全局设置`)
+       - Quiet borderless utility bar (使用统计 / 备份 / 恢复)
+       - Clean 3-col list toolbar + dedicated pager line + hairline selected ring
+       - 6 action buttons evenly spread on 1 row + full-width 更多… picker below
+       - Grouped toggle-switch rows for global persona settings
+       ======================================================================== */
+    html body.stx-shell:not(#_):not(#__) #top-settings-holder #PersonaManagement.openDrawer {
+        --stx-m-inset: 14px;
+        background: var(--stx-bg-canvas) !important;
+        padding: 8px 12px 28px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container {
+        gap: 0 !important;
+    }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child {
         justify-content: flex-start !important;
-        margin: 0 !important;
+        gap: 4px !important;
+        margin: 0 0 10px !important;
+        padding: 0 2px !important;
     }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child .menu_button {
+        height: 32px !important;
+        padding: 0 10px !important;
+        border: none !important;
+        border-radius: 8px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--stx-accent) !important;
+        font-size: 13.5px !important;
+        font-weight: 540 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child .menu_button:active {
+        background: var(--stx-bg-hover) !important;
+    }
+
+    /* Persona List Card */
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_left_column {
+        margin: 0 0 22px !important;
+        padding: 12px var(--stx-m-inset) !important;
+        border-radius: 16px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-card) !important;
+        box-shadow: var(--stx-top-sheen) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_left_column > .flex-container {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 8px 6px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #create_dummy_persona {
+        height: 36px !important;
+        padding: 0 13px !important;
+        border-radius: 10px !important;
+        font-size: 13.5px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_search_bar {
+        flex: 1 1 110px !important;
+        height: 36px !important;
+        border-radius: 10px !important;
+        font-size: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_sort_order {
+        min-width: 112px !important;
+        height: 36px !important;
+        border-radius: 10px !important;
+        font-size: 13.5px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_grid_toggle {
+        width: 36px !important;
+        min-width: 36px !important;
+        height: 36px !important;
+        border: none !important;
+        border-radius: 10px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--stx-accent) !important;
+        font-size: 16px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement .avatar-container {
+        border-radius: 12px !important;
+        padding: 9px 10px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement .avatar-container .ch_name {
+        font-size: 15px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement .avatar-container .ch_description {
+        font-size: 13px !important;
+        line-height: 1.4 !important;
+    }
+
+    /* External Section Captions above Current Persona & Global Settings Cards (`::before` surface) */
     html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(
-        .persona_management_left_column,
         .persona_management_current_persona,
         .persona_management_global_settings
     ) {
-        padding: 12px 13px !important;
-        border-radius: 12px !important;
+        position: relative !important;
+        isolation: isolate;
+        margin: 0 0 22px !important;
+        padding: 0 var(--stx-m-inset) 12px !important;
+        border: none !important;
+        border-radius: 16px !important;
+        background: transparent !important;
+        box-shadow: none !important;
     }
-    html body.stx-shell #PersonaManagement .persona_management_left_column > .flex-container {
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(
+        .persona_management_current_persona,
+        .persona_management_global_settings
+    )::before {
+        content: "";
+        position: absolute;
+        inset: 30px 0 0;
+        z-index: -1;
+        border-radius: 16px;
+        border: 1px solid var(--stx-border);
+        background: var(--stx-bg-card);
+        box-shadow: var(--stx-top-sheen);
+        pointer-events: none;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(
+        .persona_management_current_persona,
+        .persona_management_global_settings
+    ) > h4.standoutHeader {
+        box-sizing: border-box !important;
         display: flex !important;
-        flex-wrap: wrap !important;
-        gap: 8px 6px !important;
+        align-items: flex-end !important;
+        height: 30px !important;
+        margin: 0 calc(0px - var(--stx-m-inset)) 10px !important;
+        padding: 0 var(--stx-m-inset) 6px !important;
+        border: none !important;
+        background: transparent !important;
+        color: var(--stx-text-3) !important;
+        font-size: 12.5px !important;
+        font-weight: 560 !important;
+        letter-spacing: 0.01em !important;
     }
-    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_sort_order {
-        min-width: 108px !important;
+
+    /* Active Persona Controls: Hero Name + Evenly Spread 6-Icon Row + Full-Width Picker */
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls {
+        gap: 8px 0 !important;
+        margin: 0 0 12px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > .persona_name,
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #your_name {
+        font-size: 19px !important;
+        font-weight: 660 !important;
+        margin: 2px 0 2px !important;
     }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .persona_controls_buttons_block {
         flex: 1 1 100% !important;
         width: 100% !important;
         justify-content: space-between !important;
+        gap: 4px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .persona_controls_buttons_block .menu_button {
+        width: 38px !important;
+        min-width: 38px !important;
+        height: 36px !important;
+        border-radius: 10px !important;
+        background: var(--stx-bg-subtle) !important;
+        color: var(--stx-text-1) !important;
     }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > label {
         flex: 1 1 100% !important;
     }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > label > select {
+        height: 38px !important;
+        border-radius: 10px !important;
+    }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement textarea#persona_description {
-        min-height: 140px !important;
+        min-height: 144px !important;
+        border-radius: 11px !important;
+        font-size: 14.5px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_connections_buttons {
+        gap: 6px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_connections_buttons .menu_button {
+        flex: 1 1 0 !important;
+        height: 34px !important;
+        border-radius: 9px !important;
+        justify-content: center !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings label.checkbox_label {
+        min-height: 44px !important;
+        font-size: 14.5px !important;
     }
 
-    /* Mobile World Info (#WorldInfo): Clean Grouped Cards + Single-Row Collapsed Entries */
+    /* ========================================================================
+       Mobile World Info (#WorldInfo)
+       Inset-Grouped Native App Layout in SlateTavern Solid-Surface Style:
+       - External captions (`全局` / `当前世界书`)
+       - Single grouped card for Global Active Books + Activation Settings
+       - Unified selector pill (`书库 ▾` + `操作`) & 3-col Search/Sort/Add row
+       - Single continuous hairline-divided entry list card (collapsed = 1 row)
+       - Expanded entry: 3-col header (`▾ | 标题 | ⋯`) + label-left/control-right
+         rows (`启用 [switch]`, `类型`, `位置`, `深度`, `顺序`, `概率`) + grouped
+         recursion switches + 2-col override grid
+       ======================================================================== */
     html body.stx-shell #WorldInfo #WIEntryHeaderTitlesPC {
         display: none !important;
     }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo {
+        --stx-wi-inset: 14px;
+        --stx-wi-row: 44px;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #wi-holder::before,
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup::before {
+        content: "全局";
+        display: block;
+        padding: 2px 4px 6px;
+        color: var(--stx-text-3);
+        font-size: 12.5px;
+        font-weight: 560;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup::before {
+        content: "当前世界书";
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    /* Section 1: Unified Global Card (`启用的世界书` + hairline + `全局激活设置`) */
     html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock {
-        padding: 10px 12px !important;
-        margin-bottom: 12px !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        padding: 0 !important;
+        margin: 0 0 20px !important;
+        border-radius: 16px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-card) !important;
+        overflow: hidden;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiSliders {
-        grid-template-columns: 1fr !important;
-        gap: 10px !important;
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > .range-block {
+        padding: 0 !important;
+        margin: 0 !important;
     }
-    /* Active Books Disclosure Row (when native multi-select is active on mobile) */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > .range-block + .range-block {
+        border-top: 1px solid var(--stx-border-subtle) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector {
+        padding: 10px var(--stx-wi-inset) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:has(> .stx-wi-active):not(:has(.select2-hidden-accessible)) {
+        padding: 0 !important;
+    }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:has(> .stx-wi-active):not(:has(.select2-hidden-accessible)) > :is(.range-block-title, .range-block-range) {
         display: none !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector.stx-wi-active-open:has(> .stx-wi-active):not(:has(.select2-hidden-accessible)) > .range-block-range {
         display: block !important;
         width: 100% !important;
-        margin-top: 8px !important;
+        padding: 0 var(--stx-wi-inset) 12px !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector:not(:has(.select2-hidden-accessible)) > .stx-wi-active {
         display: flex !important;
@@ -1724,14 +2911,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         justify-content: space-between;
         gap: 10px;
         width: 100%;
-        min-height: 36px;
-        padding: 4px 2px;
+        min-height: var(--stx-wi-row);
+        padding: 0 var(--stx-wi-inset);
         border: none;
         background: transparent;
         color: var(--stx-text-1);
         font-family: inherit;
-        font-size: 14px;
-        font-weight: 540;
+        font-size: 14.5px;
+        font-weight: 520;
         text-align: left;
         cursor: pointer;
     }
@@ -1741,7 +2928,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         gap: 4px;
         min-width: 0;
         color: var(--stx-text-3);
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 450;
     }
     html body.stx-shell #WorldInfo .stx-wi-active-name {
@@ -1757,27 +2944,152 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #WorldInfo #WIMultiSelector.stx-wi-active-open .stx-wi-active-chev {
         transform: rotate(90deg);
     }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer {
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer-header {
+        min-height: var(--stx-wi-row) !important;
+        padding: 0 var(--stx-wi-inset) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer-header b {
+        font-size: 14.5px !important;
+        font-weight: 520 !important;
+        color: var(--stx-text-1) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer-content {
+        padding: 6px var(--stx-wi-inset) 14px !important;
+        border-top: 1px solid var(--stx-border-subtle) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #wiSliders {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
 
-    /* Mobile Worldbook Toolbars: Book Selector + 操作 on row 1; Search + Sort + New Entry on row 2 */
-    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced :is(#world_create_button, #world_import_button),
-    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup > .flex-container > small {
+    /* Section 2: Current Worldbook Grid (Book Selector Pill + 3-col Search/Sort/Add + Continuous Entry Card) */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto 36px !important;
+        align-items: center !important;
+        column-gap: 6px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup > .flex-container:has(#world_editor_select) {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        flex-wrap: nowrap !important;
+        min-height: var(--stx-wi-row) !important;
+        margin: 0 0 12px !important;
+        padding: 0 6px 0 4px !important;
+        gap: 4px !important;
+        border-radius: 14px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-card) !important;
+        box-shadow: var(--stx-top-sheen) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_editor_select {
+        height: var(--stx-wi-row) !important;
+        border: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        color: var(--stx-text-1) !important;
+        font-size: 14.5px !important;
+        font-weight: 540 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced .stx-wb-more {
+        height: 34px !important;
+        padding: 0 10px !important;
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--stx-accent) !important;
+        font-size: 14px !important;
+        font-weight: 560 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup > .flex-container:has(#world_info_search) {
+        display: contents !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup :is(#world_info_search, #world_info_sort_order, #world_popup_new) {
+        grid-row: 3 !important;
+        align-self: center !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        margin: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_info_search {
+        grid-column: 1 !important;
+        width: 100% !important;
+        padding: 0 10px 0 32px !important;
+        border-radius: 10px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238a8f98' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px 50% !important;
+        font-size: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_info_sort_order {
+        grid-column: 2 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 118px !important;
+        padding: 0 6px !important;
+        border: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        color: var(--stx-accent) !important;
+        font-size: 13.5px !important;
+        font-weight: 540 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_new {
+        grid-column: 3 !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 10px !important;
+        background: var(--stx-accent-soft) !important;
+        box-shadow: none !important;
+        color: var(--stx-accent) !important;
+        font-size: 16px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_refresh {
         display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup > .flex-container {
-        flex-wrap: wrap !important;
-        gap: 8px 6px !important;
+
+    /* Continuous Grouped Entry List Card (hairline-divided rows, ZERO individual card clutter!) */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list {
+        grid-column: 1 / -1 !important;
+        grid-row: 4 !important;
+        gap: 0 !important;
+        margin-top: 12px !important;
+        padding: 0 !important;
+        border-radius: 16px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-card) !important;
+        box-shadow: var(--stx-top-sheen) !important;
+        overflow: hidden;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup #world_info_search {
-        flex: 1 1 calc(100% - 144px) !important;
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list:empty {
+        display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup #world_info_sort_order {
-        flex: 0 0 132px !important;
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_info_pagination {
+        grid-column: 1 / -1 !important;
+        grid-row: 5 !important;
+        margin-top: 10px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry {
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry + .world_entry {
+        border-top: 1px solid var(--stx-border-subtle) !important;
     }
 
-    /* Collapsed Mobile Entry: single crisp tappable row (Title · Status Badge · Chevron) */
+    /* Collapsed Mobile Entry: single clean tappable row (Title · Status Badge · Chevron) */
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down) {
         padding: 0 !important;
         gap: 0 !important;
+        min-height: var(--stx-wi-row) !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down) > :not(.stx-wi-summary) {
         display: none !important;
@@ -1787,20 +3099,23 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         align-items: center;
         gap: 8px;
         width: 100%;
-        min-height: 44px;
-        padding: 8px 12px;
+        min-height: var(--stx-wi-row);
+        padding: 8px var(--stx-wi-inset);
         border: none;
         background: transparent;
         color: var(--stx-text-1);
         font-family: inherit;
-        font-size: 14px;
+        font-size: 14.5px;
         text-align: left;
         cursor: pointer;
+    }
+    html body.stx-shell #WorldInfo .stx-wi-summary:active {
+        background: var(--stx-bg-hover);
     }
     html body.stx-shell #WorldInfo .stx-wi-summary-title {
         flex: 1;
         min-width: 0;
-        font-weight: 520;
+        font-weight: 500;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1840,54 +3155,263 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         flex-shrink: 0;
     }
 
-    /* Expanded Mobile Entry: clean stacked controls + overflow `…` menu + 2-col timing grid */
+    /* Expanded Mobile Entry: 3-Col Header (`▾ | Title | ⋯`) + Aligned Label/Control Rows */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) {
+        display: block !important;
+        padding: 10px var(--stx-wi-inset) 0 !important;
+        min-height: 0 !important;
+    }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) > :is(i.menu_button, .stx-wi-summary) {
         display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-entry-more {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .world_entry_thin_controls {
+        display: grid !important;
+        grid-template-columns: 28px minmax(0, 1fr) 36px !important;
+        grid-auto-rows: auto !important;
+        align-items: center !important;
+        gap: 0 8px !important;
+        padding: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) :is(.world_entry_thin_controls > .flex-container, .WIEntryTitleAndStatus) {
+        display: contents !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .world_entry_thin_controls > .inline-drawer-toggle {
+        grid-area: 1 / 1 !important;
+        width: 28px !important;
+        height: 40px !important;
+        justify-content: flex-start !important;
+        color: var(--stx-accent) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEntryTitleAndStatus > .flex-container {
+        grid-area: 1 / 2 !important;
+        min-width: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) textarea[name="comment"] {
+        width: 100% !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 8px 11px !important;
+        border-radius: 10px !important;
+        font-size: 15px !important;
+        font-weight: 600 !important;
+        line-height: 20px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-entry-more {
+        grid-area: 1 / 3 !important;
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        border: 1px solid var(--stx-border);
-        background: var(--stx-bg-surface);
-        color: var(--stx-text-2);
+        justify-self: end;
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--stx-accent);
         cursor: pointer;
     }
-    html body.stx-shell #WorldInfo .world_entry .inline-drawer-header,
-    html body.stx-shell #WorldInfo .world_entry .world_entry_thin_controls,
-    html body.stx-shell #WorldInfo .world_entry .WIEnteryHeaderControls {
-        flex-wrap: wrap !important;
-        gap: 6px !important;
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-label {
+        display: flex !important;
+        align-items: center;
+        grid-column: 1 / -1 !important;
+        min-height: var(--stx-wi-row);
+        border-top: 1px solid var(--stx-border-subtle);
+        color: var(--stx-text-1);
+        font-size: 14.5px;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry textarea[name="comment"] {
-        min-width: 0 !important;
-        flex: 1 1 150px !important;
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-label-on {
+        grid-row: 2 !important;
+        margin-top: 8px;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .WIEnteryHeaderControls > [name="PositionBlock"] > select {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-label-type {
+        grid-row: 3 !important;
+    }
+    /* Turn FA killSwitch icon into a real sliding toggle switch on mobile expanded entries */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .killSwitch {
+        grid-area: 2 / 2 / 3 / 4 !important;
+        justify-self: end !important;
+        position: relative !important;
+        z-index: 1;
+        width: 42px !important;
+        height: 24px !important;
+        margin-top: 8px !important;
+        border-radius: 999px !important;
+        border: 1px solid var(--stx-border-strong) !important;
+        background: var(--stx-bg-subtle) !important;
+        font-size: 0 !important;
+        transition: background-color var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease);
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .killSwitch::before {
+        content: "" !important;
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--stx-text-2);
+        transition: transform var(--stx-dur-fast) var(--stx-ease), background-color var(--stx-dur-fast) var(--stx-ease);
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .killSwitch.fa-toggle-on {
+        background: var(--stx-accent) !important;
+        border-color: var(--stx-accent) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .killSwitch.fa-toggle-on::before {
+        background: #ffffff;
+        transform: translateX(18px);
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) select[name="entryStateSelector"] {
+        grid-area: 3 / 2 / 4 / 4 !important;
+        justify-self: end !important;
+        position: relative;
+        z-index: 1;
+        width: 96px !important;
+        height: 30px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEnteryHeaderControls {
+        grid-column: 1 / -1 !important;
+        grid-row: 4 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
         width: 100% !important;
+        padding: 0 !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .flexGap10:has(> div > .range-block-range > input[name="group"]) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEnteryHeaderControls > .world_entry_form_control {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        width: 100% !important;
+        min-height: var(--stx-wi-row) !important;
+        border-top: 1px solid var(--stx-border-subtle) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEnteryHeaderControls > .world_entry_form_control:has(> input[name="depth"]:is(:disabled, [style*="visibility: hidden"], [style*="display: none"])) {
+        display: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEntryHeaderTitleMobile {
+        flex: none !important;
+        margin: 0 !important;
+        color: var(--stx-text-1) !important;
+        font-size: 14.5px !important;
+        font-weight: 450 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEnteryHeaderControls > [name="PositionBlock"] > select {
+        width: auto !important;
+        max-width: 62% !important;
+        height: 32px !important;
+        font-size: 13.5px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEnteryHeaderControls input {
+        width: 74px !important;
+        height: 32px !important;
+        padding: 0 10px !important;
+        border-radius: 8px !important;
+        text-align: right !important;
+        font-size: 14px !important;
+    }
+
+    /* Expanded Mobile Entry Body: Clean Captions, 2-Col Overrides, Grouped Recursion Switches */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content {
+        padding: 12px var(--stx-wi-inset) 16px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit > .flex-container:has(> [name="contentAndCharFilterBlock"]) {
+        flex-direction: column !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        gap: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] > .world_entry_form_control {
+        min-width: 0 !important;
+        width: auto !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] > .world_entry_form_control:has(> :is([name="automationId"], [name="delayUntilRecursionLevel"], [name="outletName"])) {
+        grid-column: 1 / -1 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] label.checkbox {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        min-height: 42px !important;
+        margin: 0 !important;
+        padding: 4px 2px !important;
+        border-top: 1px solid var(--stx-border-subtle) !important;
+        cursor: pointer;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] label.checkbox > input[type="checkbox"] {
+        order: 99 !important;
+        position: relative !important;
+        flex: none !important;
+        margin-left: auto !important;
+        width: 38px !important;
+        min-width: 38px !important;
+        height: 22px !important;
+        min-height: 22px !important;
+        border-radius: 999px !important;
+        border: 1px solid var(--stx-border-strong) !important;
+        background-color: var(--stx-bg-subtle) !important;
+        background-image: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] label.checkbox > input[type="checkbox"]::before {
+        display: block !important;
+        content: "" !important;
+        position: absolute !important;
+        top: 2px !important;
+        left: 2px !important;
+        width: 16px !important;
+        height: 16px !important;
+        border-radius: 50% !important;
+        background: var(--stx-text-2) !important;
+        transition: transform var(--stx-dur-fast) var(--stx-ease), background-color var(--stx-dur-fast) var(--stx-ease) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] label.checkbox > input[type="checkbox"]:checked {
+        background-color: var(--stx-accent) !important;
+        border-color: var(--stx-accent) !important;
+        background-image: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] label.checkbox > input[type="checkbox"]:checked::before {
+        background: #ffffff !important;
+        transform: translateX(16px) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .flexGap10:has(> div > .range-block-range > input[name="group"]) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .flexGap10:has(> div > .range-block-range > select[name="characterFilter"]) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .flexGap10:has(> div > .range-block-range > select[name="characterFilter"]) {
         flex-direction: column !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .flexGap10 > div:has(> .range-block-range > select:is([name="characterFilter"], [name="triggers"])) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .flexGap10 > div:has(> .range-block-range > select:is([name="characterFilter"], [name="triggers"])) {
         width: 100% !important;
         flex: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) dialog.popup {
-        inset: 0 !important;
-        margin: auto !important;
+    html body.stx-shell:not(#_):not(#__) dialog.popup,
+    html body.stx-shell:not(#_):not(#__) #character_popup,
+    html body.stx-shell:not(#_):not(#__) #dialogue_popup,
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup {
         box-sizing: border-box !important;
         width: calc(100% - 20px) !important;
         max-width: calc(100% - 20px) !important;
         max-height: calc(100% - 24px) !important;
         padding: 16px 14px !important;
-        border-radius: 13px !important;
+        border-radius: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup > .flex-container:first-child,
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_popup_header {
+        flex-wrap: wrap !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_search {
+        flex: 1 1 100% !important;
+        order: 10 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) dialog.popup {
+        inset: 0 !important;
+        margin: auto !important;
     }
     html body.stx-shell #stx-palette-dim {
         padding-top: 12px;

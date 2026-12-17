@@ -23,6 +23,17 @@ let raf = 0;
 let charKey = '';
 let tagTimer = 0;
 let notesTimer = 0;
+let advCleanup = null;
+let ovCleanup = null;
+let pendingOverrideTs = 0;
+
+const ADV_SECTIONS = [
+    { id: 'personality_div',   title: '角色设定摘要', field: 'personality_textarea', kind: 'text' },
+    { id: 'scenario_div',      title: '情景',         field: 'scenario_textarea',    kind: 'text' },
+    { id: 'depth_prompt_div',  title: '角色备注',     field: 'depth_prompt_prompt',  kind: 'depth' },
+    { id: 'talkativeness_div', title: '发言频率',     field: 'talkativeness_slider', kind: 'slider' },
+    { id: 'mes_example_div',   title: '对话示例',     field: 'mes_example_textarea', kind: 'text' },
+];
 
 const $id = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -160,6 +171,8 @@ export function mount() {
 
     panel.addEventListener('click', onPanelClick);
     $id('tags_div')?.addEventListener('focusout', onTagFocusOut);
+    mountAdvPopup();
+    mountOverridePopupObserver();
 
     const mo = new MutationObserver(() => scheduleRender());
     mo.observe(panel, { attributes: true, attributeFilter: ['data-menu-type'] });
@@ -181,6 +194,11 @@ export function unmount() {
     raf = 0;
     observers.forEach(o => o.disconnect());
     observers = [];
+    advCleanup?.();
+    advCleanup = null;
+    ovCleanup?.();
+    ovCleanup = null;
+    pendingOverrideTs = 0;
     panel?.removeEventListener('click', onPanelClick);
     $id('tags_div')?.removeEventListener('focusout', onTagFocusOut);
     closeMenu();
@@ -286,7 +304,9 @@ function renderChar(c) {
         delete panel.dataset.stxNotes;
         if (ui.desc) setCardCollapsed(ui.desc, true);
         if (ui.first) setCardCollapsed(ui.first, true);
+        resetAdvFolds();
     }
+    syncAdvPopup();
 
     // Hero portrait & title
     const img = ui.hero.querySelector('img');
@@ -424,7 +444,18 @@ function openMoreMenu(anchor) {
         { label: '替换 / 更新角色卡…', icon: 'refresh', disabled: inGroup, onSelect: () => pickManagement('replace_update') },
         { separator: true },
         { label: '转为群聊', icon: 'users', disabled: inGroup, onSelect: () => clickSt('#option_convert_to_group') },
-        { label: '角色设置覆盖…', icon: 'sliders', disabled: inGroup, onSelect: () => pickManagement('set_chat_character_settings') },
+        {
+            label: '角色设置覆盖…',
+            icon: 'sliders',
+            disabled: inGroup,
+            onSelect: () => {
+                pendingOverrideTs = Date.now();
+                pickManagement('set_chat_character_settings');
+                setTimeout(scanOverridePopups, 50);
+                setTimeout(scanOverridePopups, 180);
+                setTimeout(scanOverridePopups, 400);
+            },
+        },
         { label: '转为人设', icon: 'contact', onSelect: () => pickManagement('convert_to_persona') },
         { label: '导入卡内世界书', icon: 'file-input', onSelect: () => pickManagement('import_character_info') },
         { label: '打开来源链接', icon: 'globe', disabled: !srcOpt || srcOpt.disabled, onSelect: () => pickManagement('character_source') },
@@ -506,11 +537,359 @@ function onPanelClick(e) {
     if (act === 'persona') { openSettings('persona'); return; }
     if (act === 'charworld') { pickManagement('set_character_world'); return; }
     if (act === 'notes') { toggleNotes(); return; }
-    if (act === 'adv') { clickSt('#advanced_div'); return; }
+    if (act === 'adv') {
+        resetAdvFolds();
+        clickSt('#advanced_div');
+        requestAnimationFrame(syncAdvPopup);
+        return;
+    }
     if (act === 'chatworld') { clickSt('.chat_lorebook_button'); return; }
     if (act === 'an') { clickSt('#option_toggle_AN'); setTimeout(scheduleRender, 50); return; }
     if (act === 'wi') { openSettings('wi'); return; }
     if (act === 'history') { clickSt('#option_select_chat'); return; }
     if (act === 'cfg') { clickSt('#option_toggle_CFG'); setTimeout(scheduleRender, 50); return; }
     if (act === 'ext') { openSettings('ext'); return; }
+}
+
+// ---------------------------------------------------------------- Advanced Definitions (#character_popup)
+function mountAdvPopup() {
+    const popup = $id('character_popup');
+    if (!popup) return;
+    const headers = [];
+
+    for (const sec of ADV_SECTIONS) {
+        const box = $id(sec.id);
+        if (!box) continue;
+        const hd = addNode('button', 'stx-adv-hd');
+        hd.innerHTML = `${icon('chevron-right', 14, 'stx-adv-chev')}`
+            + `<span class="stx-adv-title">${sec.title}</span>`
+            + `<span class="stx-adv-meta"></span>`;
+        hd.setAttribute('aria-expanded', 'false');
+        const onToggle = e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const folded = box.dataset.stxAdvFold !== '0';
+            box.dataset.stxAdvFold = folded ? '0' : '1';
+            hd.setAttribute('aria-expanded', String(folded));
+        };
+        hd.addEventListener('click', onToggle);
+        box.prepend(hd);
+        box.dataset.stxAdvFold = '1';
+        headers.push({ sec, box, hd, onToggle });
+    }
+
+    const onInput = () => syncAdvPopup();
+    popup.addEventListener('input', onInput, true);
+    popup.addEventListener('change', onInput, true);
+
+    // Sync whenever ST reveals #character_popup (via style/class change)
+    const popMo = new MutationObserver(() => syncAdvPopup());
+    popMo.observe(popup, { attributes: true, attributeFilter: ['style', 'class'] });
+
+    ui.advHeaders = headers;
+    syncAdvPopup();
+
+    advCleanup = () => {
+        popMo.disconnect();
+        popup.removeEventListener('input', onInput, true);
+        popup.removeEventListener('change', onInput, true);
+        for (const { box, hd, onToggle } of headers) {
+            hd.removeEventListener('click', onToggle);
+            delete box.dataset.stxAdvFold;
+        }
+        ui.advHeaders = null;
+    };
+}
+
+function resetAdvFolds() {
+    for (const { box, hd } of ui.advHeaders || []) {
+        box.dataset.stxAdvFold = '1';
+        hd.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function syncAdvPopup() {
+    for (const { sec, hd } of ui.advHeaders || []) {
+        const meta = hd.querySelector('.stx-adv-meta');
+        if (!meta) continue;
+        const field = $id(sec.field);
+        if (sec.kind === 'slider') {
+            const v = parseFloat(field?.value ?? '0.5');
+            const pct = Number.isFinite(v) ? Math.round(v * 100) : 50;
+            meta.textContent = `${pct}%`;
+            meta.classList.toggle('is-filled', pct !== 50);
+            continue;
+        }
+        const raw = String(field?.value || '').trim();
+        if (!raw) {
+            meta.textContent = '未填写';
+            meta.classList.remove('is-filled');
+            continue;
+        }
+        const clean = cleanCardText(raw).replace(/\s+/g, ' ');
+        const snippet = clean.length > 26 ? clean.slice(0, 26) + '…' : clean;
+        if (sec.kind === 'depth') {
+            const depth = $id('depth_prompt_depth')?.value ?? '4';
+            meta.textContent = `@${depth} · ${snippet}`;
+        } else {
+            meta.textContent = snippet;
+        }
+        meta.classList.add('is-filled');
+    }
+}
+
+// ---------------------------------------------------------------- Chat Character Settings Override Popup
+const OV_TITLE_RE = /角色设置覆盖|角色覆盖设置|character settings override|chat character settings/i;
+const OV_FIELD_RE = /override|scenario|mes_example|system_prompt|post_history|character_settings/i;
+const OV_REMOVE_RE = /移除|清除|重置|删除|remove|clear|reset/i;
+
+function isOverridePopup(dlg) {
+    if (!(dlg instanceof HTMLElement) || !dlg.matches('dialog.popup') || dlg.dataset.stxOvMounted) return false;
+    const content = dlg.querySelector('.popup-content');
+    if (!content) return false;
+    const textareas = [...content.querySelectorAll('textarea:not(.select2-search__field)')];
+    if (textareas.length < 2) return false;
+    if (Date.now() - pendingOverrideTs < 2000) return true;
+    const head = content.querySelector('h1, h2, h3, h4, .popup-header, strong, b');
+    if (head && OV_TITLE_RE.test(head.textContent || '')) return true;
+    if (OV_TITLE_RE.test((content.textContent || '').slice(0, 120))) return true;
+    return textareas.some(ta => OV_FIELD_RE.test(`${ta.id} ${ta.name} ${ta.className}`));
+}
+
+function findSingleTextareaCard(ta, content) {
+    let best = null;
+    let cur = ta.parentElement;
+    while (cur && cur !== content && cur !== document.body) {
+        if (cur.querySelectorAll('textarea:not(.select2-search__field)').length === 1 && !cur.querySelector('.stx-ov-top')) {
+            best = cur;
+        } else {
+            break;
+        }
+        cur = cur.parentElement;
+    }
+    return best;
+}
+
+function isStopSibling(el) {
+    return !el || el.tagName === 'TEXTAREA' || el.tagName === 'HR'
+        || el.classList.contains('stx-ov-card')
+        || el.classList.contains('stx-ov-top')
+        || el.classList.contains('stx-ov-sub');
+}
+
+function collectPrecedingLabelNodes(anchor) {
+    const out = [];
+    let cur = anchor.previousElementSibling;
+    while (cur && !isStopSibling(cur) && !cur.querySelector('textarea')) {
+        out.unshift(cur);
+        const isTrailingTool = cur.tagName === 'I' || cur.tagName === 'SVG' || cur.tagName === 'A'
+            || cur.classList.contains('editor_maximize') || cur.classList.contains('notes-link');
+        if (!isTrailingTool) break;
+        cur = cur.previousElementSibling;
+    }
+    return out;
+}
+function extractFieldTitle(labelEls, ta) {
+    const list = Array.isArray(labelEls) ? labelEls : (labelEls ? [labelEls] : []);
+    const parts = [];
+    for (const el of list) {
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('i, svg, button, .editor_maximize, .notes-link, small').forEach(n => n.remove());
+        const t = String(clone.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) parts.push(t);
+    }
+    const raw = parts.join(' ').trim();
+    if (raw) {
+        const clean = raw.split(/\s*[—–]\s*/)[0].trim();
+        if (clean) return clean;
+    }
+    const ph = String(ta.getAttribute('placeholder') || '').replace(/^在此输入|^输入|^enter\s+/i, '').replace(/[.…]+$/, '').trim();
+    return ph || '覆写项';
+}
+
+function enhanceOverridePopup(dlg) {
+    if (!isOverridePopup(dlg)) return;
+    dlg.dataset.stxOvMounted = '1';
+    dlg.classList.add('stx-ov-popup');
+
+    const content = dlg.querySelector('.popup-content');
+    if (!content) return;
+
+    // 1. Tag top header bar + remove button + subtitle caption
+    const removeBtn = [...content.querySelectorAll('button, .menu_button')].find(el =>
+        !el.closest('.popup-controls')
+        && (el.querySelector('.fa-trash, .fa-trash-can, .fa-eraser') || OV_REMOVE_RE.test(el.textContent || '')),
+    );
+    let topEl = null;
+    if (removeBtn) {
+        removeBtn.classList.add('stx-ov-remove');
+        let p = removeBtn.parentElement;
+        while (p && p !== content && !p.querySelector('textarea')) {
+            topEl = p;
+            if (p.querySelector('h1, h2, h3, h4, strong, b, span')) break;
+            p = p.parentElement;
+        }
+    }
+    if (!topEl) {
+        const hEl = content.querySelector('h1, h2, h3, h4');
+        if (hEl && !hEl.querySelector('textarea')) topEl = hEl.parentElement && hEl.parentElement !== content && !hEl.parentElement.querySelector('textarea') ? hEl.parentElement : hEl;
+    }
+    if (topEl && topEl !== content) topEl.classList.add('stx-ov-top');
+
+    // Subtitle paragraph right after top header
+    const subCandidate = topEl?.nextElementSibling;
+    if (subCandidate && !subCandidate.querySelector('textarea, button, .editor_maximize') && subCandidate.tagName !== 'TEXTAREA') {
+        subCandidate.classList.add('stx-ov-sub');
+    }
+
+    // 2. Turn each textarea field block into a sleek 42px default-collapsed accordion card
+    const textareas = [...content.querySelectorAll('textarea:not(.select2-search__field)')];
+    const items = [];
+
+    for (const ta of textareas) {
+        let card = findSingleTextareaCard(ta, content);
+        let labelNodes = [];
+
+        if (card) {
+            card.classList.add('stx-ov-card');
+            for (const ch of card.children) {
+                if (ch === ta || ch.contains(ta)) break;
+                if (!ch.classList.contains('stx-adv-hd')) labelNodes.push(ch);
+            }
+            // If ST wrapped only the textarea without its label row, pull the preceding label row inside the card
+            if (!labelNodes.length) {
+                const pulled = collectPrecedingLabelNodes(card);
+                for (const el of pulled) {
+                    el.dataset.stxOvPulled = '1';
+                    card.insertBefore(el, card.firstChild);
+                    labelNodes.push(el);
+                }
+            }
+        } else {
+            // Flat siblings: wrap [labelSiblings, ta] together in-place inside the same parent
+            labelNodes = collectPrecedingLabelNodes(ta);
+            card = guard(h('div', 'stx-ov-card stx-ov-wrap'));
+            const anchor = labelNodes[0] || ta;
+            anchor.parentNode.insertBefore(card, anchor);
+            for (const el of labelNodes) card.append(el);
+            card.append(ta);
+        }
+
+        if (labelNodes.length === 1) {
+            labelNodes[0].classList.add('stx-ov-label');
+        } else if (labelNodes.length > 1) {
+            const lblWrap = guard(h('div', 'stx-ov-label stx-ov-lblwrap'));
+            card.insertBefore(lblWrap, labelNodes[0]);
+            for (const el of labelNodes) lblWrap.append(el);
+        }
+
+        const title = extractFieldTitle(labelNodes, ta);
+        const hd = guard(h('button', 'stx-adv-hd stx-ov-hd'));
+        hd.type = 'button';
+        hd.innerHTML = `${icon('chevron-right', 14, 'stx-adv-chev')}`
+            + `<span class="stx-adv-title"></span>`
+            + `<span class="stx-adv-meta"></span>`;
+        hd.querySelector('.stx-adv-title').textContent = title;
+        hd.setAttribute('aria-expanded', 'false');
+
+        hd.addEventListener('click', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const folded = card.dataset.stxOvFold !== '0';
+            card.dataset.stxOvFold = folded ? '0' : '1';
+            hd.setAttribute('aria-expanded', String(folded));
+        });
+
+        card.prepend(hd);
+        card.dataset.stxOvFold = '1';
+        items.push({ card, hd, ta });
+    }
+
+    const syncAll = () => {
+        for (const { hd, ta } of items) {
+            const meta = hd.querySelector('.stx-adv-meta');
+            if (!meta) continue;
+            const raw = String(ta.value || '').trim();
+            if (!raw) {
+                meta.textContent = '未覆盖';
+                meta.classList.remove('is-filled');
+            } else {
+                const clean = cleanCardText(raw).replace(/\s+/g, ' ');
+                meta.textContent = clean.length > 24 ? `${clean.slice(0, 24)}…` : clean;
+                meta.classList.add('is-filled');
+            }
+        }
+    };
+
+    dlg.addEventListener('input', syncAll, true);
+    dlg.addEventListener('change', syncAll, true);
+    if (removeBtn) {
+        removeBtn.addEventListener('click', () => {
+            setTimeout(syncAll, 60);
+            setTimeout(syncAll, 260);
+        });
+    }
+
+    syncAll();
+    requestAnimationFrame(syncAll);
+    setTimeout(syncAll, 120);
+}
+
+function scanOverridePopups() {
+    for (const dlg of document.querySelectorAll('dialog.popup')) {
+        if (isOverridePopup(dlg)) enhanceOverridePopup(dlg);
+    }
+}
+
+function scheduleEnhancePopup(dlg) {
+    enhanceOverridePopup(dlg);
+    if (!dlg.dataset.stxOvMounted) {
+        requestAnimationFrame(() => enhanceOverridePopup(dlg));
+        setTimeout(() => enhanceOverridePopup(dlg), 90);
+    }
+}
+
+function mountOverridePopupObserver() {
+    const mo = new MutationObserver(recs => {
+        for (const r of recs) {
+            for (const n of r.addedNodes) {
+                if (!(n instanceof HTMLElement)) continue;
+                if (n.matches('dialog.popup')) scheduleEnhancePopup(n);
+                else if (n.querySelector) {
+                    for (const dlg of n.querySelectorAll('dialog.popup')) scheduleEnhancePopup(dlg);
+                }
+            }
+        }
+    });
+    mo.observe(document.body, { childList: true });
+    scanOverridePopups();
+
+    ovCleanup = () => {
+        mo.disconnect();
+        for (const dlg of document.querySelectorAll('dialog.popup.stx-ov-popup')) {
+            dlg.classList.remove('stx-ov-popup');
+            delete dlg.dataset.stxOvMounted;
+            dlg.querySelectorAll('.stx-ov-hd').forEach(el => el.remove());
+            dlg.querySelectorAll('.stx-ov-lblwrap').forEach(w => {
+                while (w.firstChild) w.parentNode.insertBefore(w.firstChild, w);
+                w.remove();
+            });
+            dlg.querySelectorAll('[data-stx-ov-pulled]').forEach(el => {
+                delete el.dataset.stxOvPulled;
+                const card = el.closest('.stx-ov-card');
+                if (card?.parentNode) card.parentNode.insertBefore(el, card);
+            });
+            dlg.querySelectorAll('.stx-ov-wrap').forEach(w => {
+                while (w.firstChild) w.parentNode.insertBefore(w.firstChild, w);
+                w.remove();
+            });
+            dlg.querySelectorAll('.stx-ov-card').forEach(c => {
+                c.classList.remove('stx-ov-card');
+                delete c.dataset.stxOvFold;
+            });
+            dlg.querySelectorAll('.stx-ov-top, .stx-ov-sub, .stx-ov-remove, .stx-ov-label').forEach(el => {
+                el.classList.remove('stx-ov-top', 'stx-ov-sub', 'stx-ov-remove', 'stx-ov-label');
+            });
+        }
+    };
 }

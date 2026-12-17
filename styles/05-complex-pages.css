@@ -23,11 +23,75 @@ html body.stx-shell #WorldInfo #wi-holder {
     margin: 0 !important;
 }
 
-/* Hide mobile-only disclosure/summary elements on desktop */
+/* Hide mobile-only disclosure/summary/label elements on desktop */
 html body.stx-shell #WorldInfo .stx-wi-active,
 html body.stx-shell #WorldInfo .stx-wi-summary,
-html body.stx-shell #WorldInfo .stx-wi-entry-more {
+html body.stx-shell #WorldInfo .stx-wi-entry-more,
+html body.stx-shell #WorldInfo .stx-wi-label {
     display: none;
+}
+
+/* Modern Label-Left / Pill-Switch-Right Rows inside World Info & Persona Management */
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+    padding: 5px 2px !important;
+    color: var(--stx-text-1) !important;
+    font-size: var(--stx-ui-sm) !important;
+    line-height: 1.4 !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label + label.checkbox_label {
+    border-top: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > :is(span, small) {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: inherit !important;
+    color: inherit !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"] {
+    order: 99 !important;
+    position: relative !important;
+    flex: none !important;
+    margin-left: auto !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background-color: var(--stx-bg-subtle) !important;
+    background-image: none !important;
+    transition: background-color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"]::before {
+    display: block !important;
+    content: "" !important;
+    position: absolute !important;
+    top: 2px !important;
+    left: 2px !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    background: var(--stx-text-2) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+    transition: transform var(--stx-dur-fast) var(--stx-ease),
+                background-color var(--stx-dur-fast) var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"]:checked {
+    background-color: var(--stx-accent) !important;
+    border-color: var(--stx-accent) !important;
+    background-image: none !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"]:checked::before {
+    background: #ffffff !important;
+    transform: translateX(16px) !important;
 }
 
 /* Top Global Block: stacked vertically inside a clean elevated surface card */
@@ -163,8 +227,10 @@ html body.stx-shell:not(#_):not(#__) #WorldInfo #world_info_pagination:empty {
     display: none !important;
 }
 
-/* Move secondary clutter icons neatly into the `操作` dropdown menu */
+/* Move secondary & book-management clutter neatly into the `操作` dropdown menu */
 html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced :is(
+    #world_create_button,
+    #world_import_button,
     #world_popup_export,
     #world_popup_name_button,
     #world_duplicate,
@@ -173,7 +239,8 @@ html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced :is(
     #CloseAllWIEntries,
     #world_backfill_memos,
     #world_apply_current_sorting
-) {
+),
+html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup > .flex-container > small {
     display: none !important;
 }
 
@@ -277,6 +344,42 @@ html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .inline-drawer-head
 html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .inline-drawer-content {
     padding: 10px 12px 12px !important;
     border-top: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .world_entry_thin_controls {
+    gap: 6px !important;
+    min-width: 0;
+    align-items: center !important;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .world_entry_thin_controls > .inline-drawer-toggle {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center;
+    justify-content: center;
+    width: 20px !important;
+    height: 30px !important;
+    margin: 0 !important;
+    color: var(--stx-text-3) !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .killSwitch {
+    display: inline-flex !important;
+    flex: none !important;
+    align-items: center;
+    justify-content: center;
+    width: 24px !important;
+    height: 30px !important;
+    font-size: 17px !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .killSwitch.fa-toggle-on {
+    color: var(--stx-success) !important;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .killSwitch.fa-toggle-off {
+    color: var(--stx-text-3) !important;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry :is(.WIEntryTitleAndStatus, .WIEnteryHeaderControls) {
+    gap: 6px !important;
+    min-width: 0;
 }
 
 /* Fixed Entry Row Columns Matching #WIEntryHeaderTitlesPC */
@@ -677,15 +780,17 @@ html body.stx-shell #PersonaManagement > .flex-container > .flex-container:first
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child .menu_button {
     height: 28px !important;
-    padding: 0 10px !important;
+    padding: 0 9px !important;
     font-size: 12px !important;
     border-radius: 7px !important;
-    background: var(--stx-bg-subtle) !important;
-    border: 1px solid var(--stx-border) !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
     color: var(--stx-text-2) !important;
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child .menu_button:hover {
-    background: var(--stx-bg-elevated) !important;
+    background: var(--stx-bg-hover) !important;
+    border-color: var(--stx-border-subtle) !important;
     color: var(--stx-text-1) !important;
 }
 
@@ -811,31 +916,28 @@ html body.stx-shell #PersonaManagement #user_avatar_block {
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container,
 html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_container {
     box-sizing: border-box !important;
-    border: 1px solid var(--stx-border-subtle) !important;
+    border: 0 !important;
     border-radius: 10px !important;
     outline: none !important;
-    background: var(--stx-bg-surface) !important;
-    padding: 8px 10px !important;
+    background: transparent !important;
+    padding: 8px 9px !important;
     margin: 0 !important;
     gap: 10px !important;
     align-items: center !important;
     box-shadow: none !important;
     transition: background var(--stx-dur-fast) var(--stx-ease),
-                border-color var(--stx-dur-fast) var(--stx-ease),
                 box-shadow var(--stx-dur-fast) var(--stx-ease);
 }
 
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container:hover,
 html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_container:hover {
-    background: var(--stx-bg-elevated) !important;
-    border-color: var(--stx-border-strong) !important;
+    background: var(--stx-bg-hover) !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container.selected,
 html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_container.selected {
     background: var(--stx-accent-soft) !important;
-    border-color: var(--stx-accent) !important;
-    box-shadow: 0 0 0 1px var(--stx-accent-border) !important;
+    box-shadow: inset 0 0 0 1px var(--stx-accent) !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar {
@@ -952,13 +1054,14 @@ html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .perso
     align-items: center !important;
     justify-content: center !important;
     border-radius: 8px !important;
-    background: var(--stx-bg-surface) !important;
-    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-subtle) !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
     color: var(--stx-text-2) !important;
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .persona_controls_buttons_block .menu_button:hover {
-    background: var(--stx-bg-elevated) !important;
-    border-color: var(--stx-border-strong) !important;
+    background: var(--stx-bg-hover) !important;
+    border-color: var(--stx-border) !important;
     color: var(--stx-text-1) !important;
 }
 

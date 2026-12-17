@@ -141,6 +141,7 @@ export function mount() {
     // 3. Per-entry Strategy Labels + Mobile Collapsed Summary Rows + Entry Overflow Menu
     const originalLabels = new Map();
     const summaries = new Map();
+    const captions = new Map();
     const entryActions = [
         ['.move_entry_button', '移动或复制到…', 'chevron-right'],
         ['.duplicate_entry_button', '复制条目', 'copy'],
@@ -150,6 +151,16 @@ export function mount() {
     const syncEntries = () => {
         for (const [opt] of originalLabels) if (!list.contains(opt)) originalLabels.delete(opt);
         for (const [entry] of summaries) if (!list.contains(entry)) summaries.delete(entry);
+        for (const [cap] of captions) if (!list.contains(cap)) captions.delete(cap);
+
+        for (const cap of list.querySelectorAll('.WIEntryHeaderTitleMobile')) {
+            if (captions.has(cap) || cap.childElementCount) continue;
+            const clean = cap.textContent.replace(/\s*[:：]\s*$/, '');
+            if (clean !== cap.textContent) {
+                captions.set(cap, { orig: cap.textContent, clean });
+                cap.textContent = clean;
+            }
+        }
 
         for (const sel of list.querySelectorAll('select[name="entryStateSelector"]')) {
             for (const opt of sel.options) {
@@ -197,9 +208,13 @@ export function mount() {
                 };
                 more.addEventListener('click', onMore);
 
-                controls.append(more);
+                const labels = [
+                    guard(h('span', 'stx-wi-label stx-wi-label-on', '启用')),
+                    guard(h('span', 'stx-wi-label stx-wi-label-type', '类型')),
+                ];
+                controls.append(more, ...labels);
                 header.append(btn);
-                sum = { btn, title, badge, onOpen, more, onMore };
+                sum = { btn, title, badge, onOpen, more, onMore, labels };
                 summaries.set(entry, sum);
             }
 
@@ -265,12 +280,17 @@ export function mount() {
             s.more.removeEventListener('click', s.onMore);
             s.btn.remove();
             s.more.remove();
+            for (const lb of s.labels || []) lb.remove();
         }
         summaries.clear();
         moreBtn?.remove();
         for (const { node, orig, text } of relabels) {
             if (node.textContent === text) node.textContent = orig;
         }
+        for (const [cap, { orig, clean }] of captions) {
+            if (cap.isConnected && cap.textContent === clean) cap.textContent = orig;
+        }
+        captions.clear();
         for (const [opt, orig] of originalLabels) {
             if (opt.isConnected) opt.textContent = orig;
         }

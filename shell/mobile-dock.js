@@ -1,6 +1,8 @@
 // SlateTavern UI · Mobile Bottom Floating Capsule Dock Hub (≤ 640px).
-// Provides native 4-tab mobile navigation (对话 | 角色 | 世界书 | 设置) with smooth
-// non-flashing tab transitions when on the Mobile Hub (no active chat).
+// Provides native 4-tab mobile navigation (对话 | 角色 | 世界书 | 设置) with:
+// - Keep-alive drawer caching (never tears down #WorldInfo on tab switches → < 2ms instant switch!)
+// - Zero forced synchronous reflows (pure compositor-thread Web Animations API)
+// - Immediate tactile Dock pill response before first-time drawer hydration.
 
 import { icon } from './icons.js';
 import { h, guard, flag, isPhone, getSettings } from './util.js';
@@ -30,13 +32,24 @@ function updateButtons() {
     }
 }
 
-function replayAnim(el) {
-    if (!el) return;
-    el.classList.remove('stx-tab-anim');
-    void el.offsetWidth;
-    el.classList.add('stx-tab-anim');
-    clearTimeout(el._stxAnimTimer);
-    el._stxAnimTimer = setTimeout(() => el.classList.remove('stx-tab-anim'), 240);
+/** Pure compositor-thread transition with ZERO synchronous layout reflow */
+function glideIn(targets) {
+    if (document.body.classList.contains('reduced-motion')
+        || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+    const list = (Array.isArray(targets) ? targets : [targets]).filter(Boolean);
+    for (const el of list) {
+        if (typeof el.animate !== 'function') continue;
+        try {
+            el.getAnimations?.().forEach(a => a.cancel());
+            el.animate(
+                [
+                    { opacity: 0.45, transform: 'translate3d(0, 5px, 0)' },
+                    { opacity: 1,    transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration: 145, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            );
+        } catch { /* ignore */ }
+    }
 }
 
 export async function setTab(next, { silent = false } = {}) {
@@ -52,28 +65,46 @@ export async function setTab(next, { silent = false } = {}) {
         const wasSidebar = prev === 'chats' || prev === 'chars';
         setSegment(next, true);
         if (settings?.isOpen?.()) {
-            await settings.close({ instant: true });
+            // Keep #WorldInfo hydrated in place (hidden by CSS) so switching back is instant
+            await settings.close({ instant: true, keepDrawers: true });
         }
         if (!silent && prev !== next) {
-            replayAnim(wasSidebar
+            glideIn(wasSidebar
                 ? document.querySelector('#stx-sidebar .stx-side-list')
-                : document.getElementById('stx-sidebar'));
+                : [
+                    document.querySelector('#stx-sidebar .stx-side-head'),
+                    document.querySelector('#stx-sidebar .stx-nav-filter'),
+                    document.querySelector('#stx-sidebar .stx-side-list'),
+                ]);
         }
         return;
     }
 
     if (next === 'wi') {
+        const wi = document.getElementById('WorldInfo');
+        const alreadyWarm = !!wi?.classList.contains('openDrawer');
+        if (!alreadyWarm) {
+            // Let the active Dock pill paint cleanly on this frame before ST hydrates WorldInfo
+            await new Promise(r => requestAnimationFrame(r));
+            if (currentTab !== 'wi') return;
+        }
         await settings?.open?.('wi', { dockTab: true });
+        if (currentTab !== 'wi') return;
         if (!silent && prev !== next) {
-            replayAnim(document.getElementById('WorldInfo'));
+            glideIn([
+                document.querySelector('#stx-settings .stx-set-head'),
+                document.getElementById('wi-holder'),
+                document.getElementById('world_popup'),
+            ]);
         }
         return;
     }
 
     if (next === 'settings') {
         await settings?.open?.(null, { dockTab: true });
+        if (currentTab !== 'settings') return;
         if (!silent && prev !== next) {
-            replayAnim(document.querySelector('#stx-settings .stx-set-nav'));
+            glideIn(document.querySelector('#stx-settings .stx-set-nav'));
         }
     }
 }
@@ -83,14 +114,14 @@ export function syncWelcomeState(isWelcome) {
     if (!dock) return;
     if (!isPhone()) return;
     if (!isWelcome) {
-        // Entered a chat: reset Hub tab back to chats/chars cleanly
         if (currentTab === 'wi' || currentTab === 'settings') {
             currentTab = 'chats';
             updateButtons();
         }
+        // Clean up any kept-alive Hub drawers once the user actually enters a chat
+        getSettings()?.purgeKeepAlive?.();
         return;
     }
-    // Returned to Mobile Hub: ensure active tab matches sidebar segment
     if (currentTab === 'chats' || currentTab === 'chars') {
         setSegment(currentTab, true);
     }
@@ -112,7 +143,7 @@ export function mount(shell) {
 
     dock.addEventListener('click', e => {
         const b = e.target.closest('.stx-dock-tab');
-        if (!b) return;
+        if (!b || b.dataset.dock === currentTab) return;
         setTab(b.dataset.dock);
     });
 

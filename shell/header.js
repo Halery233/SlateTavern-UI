@@ -6,7 +6,7 @@ import {
     ctx, h, guard, fmtTime, fmtNum, clickSt, openEntry, openSettings,
     setInspector, getInspector, openPalette, modCombo, isPhone, getStBookmarks,
 } from './util.js';
-import { getRecent, isLoaded, byLastMes, avatarEl, setSegment } from './sidebar.js';
+import { getRecent, isLoaded, byLastMes, avatarEl } from './sidebar.js';
 
 let header = null;
 let welcome = null;
@@ -55,9 +55,7 @@ export function mount(shell, api) {
             <p class="stx-wel-sub">从最近对话继续，或开启一个新的故事。</p>
             <div class="stx-wel-grid"></div>
             <div class="stx-wel-actions">
-                <button type="button" class="stx-btn stx-btn-primary" data-act="continue">${icon('message-square', 15)}<span>继续聊天</span></button>
-                <button type="button" class="stx-btn" data-act="new-chat">${icon('sparkles', 15)}<span>开始新聊天</span></button>
-                <button type="button" class="stx-btn" data-act="import">${icon('file-input', 15)}<span>导入角色卡</span></button>
+                <button type="button" class="stx-btn stx-btn-primary" data-act="import">${icon('file-input', 15)}<span>导入角色卡</span></button>
                 <button type="button" class="stx-btn" data-act="settings">${icon('palette', 15)}<span>外观与主题</span></button>
             </div>
         </div>
@@ -73,9 +71,7 @@ export function mount(shell, api) {
         const b = e.target.closest('[data-act]');
         if (!b) return;
         const act = b.dataset.act;
-        if (act === 'continue') { api.setCollapsed(false); setSegment('chats'); }
-        else if (act === 'new-chat') { api.setCollapsed(false); setSegment('chars'); }
-        else if (act === 'import') clickSt('#character_import_button');
+        if (act === 'import') clickSt('#character_import_button');
         else if (act === 'settings') openSettings('look');
     });
 
