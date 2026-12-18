@@ -10,11 +10,12 @@ import {
 } from './store.js';
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
+import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './updater.js';
 import {
     h, guard, flag, toggleDrawer, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.6';
+const SHELL_VERSION = '0.4.7';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -37,6 +38,7 @@ let mobileView = 'detail';
 let navigating = false;
 let openSeq = 0;
 let closeTimer = 0;
+let unsubUpdate = null;
 let extraDrawerPages = []; // Discovered third-party drawers inside #top-settings-holder
 
 function allPages() {
@@ -140,7 +142,8 @@ export function mount() {
             <div class="stx-set-nav-foot">
                 <button type="button" class="stx-set-about-btn" data-page="about">
                     <span class="stx-set-about-left">${icon('info', 14)}<span>关于</span></span>
-                    <span class="stx-set-about-ver">v${SHELL_VERSION}</span>
+                    <span class="stx-upd-badge" data-about-badge hidden>有更新</span>
+                    <span class="stx-set-about-ver" data-about-ver>v${SHELL_VERSION}</span>
                 </button>
             </div>
         </nav>
@@ -186,7 +189,44 @@ export function mount() {
     document.body.append(dim, modal);
     renderNav('');
     syncSchemeToggle();
+    unsubUpdate = onUpdateState(() => syncUpdateIndicators());
+    syncUpdateIndicators();
     registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode, purgeKeepAlive });
+}
+
+export function checkUpdatesSilent() {
+    return checkForUpdate(SHELL_VERSION, { silent: true });
+}
+
+function syncUpdateIndicators() {
+    if (!modal) return;
+    const u = getUpdateState();
+    const footBadge = modal.querySelector('[data-about-badge]');
+    const footVer = modal.querySelector('[data-about-ver]');
+    if (footBadge) footBadge.hidden = !u.hasUpdate;
+    if (footVer) footVer.hidden = !!u.hasUpdate;
+
+    const navItem = modal.querySelector('.stx-set-nav-list [data-page="about"]');
+    if (navItem) {
+        let badge = navItem.querySelector('.stx-upd-badge');
+        if (u.hasUpdate) {
+            if (!badge) {
+                badge = h('span', 'stx-upd-badge', '有更新');
+                navItem.insertBefore(badge, navItem.querySelector('.stx-set-item-chev'));
+            }
+            const sub = navItem.querySelector('.stx-set-item-sub');
+            if (sub) sub.textContent = u.remoteVersion ? `发现新版本 v${u.remoteVersion}，点击更新` : '发现新版本，点击更新';
+        } else {
+            badge?.remove();
+            const sub = navItem.querySelector('.stx-set-item-sub');
+            if (sub) sub.textContent = '版本信息与快捷键。';
+        }
+    }
+
+    if (openNow && currentPageId === 'about') {
+        const body = modal.querySelector('.stx-set-body');
+        if (body) renderAboutPage(body, false);
+    }
 }
 
 function syncSchemeToggle() {
@@ -199,6 +239,8 @@ function syncSchemeToggle() {
 export function unmount() {
     clearTimeout(closeTimer);
     closeTimer = 0;
+    unsubUpdate?.();
+    unsubUpdate = null;
     if (openNow) {
         openNow = false;
         flag.set('stx-set-open', false);
@@ -236,6 +278,7 @@ function renderNav(filterText) {
         frag.append(btn);
     }
     listEl.replaceChildren(frag);
+    syncUpdateIndicators();
 }
 
 export async function open(pageId = null, { dockTab = false } = {}) {
@@ -725,14 +768,47 @@ function renderTauriPage(body) {
     });
 }
 
-function renderAboutPage(body) {
+function renderAboutPage(body, autoCheck = true) {
+    const u = getUpdateState();
+    let statusText = `当前版本 v${SHELL_VERSION}`;
+    let statusCls = 'stx-about-status';
+    if (u.status === 'checking') {
+        statusText = `当前 v${SHELL_VERSION} · 正在检查更新…`;
+    } else if (u.status === 'updating') {
+        statusText = `正在拉取最新代码，请稍候…`;
+    } else if (u.status === 'updated') {
+        statusText = '更新完成，刷新页面即可生效';
+        statusCls += ' is-update';
+    } else if (u.hasUpdate) {
+        statusText = u.remoteVersion
+            ? `当前 v${SHELL_VERSION} → 发现新版本 v${u.remoteVersion}`
+            : `当前 v${SHELL_VERSION} · 检测到远程新提交`;
+        statusCls += ' is-update';
+    } else if (u.status === 'up-to-date') {
+        statusText = `当前 v${SHELL_VERSION}${u.commitHash ? ` (${u.commitHash})` : ''} · 已是最新版本`;
+    } else if (u.status === 'error') {
+        statusText = u.error || '检查更新失败，请检查网络连接';
+        statusCls += ' is-error';
+    }
+
+    const actionsHtml = u.status === 'updated'
+        ? `<button type="button" class="stx-btn stx-btn-primary" data-act="reload-now">立即刷新</button>`
+        : u.hasUpdate
+            ? `<button type="button" class="stx-btn stx-btn-primary" data-act="do-update" ${u.status === 'updating' ? 'disabled' : ''}>${u.status === 'updating' ? '更新中…' : '立即更新'}</button>`
+              + `<button type="button" class="stx-btn" data-act="check-update" ${u.status === 'updating' ? 'disabled' : ''}>重新检查</button>`
+            : `<button type="button" class="stx-btn" data-act="check-update" ${u.status === 'checking' ? 'disabled' : ''}>${u.status === 'checking' ? '检查中…' : '检查更新'}</button>`;
+
     body.innerHTML = `
         <div class="stx-set-section">
             <div class="stx-set-section-title">SlateTavern UI</div>
             <div class="stx-card-group">
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">版本<small>SillyTavern / TauriTavern 界面扩展</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12.5px;color:var(--stx-text-2)">v${SHELL_VERSION}</span>
+                    <div class="stx-set-lab">版本与更新<small class="${statusCls}">${statusText}</small></div>
+                    <div class="stx-about-actions">${actionsHtml}</div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">项目仓库<small>反馈问题或查看更新说明</small></div>
+                    <a class="stx-btn" href="https://github.com/Halery233/SlateTavern-UI" target="_blank" rel="noopener noreferrer" style="text-decoration:none">GitHub</a>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>
@@ -745,4 +821,33 @@ function renderAboutPage(body) {
             </div>
         </div>
     `;
+
+    body.querySelector('[data-act="check-update"]')?.addEventListener('click', async () => {
+        const res = await checkForUpdate(SHELL_VERSION, { force: true, silent: false });
+        if (res.hasUpdate) {
+            toast('info', res.remoteVersion ? `发现新版本 v${res.remoteVersion}` : '发现新版本，点击「立即更新」即可升级');
+        } else if (res.status === 'up-to-date') {
+            toast('success', '当前已是最新版本');
+        } else if (res.error) {
+            toast('error', res.error);
+        }
+    });
+
+    body.querySelector('[data-act="do-update"]')?.addEventListener('click', async () => {
+        const res = await performUpdate();
+        if (res.ok) {
+            toast('success', 'SlateTavern UI 已更新，正在刷新页面…');
+            setTimeout(() => location.reload(), 900);
+        } else {
+            toast('error', res.error || '更新失败，请前往「扩展管理」手动更新');
+        }
+    });
+
+    body.querySelector('[data-act="reload-now"]')?.addEventListener('click', () => {
+        location.reload();
+    });
+
+    if (autoCheck && u.status === 'idle') {
+        checkForUpdate(SHELL_VERSION, { silent: false });
+    }
 }

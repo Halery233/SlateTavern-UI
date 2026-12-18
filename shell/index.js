@@ -291,6 +291,7 @@ async function onReady() {
     updateWelcome();
     await sidebar.refresh();
     later(alignPanels, 550);
+    later(() => settings.checkUpdatesSilent(), 2500);
 }
 
 export function disable({ reload = true } = {}) {

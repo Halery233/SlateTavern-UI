@@ -213,6 +213,46 @@ html body.stx-shell .stx-set-about-btn.is-active .stx-set-about-ver {
     border-color: var(--stx-accent-border);
     background: transparent;
 }
+html body.stx-shell .stx-upd-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--stx-accent-soft);
+    border: 1px solid var(--stx-accent-border);
+    color: var(--stx-accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+html body.stx-shell .stx-upd-badge[hidden],
+html body.stx-shell .stx-set-about-ver[hidden] {
+    display: none !important;
+}
+html body.stx-shell .stx-upd-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--stx-accent);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-about-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+html body.stx-shell .stx-about-status.is-update {
+    color: var(--stx-accent) !important;
+    font-weight: 540;
+}
+html body.stx-shell .stx-about-status.is-error {
+    color: var(--stx-danger) !important;
+}
 
 html body.stx-shell .stx-set-item-ic {
     display: inline-flex;

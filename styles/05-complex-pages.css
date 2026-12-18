@@ -743,8 +743,31 @@ html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_p
 html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt:hover {
     background: var(--stx-bg-hover) !important;
 }
-html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled {
-    opacity: 0.52;
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled {
+    opacity: 1 !important;
+    filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled > *,
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled :is(
+    .completion_prompt_manager_prompt_name,
+    .completion_prompt_manager_prompt_name a,
+    .completion_prompt_manager_prompt_name span,
+    .prompt_manager_prompt_tokens
+) {
+    opacity: 1 !important;
+    filter: none !important;
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name {
+    opacity: 0.76 !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_disabled .completion_prompt_manager_prompt_name {
+    color: var(--stx-text-2) !important;
+    opacity: 0.82 !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_disabled) .completion_prompt_manager_prompt_name {
+    color: var(--stx-text-1) !important;
+    font-weight: 520;
 }
 
 /* Prompt Editor Modal (#completion_prompt_manager_popup) */
