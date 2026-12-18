@@ -15,7 +15,7 @@ import {
     h, guard, flag, toggleDrawer, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.7';
+const SHELL_VERSION = '0.4.8';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -803,7 +803,7 @@ function renderAboutPage(body, autoCheck = true) {
             <div class="stx-set-section-title">SlateTavern UI</div>
             <div class="stx-card-group">
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">版本与更新<small class="${statusCls}">${statusText}</small></div>
+                    <div class="stx-set-lab">版本与更新<small class="${statusCls}" data-about-status></small></div>
                     <div class="stx-about-actions">${actionsHtml}</div>
                 </div>
                 <div class="stx-set-row">
@@ -821,6 +821,9 @@ function renderAboutPage(body, autoCheck = true) {
             </div>
         </div>
     `;
+
+    const statusEl = body.querySelector('[data-about-status]');
+    if (statusEl) statusEl.textContent = statusText;
 
     body.querySelector('[data-act="check-update"]')?.addEventListener('click', async () => {
         const res = await checkForUpdate(SHELL_VERSION, { force: true, silent: false });

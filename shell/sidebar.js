@@ -507,7 +507,7 @@ function renderChars(frag) {
 
     for (const { ch, idx } of chars) {
         const row = h('div', 'stx-row');
-        if (!c.groupId && Number(c.characterId) === idx) row.classList.add('is-active');
+        if (!c.groupId && c.characterId !== undefined && c.characterId !== null && String(c.characterId) === String(idx)) row.classList.add('is-active');
         row.dataset.kind = 'char';
         row.dataset.idx = String(idx);
         row.tabIndex = 0;

@@ -151,8 +151,11 @@ export async function loadCustomFonts() {
         const store = await getTauriStore();
         if (store) {
             try {
-                const blob = await store.getBlob({ namespace: STORE_NS, table: STORE_TABLE, key });
-                if (blob) buf = await blob.arrayBuffer();
+                const raw = await store.getBlob({ namespace: STORE_NS, table: STORE_TABLE, key });
+                const blob = raw?.data ?? raw;
+                if (blob instanceof ArrayBuffer) buf = blob;
+                else if (ArrayBuffer.isView(blob)) buf = blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength);
+                else if (typeof blob?.arrayBuffer === 'function') buf = await blob.arrayBuffer();
             } catch { /* try IDB */ }
         }
         if (!buf) {

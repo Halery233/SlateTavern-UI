@@ -38,7 +38,7 @@ export function mount(api) {
             if (getPalette()?.isOpen?.()) { getPalette().close(); e.stopPropagation(); return; }
             // Do not close Settings modal if a native popup or TavernHelper modal is on top
             if (document.querySelector('dialog.popup[open], .TH-popup, #completion_prompt_manager_popup[style*="display: block"], #character_popup[style*="display: block"]')) return;
-            if (getSettings()?.isMobileDetail?.()) { getSettings().showMobileMenu(); e.stopPropagation(); return; }
+            if (getSettings()?.canGoBackToMenu?.()) { getSettings().showMobileMenu(); e.stopPropagation(); return; }
             if (getSettings()?.isOpen?.()) { getSettings().close(); e.stopPropagation(); return; }
         }
     };

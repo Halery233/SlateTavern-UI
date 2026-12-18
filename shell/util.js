@@ -248,15 +248,30 @@ export async function openEntry(entry) {
     if (entry.group) {
         const c = ctx();
         if (String(c.groupId) === String(entry.group) && (!targetFile || getCurrentChatId() === targetFile)) return;
-        if (typeof sg.openGroupChat === 'function') await sg.openGroupChat(entry.group, targetFile);
-        else await openGroup(entry.group);
+        if (String(c.groupId) !== String(entry.group)) {
+            await openGroup(entry.group);
+            if (String(ctx().groupId) !== String(entry.group)) {
+                toast('info', '正在生成，请稍后再切换');
+                return;
+            }
+        }
+        if (targetFile && getCurrentChatId() !== targetFile && typeof sg.openGroupChat === 'function') {
+            await sg.openGroupChat(entry.group, targetFile);
+        }
     } else {
         const idx = charIndex(entry.avatar);
-        if (idx < 0) return;
+        if (idx < 0) {
+            toast('warning', '未找到对应的角色卡');
+            return;
+        }
         const c = ctx();
-        const sameChar = !c.groupId && Number(c.characterId) === idx;
+        const sameChar = !c.groupId && c.characterId !== undefined && c.characterId !== null && String(c.characterId) === String(idx);
         if (!sameChar && typeof sc.selectCharacterById === 'function') {
             await sc.selectCharacterById(String(idx));
+            if (ctx().groupId || String(ctx().characterId) !== String(idx)) {
+                toast('info', '正在生成，请稍后再切换');
+                return;
+            }
         }
         // Skip redundant second chat load if selectCharacterById already opened this exact chat file
         if (targetFile && getCurrentChatId() !== targetFile && typeof sc.openCharacterChat === 'function') {
@@ -273,22 +288,29 @@ export async function startTempChat() {
 
 export async function renameEntry(entry, newName) {
     const { stScript: sc } = await loadStCore();
-    if (typeof sc.renameGroupOrCharacterChat === 'function') {
-        await sc.renameGroupOrCharacterChat({
-            characterId: entry.group ? undefined : charIndex(entry.avatar),
-            groupId: entry.group || undefined,
-            oldFileName: stem(entry.file_name),
-            newFileName: newName,
-        });
+    if (typeof sc.renameGroupOrCharacterChat !== 'function') {
+        throw new Error('当前酒馆版本不支持直接重命名');
     }
+    const idx = entry.group ? undefined : charIndex(entry.avatar);
+    if (!entry.group && idx < 0) throw new Error('未找到对应的角色卡');
+    await sc.renameGroupOrCharacterChat({
+        characterId: idx,
+        groupId: entry.group || undefined,
+        oldFileName: stem(entry.file_name),
+        newFileName: newName,
+    });
 }
 
 export async function deleteEntry(entry) {
     const { stScript: sc, stGroups: sg } = await loadStCore();
-    if (entry.group && typeof sg.deleteGroupChatByName === 'function') {
+    if (entry.group) {
+        if (typeof sg.deleteGroupChatByName !== 'function') throw new Error('当前酒馆版本不支持直接删除群组对话');
         await sg.deleteGroupChatByName(entry.group, stem(entry.file_name));
-    } else if (typeof sc.deleteCharacterChatByName === 'function') {
-        await sc.deleteCharacterChatByName(stem(entry.file_name), entry.avatar);
+    } else {
+        if (typeof sc.deleteCharacterChatByName !== 'function') throw new Error('当前酒馆版本不支持直接删除角色对话');
+        const idx = charIndex(entry.avatar);
+        if (idx < 0) throw new Error('未找到对应的角色卡');
+        await sc.deleteCharacterChatByName(idx, stem(entry.file_name));
     }
 }
 

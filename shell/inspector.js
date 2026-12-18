@@ -318,7 +318,8 @@ function renderChar(c) {
     nameEl.title = ch.name || '';
 
     // Favorite state
-    const isFav = !!$id('favorite_button')?.classList.contains('fav_on') || ch.fav === true || ch.fav === 'true';
+    const favBtn = $id('favorite_button');
+    const isFav = favBtn ? favBtn.classList.contains('fav_on') : (ch.fav === true || ch.fav === 'true');
     ui.qacts.querySelector('[data-insp-act="fav"]')?.classList.toggle('is-fav', isFav);
 
     // Description & First Message cards

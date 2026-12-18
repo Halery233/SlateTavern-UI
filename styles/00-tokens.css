@@ -124,6 +124,7 @@ html body.stx-shell {
     --stx-success: #22c55e;
     --stx-warning: #f59e0b;
     --stx-danger: #ef4444;
+    --stx-danger-soft: color-mix(in srgb, var(--stx-danger) 14%, transparent);
     --stx-quote: #8ec8ff;
     --stx-italic: #b4b9c8;
 

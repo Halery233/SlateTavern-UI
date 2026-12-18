@@ -391,7 +391,7 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"])
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipe_right {
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipe_right:not([style*="display: none"]) {
     position: static !important;
     display: flex !important;
     align-items: center !important;
