@@ -2249,7 +2249,16 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         margin-bottom: 0 !important;
     }
     html body.stx-shell #chat > .mes .mes_buttons {
-        opacity: 0.78;
+        opacity: 0.85;
+    }
+    html body.stx-shell[data-stx-scheme="light"] #chat > .mes .mes_buttons {
+        opacity: 0.94;
+    }
+    html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.stx-day {
+        margin-top: 36px !important;
+    }
+    html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.stx-day::before {
+        top: -28px;
     }
     html body.stx-shell #stx-jump-latest {
         right: 12px;
@@ -3156,16 +3165,18 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         border-top: 1px solid var(--stx-border-subtle) !important;
     }
 
-    /* Collapsed Mobile Entry: single clean tappable row (Title · Status Badge · Chevron) */
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down) {
+    /* Collapsed Mobile Entry: single clean tappable row (Title · Status Badge · Chevron).
+       Strictly guarded by .stx-wb-enhanced AND :has(> .stx-wi-summary) so native controls are
+       NEVER hidden into blank boxes if JS has not injected the summary row yet. */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down):has(> .stx-wi-summary) {
         padding: 0 !important;
         gap: 0 !important;
         min-height: var(--stx-wi-row) !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down) > :not(.stx-wi-summary) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down):has(> .stx-wi-summary) > :not(.stx-wi-summary) {
         display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .inline-drawer-header:has(.inline-drawer-toggle.down) > .stx-wi-summary {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .inline-drawer-header:has(.inline-drawer-toggle.down) > .stx-wi-summary {
         display: flex !important;
         align-items: center;
         gap: 8px;
@@ -3232,7 +3243,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 10px var(--stx-wi-inset) 0 !important;
         min-height: 0 !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) > :is(i.menu_button, .stx-wi-summary) {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) > :is(i.menu_button, .stx-wi-summary) {
         display: none !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .world_entry_thin_controls {
@@ -3463,8 +3474,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup,
     html body.stx-shell:not(#_):not(#__) #character_popup,
-    html body.stx-shell:not(#_):not(#__) #dialogue_popup,
-    html body.stx-shell:not(#_):not(#__) #select_chat_popup {
+    html body.stx-shell:not(#_):not(#__) #dialogue_popup {
         box-sizing: border-box !important;
         width: calc(100% - 20px) !important;
         max-width: calc(100% - 20px) !important;
@@ -3472,13 +3482,74 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 16px 14px !important;
         border-radius: 14px !important;
     }
+    /* Full-Screen Native Mobile Sheet for Switch Chat Files (#select_chat_popup) */
+    html body.stx-shell:not(#_):not(#__) #shadow_select_chat_popup {
+        padding: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup {
+        position: fixed !important;
+        inset: 0 !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        transform: none !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: var(--stx-bg-canvas) !important;
+        padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup:not([style*="display: none"]) {
+        display: flex !important;
+        flex-direction: column !important;
+    }
     html body.stx-shell:not(#_):not(#__) #select_chat_popup > .flex-container:first-child,
     html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_popup_header {
         flex-wrap: wrap !important;
+        gap: 8px 6px !important;
+        flex-shrink: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup #selectChatPopupHeaderText {
+        flex: 1 1 calc(100% - 68px) !important;
+        min-width: 0 !important;
+        order: 1 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        font-size: 17px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup :is(.notes-link, .fa-circle-question) {
+        order: 2 !important;
+        flex-shrink: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_cross {
+        order: 3 !important;
+        margin-left: auto !important;
+        width: 32px !important;
+        height: 32px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup > :not(#select_chat_div) :is(.menu_button, #newChatFromManageScreenButton, #chat_import_button) {
+        order: 5 !important;
+        flex: 1 1 auto !important;
     }
     html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_search {
         flex: 1 1 100% !important;
         order: 10 !important;
+        height: 36px !important;
+        min-height: 36px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_div {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup {
         inset: 0 !important;

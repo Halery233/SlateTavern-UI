@@ -141,6 +141,7 @@ function watchDrawers() {
                 header.syncInspectorButton(nowOpen);
                 inspector.sync();
             } else if (el.id) {
+                if (el.id === 'WorldInfo' && nowOpen) worldbook.ensureMounted();
                 getSettings()?.syncDrawerState?.(el.id, nowOpen);
             }
         }
@@ -284,6 +285,8 @@ async function onReady() {
     sidebar.updateFooter();
     header.updateTitle();
     composer.updateModel();
+    worldbook.ensureMounted();
+    prompt.ensureMounted();
     reading.decorate();
     updateWelcome();
     await sidebar.refresh();

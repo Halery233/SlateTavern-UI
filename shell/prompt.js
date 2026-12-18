@@ -3,12 +3,30 @@
 // keeping SillyTavern's native <select> authoritative.
 
 let cleanup = null;
+let mountedPopup = null;
+
+export function ensureMounted() {
+    if (mountedPopup?.isConnected) return;
+    mount();
+}
 
 export function mount() {
     unmount();
     const popup = document.getElementById('completion_prompt_manager_popup');
     const select = document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger');
-    if (!popup || !select) return;
+    if (!popup || !select) {
+        const waitMo = new MutationObserver(() => {
+            if (document.getElementById('completion_prompt_manager_popup')
+                && document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger')) {
+                waitMo.disconnect();
+                mount();
+            }
+        });
+        waitMo.observe(document.body, { childList: true, subtree: true });
+        cleanup = () => waitMo.disconnect();
+        return;
+    }
+    mountedPopup = popup;
 
     const group = document.createElement('div');
     group.className = 'stx-prompt-triggers';
@@ -57,6 +75,7 @@ export function mount() {
     sync();
 
     cleanup = () => {
+        mountedPopup = null;
         mo.disconnect();
         group.removeEventListener('change', onChange);
         select.removeEventListener('change', sync);

@@ -11,6 +11,9 @@ import { openMenu, closeMenu } from './menu.js';
 import { h, guard } from './util.js';
 
 let cleanup = null;
+let mountedWi = null;
+let mountedList = null;
+let syncEntriesFn = null;
 
 const STATE_LABELS = {
     constant: '常驻',
@@ -37,12 +40,36 @@ function entryKeywords(entry) {
         .join(', ');
 }
 
+export function ensureMounted() {
+    if (mountedWi?.isConnected && mountedList?.isConnected && mountedWi.classList.contains('stx-wb-enhanced')) {
+        syncEntriesFn?.();
+        return;
+    }
+    mount();
+}
+
 export function mount() {
     unmount();
     const wi = document.getElementById('WorldInfo');
     const list = document.getElementById('world_popup_entries_list');
-    if (!wi || !list) return;
+    if (!wi || !list) {
+        // SillyTavern may render #world_popup / #world_popup_entries_list asynchronously after extension boot;
+        // watch until it appears so World Info enhancement always mounts reliably.
+        const waitRoot = wi || document.getElementById('top-settings-holder') || document.body;
+        if (!waitRoot) return;
+        const waitMo = new MutationObserver(() => {
+            if (document.getElementById('WorldInfo') && document.getElementById('world_popup_entries_list')) {
+                waitMo.disconnect();
+                mount();
+            }
+        });
+        waitMo.observe(waitRoot, { childList: true, subtree: true });
+        cleanup = () => waitMo.disconnect();
+        return;
+    }
 
+    mountedWi = wi;
+    mountedList = list;
     wi.classList.add('stx-wb-enhanced');
 
     // Clean caption for Global Activation Settings collapsible drawer
@@ -115,10 +142,10 @@ export function mount() {
             }
         };
         const updateActive = () => {
-            const chosen = [...books.selectedOptions]
+            const chosen = [...(books.selectedOptions || [])]
                 .filter(o => o.value !== '')
                 .map(o => o.textContent.trim());
-            const hasAny = [...books.options].some(o => o.value !== '');
+            const hasAny = [...(books.options || [])].some(o => o.value !== '');
             const name = chosen[0] || (hasAny ? '未启用' : '暂无世界书');
             const count = chosen.length ? `${chosen.length} 本` : '';
             if (nameEl.textContent !== name) nameEl.textContent = name;
@@ -185,8 +212,8 @@ export function mount() {
             if (sel.dataset.stxState !== state) sel.dataset.stxState = state;
         }
 
-        for (const entry of list.querySelectorAll(':scope > .world_entry')) {
-            const header = entry.querySelector('.wi-card-entry > .inline-drawer > .inline-drawer-header');
+        for (const entry of list.querySelectorAll('.world_entry')) {
+            const header = entry.querySelector('.wi-card-entry > .inline-drawer > .inline-drawer-header, .inline-drawer > .inline-drawer-header');
             const toggle = header?.querySelector('.inline-drawer-toggle');
             const controls = header?.querySelector('.world_entry_thin_controls');
             if (!toggle || !controls) continue;
@@ -264,9 +291,13 @@ export function mount() {
     list.addEventListener('input', schedule, true);
     list.addEventListener('change', schedule, true);
     list.addEventListener('click', onClick);
+    syncEntriesFn = syncEntries;
     syncEntries();
 
     cleanup = () => {
+        mountedWi = null;
+        mountedList = null;
+        syncEntriesFn = null;
         if (document.getElementById('stx-wb-menu') || document.getElementById('stx-wi-entry-menu')) closeMenu();
         if (raf) cancelAnimationFrame(raf);
         raf = 0;

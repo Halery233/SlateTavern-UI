@@ -38,16 +38,17 @@ html body.stx-shell #chat > .mes.stx-before-cont {
     margin-bottom: 4px !important;
 }
 
-/* Day Separator */
-html body.stx-shell #chat > .mes.stx-day {
-    margin-top: 30px !important;
+/* Day Separator — high specificity so per-style/mobile margins never collapse the gap */
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.stx-day {
+    margin-top: 38px !important;
 }
-html body.stx-shell #chat > .mes.stx-day::before {
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.stx-day::before {
     content: attr(data-stx-day);
     position: absolute;
-    top: -24px;
+    top: -30px;
     left: 50%;
     transform: translateX(-50%);
+    z-index: 2;
     font-size: 11.5px;
     font-weight: 500;
     color: var(--stx-text-3);
@@ -278,7 +279,7 @@ html body.stx-shell[data-stx-meta="always"] #chat > .mes .mes_buttons {
     opacity: 1;
 }
 
-html body.stx-shell #chat > .mes .mes_button {
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .extraMesButtonsHint) {
     display: inline-flex !important;
     align-items: center;
     justify-content: center;
@@ -288,10 +289,17 @@ html body.stx-shell #chat > .mes .mes_button {
     border-radius: 6px !important;
     color: var(--stx-text-3) !important;
     background: transparent !important;
+    filter: none !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell #chat > .mes .mes_button:hover {
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .extraMesButtonsHint) {
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .extraMesButtonsHint):hover {
     background: var(--stx-bg-hover) !important;
     color: var(--stx-text-1) !important;
 }
@@ -318,16 +326,112 @@ html body.stx-shell #chat > .mes .edit_textarea {
     line-height: 1.65 !important;
 }
 
-/* Swipe Arrows */
-html body.stx-shell #chat .swipe_left,
-html body.stx-shell #chat .swipe_right {
-    color: var(--stx-text-3) !important;
-    opacity: 0.6;
+/* Swipe Controls — dedicated bottom pill bar below message & extension summaries (e.g. 柏宝书) */
+html body.stx-shell:not(#_):not(#__) #chat :is(.swipe_left, .swipe_right, .swipes-counter) {
+    color: var(--stx-text-2) !important;
+    filter: none !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
 }
-html body.stx-shell #chat .swipe_left:hover,
-html body.stx-shell #chat .swipe_right:hover {
+html body.stx-shell:not(.swipeAllMessages):not(#_):not(#__) #chat > .mes:not(.last_mes) > :is(.swipe_left, .swipeRightBlock),
+html body.stx-shell:not(#_):not(#__) #chat > .mes:is([is_user="true"], [is_system="true"], .smallSysMes) > :is(.swipe_left, .swipeRightBlock) {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) {
+    padding-bottom: 44px !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipe_left:not([style*="display: none"]) {
+    position: absolute !important;
+    top: auto !important;
+    left: 10px !important;
+    right: auto !important;
+    bottom: 6px !important;
+    z-index: 6 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 30px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-2) !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    opacity: 0.94 !important;
+    transform: none !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock:not([style*="display: none"]) {
+    position: absolute !important;
+    top: auto !important;
+    right: 10px !important;
+    left: auto !important;
+    bottom: 6px !important;
+    z-index: 6 !important;
+    display: inline-flex !important;
+    flex-direction: row-reverse !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    height: 30px !important;
+    min-width: 38px !important;
+    margin: 0 !important;
+    padding: 0 5px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-subtle) !important;
+    opacity: 0.94 !important;
+    transform: none !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipe_right {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    color: var(--stx-text-2) !important;
+    opacity: 1 !important;
+    transform: none !important;
+    cursor: pointer;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipes-counter:not([hidden]):not([style*="display: none"]):not(:empty) {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 2px 0 6px !important;
+    font-family: var(--stx-mono) !important;
+    font-size: 11.5px !important;
+    font-weight: 520 !important;
+    font-variant-numeric: tabular-nums;
+    line-height: 1 !important;
+    color: var(--stx-text-2) !important;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: none;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipe_left:hover,
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock:hover {
+    background: var(--stx-bg-card-hover) !important;
+    border-color: var(--stx-border-strong) !important;
     color: var(--stx-text-1) !important;
-    opacity: 1;
+    opacity: 1 !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock:hover > :is(.swipe_right, .swipes-counter) {
+    color: var(--stx-text-1) !important;
 }
 
 /* Small System Messages */
