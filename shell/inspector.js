@@ -7,10 +7,12 @@
 
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
+import { confirmDialog } from './dialog.js';
 import { local } from './store.js';
 import {
-    ctx, h, guard, flag, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
+    ctx, h, guard, flag, toast, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
     registerInspector, fmtNum, toDate, getCurrentChatId, isFloatingOpen, getStGroups,
+    inspectCharacterWorld, deleteCharacterEntry,
 } from './util.js';
 
 let panel = null;
@@ -462,7 +464,50 @@ function openMoreMenu(anchor) {
         { label: '导入卡内世界书', icon: 'file-input', onSelect: () => pickManagement('import_character_info') },
         { label: '打开来源链接', icon: 'globe', disabled: !srcOpt || srcOpt.disabled, onSelect: () => pickManagement('character_source') },
         { separator: true },
-        { label: '删除角色…', icon: 'trash', danger: true, onSelect: () => clickSt('#delete_button') },
+        {
+            label: '删除角色…',
+            icon: 'trash',
+            danger: true,
+            onSelect: async () => {
+                const c = ctx();
+                const ch = !c.groupId ? c.characters?.[c.characterId] : null;
+                if (!ch?.avatar) { clickSt('#delete_button'); return; }
+                const { world, shared } = inspectCharacterWorld(ch);
+                const checkboxes = [
+                    { id: 'chats', label: '同时删除该角色的所有聊天记录', checked: true },
+                ];
+                if (world) {
+                    checkboxes.push({
+                        id: 'world',
+                        label: shared
+                            ? `同时删除绑定的世界书「${world}」（其他角色也在使用）`
+                            : `同时删除绑定的世界书「${world}」`,
+                        checked: !shared,
+                    });
+                }
+                const res = await confirmDialog({
+                    title: '删除角色卡',
+                    message: `确定要删除角色「${ch.name || '未命名角色'}」吗？此操作无法撤销。`,
+                    confirmText: '删除',
+                    danger: true,
+                    checkboxes,
+                });
+                if (!res.confirmed) return;
+                const deleteWorld = world && res.checks?.world ? world : '';
+                try {
+                    await deleteCharacterEntry(ch.avatar, {
+                        deleteChats: !!res.checks?.chats,
+                        deleteWorld,
+                    });
+                    await setInspector(false);
+                    toast('info', deleteWorld
+                        ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
+                        : `已删除角色「${ch.name || '未命名角色'}」`);
+                } catch (err) {
+                    toast('error', `删除失败：${err?.message || err}`);
+                }
+            },
+        },
     ], { align: 'end' });
 }
 

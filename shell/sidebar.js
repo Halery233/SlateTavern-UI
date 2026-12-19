@@ -8,7 +8,7 @@ import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WI
 import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
-    deleteGroupEntry, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
+    deleteGroupEntry, inspectCharacterWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
     modCombo, isTauri, isCompact, isPhone, uiZoom, avatarColor, initials, flag,
 } from './util.js';
 
@@ -647,18 +647,37 @@ function openCharContextMenu(anchor, idx) {
             icon: 'trash',
             danger: true,
             onSelect: async () => {
+                const { world, shared } = inspectCharacterWorld(ch);
+                const checkboxes = [
+                    { id: 'chats', label: '同时删除该角色的所有聊天记录', checked: true },
+                ];
+                if (world) {
+                    checkboxes.push({
+                        id: 'world',
+                        label: shared
+                            ? `同时删除绑定的世界书「${world}」（其他角色也在使用）`
+                            : `同时删除绑定的世界书「${world}」`,
+                        checked: !shared,
+                    });
+                }
                 const res = await confirmDialog({
                     title: '删除角色卡',
                     message: `确定要删除角色「${ch.name || '未命名角色'}」吗？此操作无法撤销。`,
                     confirmText: '删除',
                     danger: true,
-                    checkbox: { label: '同时删除该角色的所有聊天记录', checked: true },
+                    checkboxes,
                 });
                 if (!res.confirmed) return;
+                const deleteWorld = world && res.checks?.world ? world : '';
                 try {
-                    await deleteCharacterEntry(ch.avatar, { deleteChats: res.checked });
-                    toast('info', `已删除角色「${ch.name || '未命名角色'}」`);
-                    render();
+                    await deleteCharacterEntry(ch.avatar, {
+                        deleteChats: !!res.checks?.chats,
+                        deleteWorld,
+                    });
+                    toast('info', deleteWorld
+                        ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
+                        : `已删除角色「${ch.name || '未命名角色'}」`);
+                    render(true);
                     await refresh({ hold: false });
                 } catch (err) {
                     toast('error', `删除失败：${err?.message || err}`);

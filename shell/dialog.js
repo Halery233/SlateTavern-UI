@@ -13,7 +13,7 @@ export function closeDialog() {
     activeClose?.();
 }
 
-function openBase({ title, message, confirmText = '确定', cancelText = '取消', danger = false, input = null, checkbox = null }) {
+function openBase({ title, message, confirmText = '确定', cancelText = '取消', danger = false, input = null, checkbox = null, checkboxes = null }) {
     closeDialog();
     return new Promise(resolve => {
         const dim = guard(h('div'));
@@ -42,7 +42,22 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
         }
 
         let checkEl = null;
-        if (checkbox) {
+        const checkMap = new Map();
+        const listChecks = Array.isArray(checkboxes) && checkboxes.length ? checkboxes : null;
+        if (listChecks) {
+            const wrap = h('div', 'stx-dlg-checks');
+            for (const item of listChecks) {
+                if (!item) continue;
+                const lab = h('label', 'stx-dlg-check');
+                const cb = h('input');
+                cb.type = 'checkbox';
+                cb.checked = !!item.checked;
+                lab.append(cb, h('span', '', item.label));
+                wrap.append(lab);
+                checkMap.set(item.id, cb);
+            }
+            box.append(wrap);
+        } else if (checkbox) {
             const lab = h('label', 'stx-dlg-check');
             checkEl = h('input');
             checkEl.type = 'checkbox';
@@ -73,6 +88,11 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
         const cancel = () => finish(null);
         const submit = () => {
             if (inputEl) finish(inputEl.value);
+            else if (listChecks) {
+                const checks = {};
+                for (const [id, cb] of checkMap) checks[id] = cb.checked;
+                finish({ confirmed: true, checks });
+            }
             else if (checkEl) finish({ confirmed: true, checked: checkEl.checked });
             else finish(true);
         };
@@ -94,8 +114,9 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
     });
 }
 
-export async function confirmDialog({ title, message, confirmText = '确定', cancelText = '取消', danger = false, checkbox = null }) {
-    const res = await openBase({ title, message, confirmText, cancelText, danger, checkbox });
+export async function confirmDialog({ title, message, confirmText = '确定', cancelText = '取消', danger = false, checkbox = null, checkboxes = null }) {
+    const res = await openBase({ title, message, confirmText, cancelText, danger, checkbox, checkboxes });
+    if (Array.isArray(checkboxes) && checkboxes.length) return res || { confirmed: false, checks: {} };
     if (checkbox) return res || { confirmed: false, checked: false };
     return res === true;
 }

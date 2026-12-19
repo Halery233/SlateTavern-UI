@@ -143,15 +143,29 @@ html body.stx-shell .stx-dlg-input:focus {
     box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
 }
 
+html body.stx-shell .stx-dlg-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0 0 16px;
+}
 html body.stx-shell .stx-dlg-check {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 9px;
     margin: 0 0 16px;
     font-size: 13px;
+    line-height: 1.45;
     color: var(--stx-text-2);
     cursor: pointer;
     user-select: none;
+}
+html body.stx-shell .stx-dlg-checks .stx-dlg-check {
+    margin: 0;
+}
+html body.stx-shell .stx-dlg-check input[type="checkbox"] {
+    margin-top: 2px !important;
+    flex-shrink: 0;
 }
 
 html body.stx-shell .stx-dlg-actions {

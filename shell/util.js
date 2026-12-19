@@ -10,6 +10,7 @@ export const ctx = () => SillyTavern.getContext();
 let stScript = null;
 let stGroups = null;
 let stBookmarks = null;
+let stWorldInfo = null;
 
 export async function loadStCore() {
     if (!stScript) {
@@ -21,12 +22,16 @@ export async function loadStCore() {
     if (!stBookmarks) {
         try { stBookmarks = await import('../../../../bookmarks.js'); } catch { stBookmarks = {}; }
     }
-    return { stScript, stGroups, stBookmarks };
+    if (!stWorldInfo) {
+        try { stWorldInfo = await import('../../../../world-info.js'); } catch { stWorldInfo = {}; }
+    }
+    return { stScript, stGroups, stBookmarks, stWorldInfo };
 }
 
 export const getStScript = () => stScript || {};
 export const getStGroups = () => stGroups || {};
 export const getStBookmarks = () => stBookmarks || {};
+export const getStWorldInfo = () => stWorldInfo || {};
 
 export const INSP_ID = 'right-nav-panel';
 
@@ -314,23 +319,66 @@ export async function deleteEntry(entry) {
     }
 }
 
-export async function deleteCharacterEntry(avatar, { deleteChats = true } = {}) {
+export function inspectCharacterWorld(ch) {
+    const world = String(ch?.data?.extensions?.world || '').trim();
+    if (!world) return { world: '', exists: false, shared: false };
+    const names = getStWorldInfo().world_names;
+    const exists = Array.isArray(names) && names.length ? names.includes(world) : true;
+    if (!exists) return { world: '', exists: false, shared: false };
+    const chars = ctx().characters || [];
+    const shared = chars.some(other => other && other.avatar !== ch.avatar && String(other.data?.extensions?.world || '').trim() === world);
+    return { world, exists: true, shared };
+}
+
+export async function deleteWorldbookEntry(name) {
+    const book = String(name || '').trim();
+    if (!book) return false;
+    const { stWorldInfo: sw } = await loadStCore();
+    if (Array.isArray(sw.world_names) && sw.world_names.length && !sw.world_names.includes(book)) {
+        return true;
+    }
+    if (typeof sw.deleteWorldInfo === 'function') {
+        return !!(await sw.deleteWorldInfo(book));
+    }
+    const res = await fetch('/api/worldinfo/delete', {
+        method: 'POST',
+        headers: ctx().getRequestHeaders(),
+        body: JSON.stringify({ name: book }),
+    });
+    if (!res.ok) throw new Error(`世界书删除失败 (HTTP ${res.status})`);
+    if (typeof sw.updateWorldInfoList === 'function') await sw.updateWorldInfoList();
+    return true;
+}
+
+export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteWorld = '' } = {}) {
     if (!avatar) throw new Error('无效的角色头像标识');
     const c = ctx();
     const { stScript: sc } = await loadStCore();
-    const isActive = !c.groupId && c.characters?.[c.characterId]?.avatar === avatar;
-    if (isActive) {
-        clickSt('#option_close_chat');
-        await new Promise(r => setTimeout(r, 80));
+    if (typeof sc.deleteCharacter === 'function') {
+        await sc.deleteCharacter(avatar, { deleteChats: !!deleteChats });
+    } else {
+        const isActive = !c.groupId && c.characters?.[c.characterId]?.avatar === avatar;
+        if (isActive) {
+            clickSt('#option_close_chat');
+            await new Promise(r => setTimeout(r, 80));
+        }
+        const res = await fetch('/api/characters/delete', {
+            method: 'POST',
+            headers: c.getRequestHeaders(),
+            body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (typeof sc.getCharacters === 'function') await sc.getCharacters();
+        else if (typeof c.getCharacters === 'function') await c.getCharacters();
     }
-    const res = await fetch('/api/characters/delete', {
-        method: 'POST',
-        headers: c.getRequestHeaders(),
-        body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (typeof sc.getCharacters === 'function') await sc.getCharacters();
-    else if (typeof c.getCharacters === 'function') await c.getCharacters();
+    if (deleteWorld) {
+        try {
+            await deleteWorldbookEntry(deleteWorld);
+        } catch (err) {
+            console.warn('[SlateTavern] failed to delete bound worldbook', deleteWorld, err);
+            toast('warning', `角色已删除，但世界书「${deleteWorld}」删除失败`);
+        }
+    }
 }
 
 export async function deleteGroupEntry(groupId) {

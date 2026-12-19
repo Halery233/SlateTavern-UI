@@ -241,9 +241,10 @@ export async function enable({ appReady = false } = {}) {
 
         for (const t of [
             E.CHAT_CREATED, E.CHAT_DELETED, E.CHAT_RENAMED, E.GROUP_CHAT_CREATED, E.GROUP_CHAT_DELETED,
-            E.CHARACTER_DELETED, E.CHARACTER_EDITED, E.CHARACTER_RENAMED, E.GROUP_UPDATED,
+            E.CHARACTER_DELETED, E.CHARACTER_EDITED, E.CHARACTER_RENAMED, E.CHARACTER_DUPLICATED,
+            E.CHARACTER_PAGE_LOADED, E.GROUP_UPDATED,
             E.CHARACTER_EDITOR_OPENED, E.WORLDINFO_SETTINGS_UPDATED,
-        ]) listen(t, safe(() => { refreshRecent(); inspector.sync(); }));
+        ]) listen(t, safe(() => { sidebar.render(); refreshRecent(); inspector.sync(); }));
 
         for (const t of [E.MESSAGE_SENT, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED, E.MESSAGE_SWIPED]) {
             listen(t, safe(() => { header.updateTitle(); refreshSoon(); }));
@@ -263,6 +264,40 @@ export async function enable({ appReady = false } = {}) {
             const mo = new MutationObserver(() => { welDeb(); scheduleDecorate(); });
             mo.observe(chat, { childList: true });
             observers.push(mo);
+        }
+
+        // Auto-refresh Sidebar character/group list whenever ST imports, creates, duplicates, or deletes cards
+        const charListEl = document.getElementById('rm_print_characters_block');
+        if (charListEl) {
+            const onCharsMutated = debounced(() => {
+                sidebar.render();
+                header.renderWelcome();
+            }, 80);
+            const charMo = new MutationObserver(onCharsMutated);
+            charMo.observe(charListEl, { childList: true });
+            observers.push(charMo);
+        }
+
+        // Fallback watcher on #character_import_file in case ST defers printCharacters() while panel is closed
+        const importInput = document.getElementById('character_import_file');
+        if (importInput) {
+            const onImportChange = () => {
+                const prevLen = (ctx().characters || []).length;
+                let tries = 0;
+                const poll = () => {
+                    if (!on) return;
+                    const curLen = (ctx().characters || []).length;
+                    if (curLen !== prevLen) {
+                        sidebar.render(true);
+                        header.renderWelcome();
+                        return;
+                    }
+                    if (++tries < 20) later(poll, 350);
+                };
+                later(poll, 350);
+            };
+            importInput.addEventListener('change', onImportChange);
+            observers.push({ disconnect: () => importInput.removeEventListener('change', onImportChange) });
         }
 
         shell.addEventListener('stx-recent', safe(() => header.renderWelcome()));
