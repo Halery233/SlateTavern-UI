@@ -115,6 +115,120 @@ function openWorldPicker(editorSelect, syncBtnLabel) {
     });
 }
 
+function triggerSelectChange(sel) {
+    if (!sel) return;
+    if (window.jQuery) window.jQuery(sel).trigger('change');
+    else sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function openMultiPicker(selectEl, { title = '选择项目', placeholder = '搜索…', emptyText = '没有匹配项', onChange } = {}) {
+    if (!selectEl) return;
+    closeSelect2s();
+    closeWorldPicker();
+
+    const dim = guard(h('div'));
+    dim.id = 'stx-wb-picker-dim';
+    dim.innerHTML = `
+        <div id="stx-wb-picker" class="stx-wb-picker-multi" role="dialog" aria-modal="true">
+            <div class="stx-wb-picker-head">
+                <span class="stx-wb-picker-title"></span>
+                <div class="stx-wb-picker-head-actions">
+                    <button type="button" class="stx-wb-picker-clear" data-picker-clear>清空</button>
+                    <button type="button" class="stx-wb-picker-done" data-picker-close>完成</button>
+                </div>
+            </div>
+            <div class="stx-wb-picker-search-wrap">
+                ${icon('search', 14)}
+                <input type="text" class="stx-wb-picker-search" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="stx-wb-picker-list"></div>
+        </div>
+    `;
+    dim.querySelector('#stx-wb-picker')?.setAttribute('aria-label', title);
+    const titleEl = dim.querySelector('.stx-wb-picker-title');
+    if (titleEl) titleEl.textContent = title;
+
+    const listEl = dim.querySelector('.stx-wb-picker-list');
+    const searchEl = dim.querySelector('.stx-wb-picker-search');
+    if (searchEl) searchEl.placeholder = placeholder;
+    const clearBtn = dim.querySelector('[data-picker-clear]');
+
+    const syncClearState = () => {
+        const anySel = [...selectEl.options].some(o => o.selected);
+        if (clearBtn) clearBtn.hidden = !anySel;
+    };
+
+    const renderOptions = (q = '') => {
+        const needle = q.trim().toLowerCase();
+        const frag = document.createDocumentFragment();
+        let count = 0;
+
+        const appendOpt = (opt) => {
+            const label = opt.textContent.trim();
+            if (!label) return;
+            if (needle && !label.toLowerCase().includes(needle)) return;
+            const btn = h('button', 'stx-wb-picker-item');
+            btn.type = 'button';
+            btn.classList.toggle('is-selected', opt.selected);
+            btn.setAttribute('aria-pressed', String(opt.selected));
+
+            const box = h('span', 'stx-wb-picker-box');
+            box.innerHTML = opt.selected ? icon('check', 13) : '';
+            const nameSpan = h('span', 'stx-wb-picker-name', label);
+            btn.append(box, nameSpan);
+
+            btn.addEventListener('click', () => {
+                opt.selected = !opt.selected;
+                btn.classList.toggle('is-selected', opt.selected);
+                btn.setAttribute('aria-pressed', String(opt.selected));
+                box.innerHTML = opt.selected ? icon('check', 13) : '';
+                triggerSelectChange(selectEl);
+                syncClearState();
+                onChange?.();
+            });
+            frag.append(btn);
+            count++;
+        };
+
+        const groups = [...selectEl.children].filter(el => el.tagName === 'OPTGROUP');
+        if (groups.length) {
+            for (const grp of groups) {
+                const opts = [...grp.children].filter(el => el.tagName === 'OPTION' && (!needle || el.textContent.trim().toLowerCase().includes(needle)));
+                if (!opts.length) continue;
+                if (grp.label) frag.append(h('div', 'stx-wb-picker-group', grp.label));
+                for (const opt of opts) appendOpt(opt);
+            }
+            for (const el of selectEl.children) {
+                if (el.tagName === 'OPTION') appendOpt(el);
+            }
+        } else {
+            for (const opt of selectEl.options) appendOpt(opt);
+        }
+
+        if (!count) {
+            frag.append(h('div', 'stx-empty-note', emptyText));
+        }
+        listEl.replaceChildren(frag);
+        syncClearState();
+    };
+
+    dim.addEventListener('pointerdown', e => {
+        if (e.target === dim) closeWorldPicker();
+    });
+    dim.querySelector('[data-picker-close]')?.addEventListener('click', closeWorldPicker);
+    clearBtn?.addEventListener('click', () => {
+        for (const opt of selectEl.options) opt.selected = false;
+        triggerSelectChange(selectEl);
+        renderOptions(searchEl.value);
+        onChange?.();
+    });
+    searchEl.addEventListener('input', () => renderOptions(searchEl.value));
+
+    renderOptions('');
+    document.body.append(dim);
+    pickerDim = dim;
+}
+
 const STATE_LABELS = {
     constant: '常驻',
     normal: '关键词',
@@ -367,10 +481,11 @@ export function mount() {
         activeCtl = { btn, toggleActive, updateActive, activeMo, onSelectorPointerDown, getSearchField, $ };
     }
 
-    // 3. Per-entry Strategy Labels + Mobile Collapsed Summary Rows + Entry Overflow Menu
+    // 3. Per-entry Strategy Labels + Mobile Collapsed Summary Rows + Entry Overflow Menu + Collapsible Filters
     const originalLabels = new Map();
     const summaries = new Map();
     const captions = new Map();
+    const filterCtls = new Map();
     const entryActions = [
         ['.move_entry_button', '移动或复制到…', 'chevron-right'],
         ['.duplicate_entry_button', '复制条目', 'copy'],
@@ -381,6 +496,7 @@ export function mount() {
         for (const [opt] of originalLabels) if (!list.contains(opt)) originalLabels.delete(opt);
         for (const [entry] of summaries) if (!list.contains(entry)) summaries.delete(entry);
         for (const [cap] of captions) if (!list.contains(cap)) captions.delete(cap);
+        for (const [entry] of filterCtls) if (!list.contains(entry)) filterCtls.delete(entry);
 
         for (const cap of list.querySelectorAll('.WIEntryHeaderTitleMobile')) {
             if (captions.has(cap) || cap.childElementCount) continue;
@@ -488,6 +604,149 @@ export function mount() {
             if (sum.badge.textContent !== stateText) sum.badge.textContent = stateText;
             sum.badge.dataset.stxState = stateKind;
             sum.btn.classList.toggle('is-off', disabled);
+
+            // Collapsible & modernized Character Filter + Generation Triggers section
+            const charSel = entry.querySelector('select[name="characterFilter"]');
+            const trigSel = entry.querySelector('select[name="triggers"]');
+            const filterRow = charSel?.closest('.flexGap10') || trigSel?.closest('.flexGap10');
+            if (filterRow) {
+                let fc = filterCtls.get(entry);
+                if (!fc) {
+                    const toggleBtn = guard(h('button', 'stx-wi-filter-toggle'));
+                    toggleBtn.type = 'button';
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                    toggleBtn.innerHTML =
+                        `<span class="stx-wi-filter-title">角色绑定与生成触发器</span>` +
+                        `<span class="stx-wi-filter-meta"></span>` +
+                        `<span class="stx-wi-filter-chev">${icon('chevron-right', 14)}</span>`;
+                    const metaEl = toggleBtn.querySelector('.stx-wi-filter-meta');
+
+                    filterRow.classList.add('stx-wi-filter-body');
+                    filterRow.dataset.stxWiFold = '1';
+                    filterRow.before(toggleBtn);
+
+                    let charBox = null;
+                    let charRange = null;
+                    if (charSel && charSel.parentElement) {
+                        charRange = charSel.parentElement;
+                        charRange.classList.add('stx-wi-custom-picker');
+                        charBox = guard(h('div', 'stx-wi-char-box'));
+                        charRange.append(charBox);
+                    }
+
+                    let trigBox = null;
+                    let trigRange = null;
+                    if (trigSel && trigSel.parentElement) {
+                        trigRange = trigSel.parentElement;
+                        trigRange.classList.add('stx-wi-custom-picker');
+                        trigBox = guard(h('div', 'stx-wi-trigger-chips'));
+                        trigRange.append(trigBox);
+                    }
+
+                    const syncFilterUI = () => {
+                        const excl = !!entry.querySelector('input[name="character_exclusion"]')?.checked;
+                        const selChars = charSel ? [...charSel.options].filter(o => o.selected) : [];
+                        const selTrigs = trigSel ? [...trigSel.options].filter(o => o.selected) : [];
+
+                        const parts = [];
+                        if (selChars.length) parts.push(`${excl ? '排除' : '绑定'} ${selChars.length} 项`);
+                        if (selTrigs.length) parts.push(`触发器 ${selTrigs.length} 项`);
+                        const metaText = parts.length ? parts.join(' · ') : '未设置';
+                        if (metaEl.textContent !== metaText) metaEl.textContent = metaText;
+                        metaEl.classList.toggle('is-active', parts.length > 0);
+
+                        if (charBox && charSel) {
+                            const sig = selChars.map(o => `${o.value}\u001f${o.textContent}`).join('\u001e') + `\u001d${excl ? 1 : 0}`;
+                            if (charBox.dataset.stxSig !== sig) {
+                                charBox.dataset.stxSig = sig;
+                                const frag = document.createDocumentFragment();
+                                if (selChars.length) {
+                                    const strip = h('div', 'stx-wi-char-pills');
+                                    for (const opt of selChars) {
+                                        const pill = h('span', 'stx-wi-char-pill');
+                                        if (excl) pill.classList.add('is-exclude');
+                                        pill.append(h('span', 'stx-wi-char-pill-text', opt.textContent.trim()));
+                                        const rm = h('button', 'stx-wi-char-pill-rm');
+                                        rm.type = 'button';
+                                        rm.setAttribute('aria-label', `移除 ${opt.textContent.trim()}`);
+                                        rm.innerHTML = icon('x', 11);
+                                        rm.addEventListener('click', ev => {
+                                            ev.stopPropagation();
+                                            opt.selected = false;
+                                            triggerSelectChange(charSel);
+                                            syncFilterUI();
+                                        });
+                                        pill.append(rm);
+                                        strip.append(pill);
+                                    }
+                                    frag.append(strip);
+                                } else {
+                                    frag.append(h('div', 'stx-wi-char-empty', '未绑定，对所有角色生效'));
+                                }
+                                const addBtn = h('button', 'stx-wi-char-pick-btn');
+                                addBtn.type = 'button';
+                                addBtn.innerHTML = `${icon('plus', 13)}<span>${selChars.length ? '编辑角色或标签' : '选择角色或标签…'}</span>`;
+                                addBtn.addEventListener('click', ev => {
+                                    ev.stopPropagation();
+                                    openMultiPicker(charSel, {
+                                        title: '绑定到角色或标签',
+                                        placeholder: '搜索角色或标签…',
+                                        emptyText: '没有匹配的角色或标签',
+                                        onChange: syncFilterUI,
+                                    });
+                                });
+                                frag.append(addBtn);
+                                charBox.replaceChildren(frag);
+                            }
+                        }
+
+                        if (trigBox && trigSel) {
+                            const opts = [...trigSel.options];
+                            const sig = opts.map(o => `${o.value}:${o.selected ? 1 : 0}:${o.textContent}`).join('\u001e');
+                            if (trigBox.dataset.stxSig !== sig) {
+                                trigBox.dataset.stxSig = sig;
+                                const frag = document.createDocumentFragment();
+                                for (const opt of opts) {
+                                    const label = opt.textContent.trim();
+                                    if (!label) continue;
+                                    const chip = h('button', 'stx-wi-chip');
+                                    chip.type = 'button';
+                                    chip.classList.toggle('is-selected', opt.selected);
+                                    chip.setAttribute('aria-pressed', String(opt.selected));
+                                    if (opt.selected) {
+                                        const ck = h('span', 'stx-wi-chip-ck');
+                                        ck.innerHTML = icon('check', 12);
+                                        chip.append(ck);
+                                    }
+                                    chip.append(h('span', '', label));
+                                    chip.addEventListener('click', ev => {
+                                        ev.stopPropagation();
+                                        opt.selected = !opt.selected;
+                                        triggerSelectChange(trigSel);
+                                        syncFilterUI();
+                                    });
+                                    frag.append(chip);
+                                }
+                                trigBox.replaceChildren(frag);
+                            }
+                        }
+                    };
+
+                    const onToggle = ev => {
+                        ev.stopPropagation();
+                        const folded = filterRow.dataset.stxWiFold !== '0';
+                        filterRow.dataset.stxWiFold = folded ? '0' : '1';
+                        toggleBtn.setAttribute('aria-expanded', String(folded));
+                        toggleBtn.classList.toggle('is-open', folded);
+                        if (folded) syncFilterUI();
+                    };
+                    toggleBtn.addEventListener('click', onToggle);
+
+                    fc = { filterRow, toggleBtn, onToggle, charRange, charBox, trigRange, trigBox, syncFilterUI };
+                    filterCtls.set(entry, fc);
+                }
+                fc.syncFilterUI();
+            }
         }
     };
 
@@ -554,6 +813,17 @@ export function mount() {
             for (const lb of s.labels || []) lb.remove();
         }
         summaries.clear();
+        for (const fc of filterCtls.values()) {
+            fc.toggleBtn.removeEventListener('click', fc.onToggle);
+            fc.toggleBtn.remove();
+            fc.filterRow.classList.remove('stx-wi-filter-body');
+            delete fc.filterRow.dataset.stxWiFold;
+            fc.charRange?.classList.remove('stx-wi-custom-picker');
+            fc.charBox?.remove();
+            fc.trigRange?.classList.remove('stx-wi-custom-picker');
+            fc.trigBox?.remove();
+        }
+        filterCtls.clear();
         moreBtn?.remove();
         for (const { node, orig, text } of relabels) {
             if (node.textContent === text) node.textContent = orig;
