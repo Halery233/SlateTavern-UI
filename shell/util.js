@@ -354,23 +354,44 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
     if (!avatar) throw new Error('无效的角色头像标识');
     const c = ctx();
     const { stScript: sc } = await loadStCore();
-    if (typeof sc.deleteCharacter === 'function') {
-        await sc.deleteCharacter(avatar, { deleteChats: !!deleteChats });
-    } else {
-        const isActive = !c.groupId && c.characters?.[c.characterId]?.avatar === avatar;
-        if (isActive) {
-            clickSt('#option_close_chat');
-            await new Promise(r => setTimeout(r, 80));
-        }
-        const res = await fetch('/api/characters/delete', {
-            method: 'POST',
-            headers: c.getRequestHeaders(),
-            body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        if (typeof sc.getCharacters === 'function') await sc.getCharacters();
-        else if (typeof c.getCharacters === 'function') await c.getCharacters();
+    const targetChar = (c.characters || []).find(ch => ch?.avatar === avatar) || null;
+    const prevAvatar = !c.groupId && c.characterId !== undefined && c.characterId !== null
+        ? (c.characters?.[c.characterId]?.avatar || null)
+        : null;
+    const isActive = !!prevAvatar && prevAvatar === avatar;
+
+    if (isActive) {
+        clickSt('#option_close_chat');
+        await new Promise(r => setTimeout(r, 80));
     }
+
+    // Use `/api/characters/delete` directly instead of ST's `deleteCharacter()` so ST never
+    // kicks the user out of the current chat / Hub into the fake "SillyTavern System 👻" chat.
+    const res = await fetch('/api/characters/delete', {
+        method: 'POST',
+        headers: c.getRequestHeaders(),
+        body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    if (typeof sc.getCharacters === 'function') await sc.getCharacters();
+    else if (typeof c.getCharacters === 'function') await c.getCharacters();
+
+    // Keep current characterId synced if deleting an earlier card shifted array indices
+    if (prevAvatar && !isActive) {
+        const nextIdx = charIndex(prevAvatar);
+        if (nextIdx >= 0 && String(ctx().characterId) !== String(nextIdx)) {
+            if (typeof sc.setCharacterId === 'function') sc.setCharacterId(String(nextIdx));
+            else if (typeof c.setCharacterId === 'function') c.setCharacterId(String(nextIdx));
+        }
+    }
+
+    try {
+        if (c.eventTypes?.CHARACTER_DELETED) {
+            await c.eventSource?.emit?.(c.eventTypes.CHARACTER_DELETED, { id: avatar, character: targetChar });
+        }
+    } catch { /* non-fatal */ }
+
     if (deleteWorld) {
         try {
             await deleteWorldbookEntry(deleteWorld);
