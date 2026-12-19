@@ -3493,7 +3493,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         margin-top: 10px !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry,
-    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry .inline-drawer {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer {
         border: none !important;
         border-radius: 0 !important;
         background: transparent !important;
@@ -4020,12 +4020,23 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .stx-wi-filter-toggle {
-        min-height: 44px !important;
-        padding: 10px 13px !important;
+        min-height: 42px !important;
+        padding: 9px 13px !important;
         font-size: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .stx-wi-filter-toggle:hover {
+        background: var(--stx-bg-surface) !important;
+        border-color: var(--stx-border) !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .stx-wi-filter-body:not([data-stx-wi-fold="1"]) {
         flex-direction: column !important;
+        margin-top: 0 !important;
+        gap: 12px !important;
+        padding: 12px 13px 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .stx-wi-filter-body > div + div {
+        padding-top: 12px !important;
+        border-top: 1px solid var(--stx-border-subtle) !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .flexGap10 > div:has(> .range-block-range > select:is([name="characterFilter"], [name="triggers"])) {
         width: 100% !important;
@@ -4036,10 +4047,26 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         height: 36px;
         font-size: 13.5px;
     }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .stx-wi-trigger-chips {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 7px !important;
+    }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .stx-wi-chip {
+        width: 100%;
         height: 34px;
-        padding: 0 13px;
-        font-size: 13.5px;
+        padding: 0 6px;
+        font-size: 13px;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content .inline-drawer > .inline-drawer-header:hover {
+        background: transparent !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content .inline-drawer > .inline-drawer-header {
+        font-size: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content .inline-drawer > .inline-drawer-content label:has(> input[type="checkbox"]) {
+        min-height: 38px !important;
+        font-size: 13.5px !important;
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup,
     html body.stx-shell:not(#_):not(#__) #character_popup,
