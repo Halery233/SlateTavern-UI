@@ -167,10 +167,11 @@ export async function checkForUpdate(currentVersion, { force = false, silent = f
 
         if (backendRes.ok) {
             const d = backendRes.data || {};
-            // Only trust backend's git `isUpToDate === false` when remote manifest couldn't be fetched.
-            // ST's `/api/extensions/version` returns `isUpToDate: false` for dirty/ahead local trees
-            // (e.g. local dev edits or uncommitted files), which would otherwise falsely prompt an update.
-            const gitBehind = verCmp === null && d.isUpToDate === false;
+            // Trust backend's git `isUpToDate === false` unless local semver is strictly AHEAD of remote
+            // (e.g. local dev working tree v0.4.10 while remote is v0.4.9).
+            // NOTE: raw.githubusercontent.com CDN caches manifest.json for ~5 minutes after a push,
+            // so `verCmp === 0` with `d.isUpToDate === false` means git already sees a newer commit!
+            const gitBehind = (verCmp === null || verCmp >= 0) && d.isUpToDate === false;
             const hasUpdate = semverNewer || gitBehind;
             patchState({
                 status: hasUpdate ? 'available' : 'up-to-date',

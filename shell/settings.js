@@ -16,7 +16,7 @@ import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.9';
+const SHELL_VERSION = '0.4.10';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -789,7 +789,7 @@ function renderAboutPage(body, autoCheck = true) {
     } else if (u.hasUpdate) {
         statusText = u.remoteVersion
             ? `当前 v${SHELL_VERSION} → 发现新版本 v${u.remoteVersion}`
-            : `当前 v${SHELL_VERSION} · 检测到远程新提交`;
+            : `当前 v${SHELL_VERSION} · 发现新版本，点击即可更新`;
         statusCls += ' is-update';
     } else if (u.status === 'up-to-date') {
         statusText = `当前 v${SHELL_VERSION}${u.commitHash ? ` (${u.commitHash})` : ''} · 已是最新版本`;
