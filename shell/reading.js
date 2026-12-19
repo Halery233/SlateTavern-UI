@@ -76,6 +76,11 @@ export function decorate() {
         const cont = !newDay && who !== null && who === prevSpeaker && !m?.is_system;
         el.classList.toggle('stx-cont', cont);
 
+        const counterText = (el.querySelector(':scope > .swipeRightBlock > .swipes-counter')?.textContent || '').trim();
+        const hasMultiSwipe = (Array.isArray(m?.swipes) && m.swipes.length > 1)
+            || /\/\s*([2-9]|\d{2,})\b/.test(counterText);
+        el.classList.toggle('stx-has-swipes', hasMultiSwipe);
+
         prevKey = key;
         prevSpeaker = who;
     }
@@ -92,7 +97,7 @@ export function decorate() {
 
 export function undecorate() {
     document.querySelectorAll('#chat > .mes').forEach(el => {
-        el.classList.remove('stx-day', 'stx-cont', 'stx-before-cont');
+        el.classList.remove('stx-day', 'stx-cont', 'stx-before-cont', 'stx-has-swipes');
         el.removeAttribute('data-stx-day');
     });
 }

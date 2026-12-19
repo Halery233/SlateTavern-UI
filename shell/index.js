@@ -23,7 +23,7 @@ import * as compat from './compat.js';
 import * as fonts from './fonts.js';
 import * as mobileDock from './mobile-dock.js';
 
-const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-set-dock', 'stx-insp-open'];
+const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-set-dock', 'stx-insp-open', 'stx-generating'];
 
 let on = false;
 let shell = null;
@@ -254,7 +254,7 @@ export async function enable({ appReady = false } = {}) {
             if (!dryRun && type !== 'quiet') header.setGenerating(true);
         }));
         for (const t of [E.GENERATION_ENDED, E.GENERATION_STOPPED, E.MESSAGE_RECEIVED, E.CHAT_CHANGED]) {
-            listen(t, safe(() => header.setGenerating(false)));
+            listen(t, safe(() => { header.setGenerating(false); scheduleDecorate(); }));
         }
 
         const chat = document.getElementById('chat');

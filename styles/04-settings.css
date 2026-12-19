@@ -825,8 +825,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]),
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"],
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"],
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"],
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"],
 html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"] {
     -webkit-appearance: none !important;
     appearance: none !important;
@@ -871,7 +871,7 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):hover:not(:disabled),
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]:hover:not(:disabled),
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]:hover:not(:disabled),
 html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]:hover:not(:disabled) {
     border-color: var(--stx-text-2) !important;
 }
@@ -895,8 +895,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):checked,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]:checked,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"]:checked,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]:checked,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]:checked,
 html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]:checked {
     background-color: var(--stx-accent) !important;
     border-color: var(--stx-accent) !important;
@@ -990,10 +990,10 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"])::after,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]::before,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container input[type="checkbox"]::after,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"]::before,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container input[type="checkbox"]::after,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::before,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::after,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::before,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::after,
 html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]::before,
 html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]::after {
     display: none !important;

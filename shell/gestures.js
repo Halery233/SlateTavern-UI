@@ -6,8 +6,9 @@
 
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
-import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast } from './util.js';
+import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
 import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
+import { isWorldPickerOpen, closeWorldPicker } from './worldbook.js';
 
 let onStart = null;
 let onMove = null;
@@ -108,6 +109,14 @@ function installBackHook(api) {
         // 1. Topmost Shell dialogs, menus & Command Palette
         if (isDialogOpen()) {
             closeDialog();
+            return true;
+        }
+        if (isWorldPickerOpen()) {
+            closeWorldPicker();
+            return true;
+        }
+        if (document.querySelector('.select2-container--open')) {
+            closeSelect2s();
             return true;
         }
         if (isMenuOpen()) {

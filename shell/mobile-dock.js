@@ -5,8 +5,9 @@
 // - Immediate tactile Dock pill response before first-time drawer hydration.
 
 import { icon } from './icons.js';
-import { h, guard, flag, isPhone, getSettings } from './util.js';
+import { h, guard, flag, isPhone, getSettings, closeSelect2s } from './util.js';
 import { setSegment } from './sidebar.js';
+import { closeWorldPicker } from './worldbook.js';
 
 const TABS = [
     { id: 'chats',    label: '对话',   icon: 'message-square' },
@@ -55,6 +56,8 @@ function glideIn(targets) {
 }
 
 export async function setTab(next, { silent = false } = {}) {
+    closeSelect2s();
+    closeWorldPicker();
     if (!TABS.some(t => t.id === next)) next = 'chats';
     const prev = currentTab;
     currentTab = next;

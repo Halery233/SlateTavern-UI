@@ -334,13 +334,15 @@ html body.stx-shell:not(#_):not(#__) #chat :is(.swipe_left, .swipe_right, .swipe
     box-shadow: none !important;
 }
 html body.stx-shell:not(.swipeAllMessages):not(#_):not(#__) #chat > .mes:not(.last_mes) > :is(.swipe_left, .swipeRightBlock),
-html body.stx-shell:not(#_):not(#__) #chat > .mes:is([is_user="true"], [is_system="true"], .smallSysMes) > :is(.swipe_left, .swipeRightBlock) {
+html body.stx-shell:not(#_):not(#__) #chat > .mes:is([is_user="true"], [is_system="true"], .smallSysMes) > :is(.swipe_left, .swipeRightBlock),
+html body.stx-shell[data-stx-generating]:not(#_):not(#__) #chat > .mes.last_mes > :is(.swipe_left, .swipeRightBlock),
+html body.stx-shell:not(#_):not(#__) #chat > .mes > .swipeRightBlock:not(:has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"]))) {
     display: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes):has(> .swipe_left:not([style*="display: none"]):not([style*="opacity: 0"]), > .swipeRightBlock > .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {
     padding-bottom: 44px !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipe_left:not([style*="display: none"]) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipe_left:not([style*="display: none"]):not([style*="opacity: 0"]) {
     position: absolute !important;
     top: auto !important;
     left: 10px !important;
@@ -367,7 +369,7 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"])
                 border-color var(--stx-dur-fast) var(--stx-ease),
                 color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock:not([style*="display: none"]) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock:not([style*="display: none"]):has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {
     position: absolute !important;
     top: auto !important;
     right: 10px !important;
@@ -380,9 +382,10 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"])
     justify-content: center !important;
     gap: 2px !important;
     height: 30px !important;
+    width: 38px !important;
     min-width: 38px !important;
     margin: 0 !important;
-    padding: 0 5px !important;
+    padding: 0 !important;
     border-radius: 999px !important;
     border: 1px solid var(--stx-border) !important;
     background: var(--stx-bg-subtle) !important;
@@ -391,7 +394,11 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"])
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipe_right:not([style*="display: none"]) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes.stx-has-swipes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock:not([style*="display: none"]):has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {
+    width: auto !important;
+    padding: 0 5px !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"]) {
     position: static !important;
     display: flex !important;
     align-items: center !important;
@@ -407,7 +414,10 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > 
     transform: none !important;
     cursor: pointer;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes > .swipeRightBlock > .swipes-counter:not([hidden]):not([style*="display: none"]):not(:empty) {
+html body.stx-shell:not(#_):not(#__) #chat > .mes:not(.stx-has-swipes) > .swipeRightBlock > .swipes-counter {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes.last_mes.stx-has-swipes > .swipeRightBlock > .swipes-counter:not([hidden]):not([style*="display: none"]):not(:empty) {
     position: static !important;
     display: inline-flex !important;
     align-items: center !important;

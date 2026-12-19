@@ -8,12 +8,112 @@
 
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
-import { h, guard } from './util.js';
+import { h, guard, isPhone, closeSelect2s } from './util.js';
 
 let cleanup = null;
 let mountedWi = null;
 let mountedList = null;
 let syncEntriesFn = null;
+let pickerDim = null;
+
+export function isWorldPickerOpen() {
+    return !!pickerDim;
+}
+
+export function closeWorldPicker() {
+    pickerDim?.remove();
+    pickerDim = null;
+}
+
+function openWorldPicker(editorSelect, syncBtnLabel) {
+    if (!editorSelect) return;
+    closeSelect2s();
+    closeWorldPicker();
+
+    const activeNames = new Set(
+        [...(document.getElementById('world_info')?.selectedOptions || [])]
+            .filter(o => o.value !== '')
+            .map(o => o.textContent.trim()),
+    );
+
+    const dim = guard(h('div'));
+    dim.id = 'stx-wb-picker-dim';
+    dim.innerHTML = `
+        <div id="stx-wb-picker" role="dialog" aria-modal="true" aria-label="选择要编辑的世界书">
+            <div class="stx-wb-picker-head">
+                <span class="stx-wb-picker-title">选择要编辑的世界书</span>
+                <button type="button" class="stx-ib" data-picker-close aria-label="关闭">${icon('x', 17)}</button>
+            </div>
+            <div class="stx-wb-picker-search-wrap">
+                ${icon('search', 14)}
+                <input type="text" class="stx-wb-picker-search" placeholder="搜索世界书…" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="stx-wb-picker-list"></div>
+        </div>
+    `;
+
+    const listEl = dim.querySelector('.stx-wb-picker-list');
+    const searchEl = dim.querySelector('.stx-wb-picker-search');
+
+    const renderOptions = (q = '') => {
+        const needle = q.trim().toLowerCase();
+        const curVal = editorSelect.value;
+        const frag = document.createDocumentFragment();
+        let count = 0;
+
+        for (const opt of editorSelect.options) {
+            const label = opt.textContent.trim();
+            if (needle && !label.toLowerCase().includes(needle)) continue;
+            const selected = opt.value === curVal;
+            const isEmpty = opt.value === '';
+            const isActiveBook = !isEmpty && activeNames.has(label);
+
+            const btn = h('button', 'stx-wb-picker-item');
+            btn.type = 'button';
+            if (selected) btn.classList.add('is-selected');
+            if (isEmpty) btn.classList.add('is-placeholder');
+
+            const nameSpan = h('span', 'stx-wb-picker-name', isEmpty ? '不选择（清空）' : label);
+            btn.append(nameSpan);
+            if (isActiveBook) btn.append(h('span', 'stx-wb-picker-tag', '已启用'));
+            if (selected) {
+                const ck = h('span', 'stx-wb-picker-check');
+                ck.innerHTML = icon('check', 16);
+                btn.append(ck);
+            }
+            btn.addEventListener('click', () => {
+                if (editorSelect.value !== opt.value) {
+                    editorSelect.value = opt.value;
+                    if (window.jQuery) window.jQuery(editorSelect).trigger('change');
+                    else editorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                syncBtnLabel?.();
+                closeWorldPicker();
+            });
+            frag.append(btn);
+            count++;
+        }
+
+        if (!count) {
+            frag.append(h('div', 'stx-empty-note', '没有匹配的世界书'));
+        }
+        listEl.replaceChildren(frag);
+    };
+
+    dim.addEventListener('pointerdown', e => {
+        if (e.target === dim) closeWorldPicker();
+    });
+    dim.querySelector('[data-picker-close]')?.addEventListener('click', closeWorldPicker);
+    searchEl.addEventListener('input', () => renderOptions(searchEl.value));
+
+    renderOptions('');
+    document.body.append(dim);
+    pickerDim = dim;
+    // Scroll active item into view without focusing search input (never auto-pops mobile keyboard)
+    requestAnimationFrame(() => {
+        listEl.querySelector('.stx-wb-picker-item.is-selected')?.scrollIntoView({ block: 'center' });
+    });
+}
 
 const STATE_LABELS = {
     constant: '常驻',
@@ -81,10 +181,36 @@ export function mount() {
         return { node, orig, text };
     });
 
-    // 1. Toolbar Overflow Menu (`操作`) next to #world_editor_select
-    const toolbar = document.getElementById('world_editor_select')?.parentElement;
+    // 1. Toolbar Overflow Menu (`操作`) + Mobile Themed Picker Button next to #world_editor_select
+    const editorSelect = document.getElementById('world_editor_select');
+    const toolbar = editorSelect?.parentElement;
     let moreBtn = null;
-    if (toolbar) {
+    let selectCtl = null;
+    if (toolbar && editorSelect) {
+        const pickBtn = guard(h('button', 'stx-wb-select-btn'));
+        pickBtn.type = 'button';
+        pickBtn.setAttribute('aria-haspopup', 'dialog');
+        pickBtn.innerHTML = `<span class="stx-wb-select-text"></span>${icon('chevron-down', 15, 'stx-wb-select-chev')}`;
+        const pickText = pickBtn.querySelector('.stx-wb-select-text');
+        const syncPickLabel = () => {
+            const opt = editorSelect.selectedOptions?.[0] || editorSelect.options?.[editorSelect.selectedIndex];
+            const isEmpty = !editorSelect.value;
+            const txt = opt ? opt.textContent.trim() : '选择以编辑';
+            pickText.textContent = isEmpty ? '选择以编辑…' : txt;
+            pickBtn.classList.toggle('is-placeholder', isEmpty);
+        };
+        const onPickClick = () => openWorldPicker(editorSelect, syncPickLabel);
+        pickBtn.addEventListener('click', onPickClick);
+        editorSelect.after(pickBtn);
+
+        const $ = window.jQuery;
+        if ($) $(editorSelect).on('change.stxwb', syncPickLabel);
+        else editorSelect.addEventListener('change', syncPickLabel);
+        const selMo = new MutationObserver(syncPickLabel);
+        selMo.observe(editorSelect, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
+        syncPickLabel();
+        selectCtl = { pickBtn, onPickClick, syncPickLabel, selMo, $ };
+
         moreBtn = guard(h('button', 'stx-wb-more', '操作'));
         moreBtn.type = 'button';
         moreBtn.setAttribute('aria-haspopup', 'menu');
@@ -122,7 +248,7 @@ export function mount() {
         toolbar.append(moreBtn);
     }
 
-    // 2. Mobile Disclosure Row for Active Books (#WIMultiSelector)
+    // 2. Mobile Disclosure Row for Active Books (#WIMultiSelector) + Deferred Keyboard Search
     const selector = document.getElementById('WIMultiSelector');
     const books = document.getElementById('world_info');
     let activeCtl = null;
@@ -135,12 +261,73 @@ export function mount() {
             + `<span class="stx-wi-active-val"><span class="stx-wi-active-name"></span><span class="stx-wi-active-count"></span>${icon('chevron-right', 14, 'stx-wi-active-chev')}</span>`;
         const nameEl = btn.querySelector('.stx-wi-active-name');
         const countEl = btn.querySelector('.stx-wi-active-count');
-        const ensurePlaceholder = () => {
-            const field = selector.querySelector('.select2-search__field');
-            if (field && !field.getAttribute('placeholder')) {
+
+        let dropdownOpen = false;
+        let dropdownOpenAt = 0;
+        let searchUnlocked = false;
+
+        const getSearchField = () => selector.querySelector('.select2-search__field');
+        const syncSearchLock = () => {
+            const field = getSearchField();
+            if (!field) return;
+            if (isPhone() && !searchUnlocked) {
+                field.readOnly = true;
+                field.setAttribute('inputmode', 'none');
+                field.setAttribute('placeholder', dropdownOpen ? '再次点击此处搜索…' : '点击选择世界书…');
+            } else {
+                field.readOnly = false;
+                field.removeAttribute('inputmode');
                 field.setAttribute('placeholder', '搜索或添加世界书…');
             }
         };
+        const unlockSearch = () => {
+            const field = getSearchField();
+            if (!field) return;
+            searchUnlocked = true;
+            field.readOnly = false;
+            field.removeAttribute('inputmode');
+            field.setAttribute('placeholder', '输入关键词搜索…');
+            field.focus();
+        };
+
+        const onSelectorPointerDown = e => {
+            if (!isPhone()) return;
+            const field = e.target.closest?.('.select2-search__field');
+            if (!field) return;
+            if (dropdownOpen && !searchUnlocked && Date.now() - dropdownOpenAt > 260) {
+                // Second tap while dropdown is open: unlock keyboard for searching without closing dropdown
+                e.stopPropagation();
+                unlockSearch();
+            } else if (!dropdownOpen) {
+                // First tap: keep readOnly/inputmode=none so Select2 opens cleanly without popping up keyboard
+                searchUnlocked = false;
+                syncSearchLock();
+            }
+        };
+        selector.addEventListener('pointerdown', onSelectorPointerDown, true);
+
+        const onS2Open = () => {
+            dropdownOpen = true;
+            dropdownOpenAt = Date.now();
+            searchUnlocked = false;
+            syncSearchLock();
+            if (isPhone()) {
+                // Prevent Select2's async auto-focus from summoning the Android soft keyboard
+                const blurField = () => {
+                    if (!searchUnlocked) getSearchField()?.blur();
+                };
+                blurField();
+                requestAnimationFrame(blurField);
+                setTimeout(blurField, 40);
+            }
+        };
+        const onS2Close = () => {
+            dropdownOpen = false;
+            searchUnlocked = false;
+            syncSearchLock();
+            getSearchField()?.blur();
+        };
+
         const updateActive = () => {
             const chosen = [...(books.selectedOptions || [])]
                 .filter(o => o.value !== '')
@@ -152,28 +339,32 @@ export function mount() {
             if (countEl.textContent !== count) countEl.textContent = count;
             countEl.hidden = !count;
             btn.classList.toggle('is-empty', !chosen.length);
-            ensurePlaceholder();
+            syncSearchLock();
         };
         const toggleActive = () => {
             const open = !selector.classList.contains('stx-wi-active-open');
             selector.classList.toggle('stx-wi-active-open', open);
             btn.setAttribute('aria-expanded', String(open));
-            if (open) ensurePlaceholder();
+            if (!open) closeSelect2s();
+            else syncSearchLock();
         };
         btn.addEventListener('click', toggleActive);
         selector.classList.add('stx-wi-active-open');
         selector.prepend(btn);
-        requestAnimationFrame(ensurePlaceholder);
+        requestAnimationFrame(syncSearchLock);
         const $ = window.jQuery;
-        if ($) $(books).on('change.stxwb input.stxwb select2:select.stxwb select2:unselect.stxwb select2:clear.stxwb', updateActive);
-        else {
+        if ($) {
+            $(books).on('change.stxwb input.stxwb select2:select.stxwb select2:unselect.stxwb select2:clear.stxwb', updateActive);
+            $(books).on('select2:open.stxwb', onS2Open);
+            $(books).on('select2:close.stxwb', onS2Close);
+        } else {
             books.addEventListener('change', updateActive);
             books.addEventListener('input', updateActive);
         }
         const activeMo = new MutationObserver(updateActive);
         activeMo.observe(books, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
         updateActive();
-        activeCtl = { btn, toggleActive, updateActive, activeMo, $ };
+        activeCtl = { btn, toggleActive, updateActive, activeMo, onSelectorPointerDown, getSearchField, $ };
     }
 
     // 3. Per-entry Strategy Labels + Mobile Collapsed Summary Rows + Entry Overflow Menu
@@ -298,6 +489,7 @@ export function mount() {
         mountedWi = null;
         mountedList = null;
         syncEntriesFn = null;
+        closeWorldPicker();
         if (document.getElementById('stx-wb-menu') || document.getElementById('stx-wi-entry-menu')) closeMenu();
         if (raf) cancelAnimationFrame(raf);
         raf = 0;
@@ -306,7 +498,17 @@ export function mount() {
         list.removeEventListener('change', schedule, true);
         list.removeEventListener('click', onClick);
 
+        if (selectCtl) {
+            selectCtl.selMo.disconnect();
+            if (selectCtl.$) selectCtl.$(editorSelect).off('.stxwb');
+            else editorSelect?.removeEventListener('change', selectCtl.syncPickLabel);
+            selectCtl.pickBtn.removeEventListener('click', selectCtl.onPickClick);
+            selectCtl.pickBtn.remove();
+        }
         if (activeCtl) {
+            selector.removeEventListener('pointerdown', activeCtl.onSelectorPointerDown, true);
+            const f = activeCtl.getSearchField();
+            if (f) { f.readOnly = false; f.removeAttribute('inputmode'); }
             activeCtl.activeMo.disconnect();
             if (activeCtl.$) activeCtl.$(books).off('.stxwb');
             else {

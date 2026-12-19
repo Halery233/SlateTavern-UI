@@ -3,7 +3,7 @@
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import {
-    ctx, h, guard, fmtTime, fmtNum, clickSt, openEntry, openSettings,
+    ctx, h, guard, flag, fmtTime, fmtNum, clickSt, openEntry, openSettings,
     setInspector, getInspector, openPalette, modCombo, isPhone, getStBookmarks,
 } from './util.js';
 import { getRecent, isLoaded, byLastMes, avatarEl } from './sidebar.js';
@@ -86,6 +86,7 @@ export function unmount() {
 
 export function setGenerating(on) {
     generating = !!on;
+    flag.set('stx-generating', generating);
     updateTitle();
 }
 

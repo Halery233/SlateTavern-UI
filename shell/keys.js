@@ -2,7 +2,8 @@
 
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
-import { getPalette, getSettings, setInspector, flag, openPalette } from './util.js';
+import { getPalette, getSettings, setInspector, flag, openPalette, closeSelect2s } from './util.js';
+import { isWorldPickerOpen, closeWorldPicker } from './worldbook.js';
 
 let handler = null;
 
@@ -34,6 +35,8 @@ export function mount(api) {
 
         if (e.key === 'Escape' && !e.defaultPrevented) {
             if (isDialogOpen()) { closeDialog(); e.stopPropagation(); return; }
+            if (isWorldPickerOpen()) { closeWorldPicker(); e.stopPropagation(); return; }
+            if (document.querySelector('.select2-container--open')) { closeSelect2s(); e.stopPropagation(); return; }
             if (isMenuOpen()) { closeMenu(); e.stopPropagation(); return; }
             if (getPalette()?.isOpen?.()) { getPalette().close(); e.stopPropagation(); return; }
             // Do not close Settings modal if a native popup or TavernHelper modal is on top

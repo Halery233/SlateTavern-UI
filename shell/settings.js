@@ -11,11 +11,12 @@ import {
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
 import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './updater.js';
+import { closeWorldPicker } from './worldbook.js';
 import {
-    h, guard, flag, toggleDrawer, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
+    h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.8';
+const SHELL_VERSION = '0.4.9';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -96,6 +97,8 @@ async function closeOpenDrawers(exceptPanel = null) {
 
 export async function showMobileMenu({ keepDrawers = false } = {}) {
     if (!modal || !openNow) return;
+    closeSelect2s();
+    closeWorldPicker();
     if (isPhone() && flag.has('stx-welcome')) {
         dockMode = true;
         flag.set('stx-set-dock', true);
@@ -322,6 +325,8 @@ export async function open(pageId = null, { dockTab = false } = {}) {
 }
 
 export async function close({ instant = false, keepDrawers = false } = {}) {
+    closeSelect2s();
+    closeWorldPicker();
     if (!openNow) return;
     const seq = ++openSeq;
     openNow = false;
@@ -347,6 +352,8 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
 }
 
 export async function selectPage(pageId) {
+    closeSelect2s();
+    closeWorldPicker();
     const pages = allPages();
     const page = pages.find(p => p.id === pageId) || pages.find(p => p.id === 'look');
     if (!page || !modal) return;
