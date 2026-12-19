@@ -1034,6 +1034,27 @@ html body.stx-shell:not(#_):not(#__) input[type="range"]::-webkit-slider-thumb {
 html body.stx-shell:not(#_):not(#__) input[type="range"]::-webkit-slider-thumb:hover {
     transform: scale(1.14);
 }
+/* Prevent accidental range slider jumps while scrolling on touch screens:
+   only dragging the round thumb changes the value; swiping the track scrolls the page normally. */
+@media (pointer: coarse), (max-width: 640px) {
+    html body.stx-shell:not(#_):not(#__) input[type="range"] {
+        pointer-events: none !important;
+        touch-action: pan-y !important;
+    }
+    html body.stx-shell:not(#_):not(#__) input[type="range"]::-webkit-slider-thumb {
+        pointer-events: auto !important;
+        touch-action: pan-x !important;
+        width: 20px !important;
+        height: 20px !important;
+        margin-top: -8px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) input[type="range"]::-moz-range-thumb {
+        pointer-events: auto !important;
+        touch-action: pan-x !important;
+        width: 20px !important;
+        height: 20px !important;
+    }
+}
 
 html body.stx-shell:not(#_):not(#__) :is(
     #rm_api_block,
@@ -1224,7 +1245,10 @@ html body.stx-shell:not(#_):not(#__) :is(
     #right-nav-panel
 ) .inline-drawer-content {
     padding: 12px 14px 14px !important;
-    border-top: 1px solid var(--stx-border-subtle);
+    border: none !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     background: var(--stx-bg-subtle) !important;
 }
 

@@ -247,9 +247,23 @@ html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer {
     border: 1px solid var(--stx-border-subtle) !important;
     border-radius: 10px !important;
     background: var(--stx-bg-surface) !important;
+    overflow: hidden !important;
 }
 html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer-header {
     padding: 8px 12px !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer-content {
+    border: none !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #WorldInfo #wiTopBlock .inline-drawer-content > div:not(.inline-drawer) {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     background: transparent !important;
 }
 
