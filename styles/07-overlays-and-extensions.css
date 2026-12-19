@@ -3386,11 +3386,15 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         grid-row: 5 !important;
         margin-top: 10px !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry,
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry .inline-drawer {
         border: none !important;
         border-radius: 0 !important;
         background: transparent !important;
         box-shadow: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:hover {
+        background: transparent !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry + .world_entry {
         border-top: 1px solid var(--stx-border-subtle) !important;
@@ -3403,6 +3407,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 0 !important;
         gap: 0 !important;
         min-height: var(--stx-wi-row) !important;
+        border-radius: 0 !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.down):has(> .stx-wi-summary) > :not(.stx-wi-summary) {
         display: none !important;
@@ -3414,16 +3419,22 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         width: 100%;
         min-height: var(--stx-wi-row);
         padding: 8px var(--stx-wi-inset);
-        border: none;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
         background: transparent;
         color: var(--stx-text-1);
         font-family: inherit;
         font-size: 14.5px;
         text-align: left;
         cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
     }
-    html body.stx-shell #WorldInfo .stx-wi-summary:active {
+    html body.stx-shell #WorldInfo .stx-wi-summary:active,
+    html body.stx-shell #WorldInfo .stx-wi-summary:focus-visible {
         background: var(--stx-bg-hover);
+        border-radius: 0 !important;
+        outline: none;
     }
     html body.stx-shell #WorldInfo .stx-wi-summary-title {
         flex: 1;
@@ -3625,15 +3636,147 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         font-size: 14px !important;
     }
 
-    /* Expanded Mobile Entry Body: Clean Captions, 2-Col Overrides, Grouped Recursion Switches */
+    /* Expanded Mobile Entry Body: Full-Width Stacked Keywords, Spacious Content Editor, Clean Grouped Switches */
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content {
         padding: 12px var(--stx-wi-inset) 16px !important;
     }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit > .flex-container {
+        gap: 14px !important;
+        margin: 10px 0 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit > .flex-container:first-child {
+        margin-top: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .commentContainer:empty {
+        display: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit small:not(.displayNone) {
+        display: block;
+        margin: 0 0 6px !important;
+        padding: 0 2px !important;
+        color: var(--stx-text-2) !important;
+        font-size: 12.5px !important;
+        font-weight: 560 !important;
+        line-height: 1.4 !important;
+        text-align: left !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .world_entry_form_control {
+        margin: 0 !important;
+    }
+    /* Stack Keywords + Logic + Optional Filter vertically at full width instead of 3 crushed columns */
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="keywordsAndLogicBlock"] {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+        width: 100% !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="keywordsAndLogicBlock"] > .world_entry_form_control {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="keywordsAndLogicBlock"] select[name="entryLogicType"] {
+        width: 100% !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        padding: 0 12px !important;
+        border-radius: 10px !important;
+        background-color: var(--stx-bg-surface) !important;
+        font-size: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit textarea.text_pole:not([name="content"]) {
+        width: 100% !important;
+        min-height: 46px !important;
+        max-height: 130px !important;
+        padding: 10px 38px 10px 12px !important;
+        border-radius: 10px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-surface) !important;
+        color: var(--stx-text-1) !important;
+        font-size: 14px !important;
+        line-height: 1.5 !important;
+        box-sizing: border-box !important;
+        box-shadow: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .switch_input_type_icon {
+        top: auto !important;
+        bottom: 10px !important;
+        right: 10px !important;
+        opacity: 0.78 !important;
+    }
+    /* Content Editor + Token Counter + Grouped Switches */
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit > .flex-container:has(> [name="contentAndCharFilterBlock"]) {
         flex-direction: column !important;
         flex-wrap: nowrap !important;
         align-items: stretch !important;
         gap: 14px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        align-items: center !important;
+        gap: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label,
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small:not(.displayNone),
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small > span,
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small > span > div.flex-container > .flexFlowColumn {
+        display: contents !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small > span > span:first-child {
+        grid-area: 1 / 1 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        padding: 0 2px !important;
+        color: var(--stx-text-2) !important;
+        font-size: 12.5px !important;
+        font-weight: 560 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small > span > span:nth-child(2) {
+        grid-area: 1 / 2 !important;
+        padding: 0 2px !important;
+        color: var(--stx-text-3) !important;
+        font-family: var(--stx-mono) !important;
+        font-size: 12px !important;
+        font-variant-numeric: tabular-nums;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] .editor_maximize {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 28px !important;
+        height: 28px !important;
+        border-radius: 7px !important;
+        color: var(--stx-accent) !important;
+        opacity: 1 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] textarea[name="content"] {
+        grid-area: 2 / 1 / 3 / 3 !important;
+        width: 100% !important;
+        min-height: 176px !important;
+        margin: 4px 0 0 !important;
+        padding: 11px 12px !important;
+        border-radius: 11px !important;
+        border: 1px solid var(--stx-border) !important;
+        background: var(--stx-bg-surface) !important;
+        color: var(--stx-text-1) !important;
+        font-size: 14.5px !important;
+        line-height: 1.66 !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small > span > div.flex-container {
+        grid-area: 3 / 1 / 4 / 3 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
+        margin-top: 12px !important;
+        padding: 0 12px !important;
+        border-radius: 11px !important;
+        border: 1px solid var(--stx-border-subtle) !important;
+        background: var(--stx-bg-surface) !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] {
         display: grid !important;
@@ -3643,6 +3786,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] > .world_entry_form_control {
         min-width: 0 !important;
         width: auto !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] :is(input, select) {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: 36px !important;
+        border-radius: 9px !important;
+        background-color: var(--stx-bg-surface) !important;
+        font-size: 13.5px !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="perEntryOverridesBlock"] > .world_entry_form_control:has(> :is([name="automationId"], [name="delayUntilRecursionLevel"], [name="outletName"])) {
         grid-column: 1 / -1 !important;
@@ -3654,9 +3805,15 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         gap: 10px !important;
         min-height: 42px !important;
         margin: 0 !important;
-        padding: 4px 2px !important;
+        padding: 4px 0 !important;
         border-top: 1px solid var(--stx-border-subtle) !important;
+        color: var(--stx-text-1) !important;
+        font-size: 14px !important;
+        font-weight: 450 !important;
         cursor: pointer;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] > .world_entry_form_control > label > small > span > div.flex-container > .flexFlowColumn:first-child > label.checkbox:first-child {
+        border-top: none !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry [name="contentAndCharFilterBlock"] label.checkbox > input[type="checkbox"] {
         order: 99 !important;

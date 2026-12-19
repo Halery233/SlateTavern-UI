@@ -24,6 +24,21 @@ let lastRootBackAt = 0;
 let savedStGestures = null;
 
 const IGNORE_SELECTOR = 'input, textarea, select, [contenteditable="true"], #qr--bar, #qr-bar, pre, table, .select2-container, iframe';
+const OWN_FIXED_CONTAINERS = new Set([
+    'stx-shell', 'stx-settings', 'stx-sidebar', 'stx-rail', 'stx-header', 'stx-welcome',
+    'stx-mobile-dock', 'sheld', 'top-settings-holder', 'right-nav-panel', 'form_sheld',
+]);
+
+function isThirdPartyFloating(el) {
+    let cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+        if (OWN_FIXED_CONTAINERS.has(cur.id) || cur.classList?.contains('drawer-content')) return false;
+        const pos = getComputedStyle(cur).position;
+        if (pos === 'fixed' || (pos === 'absolute' && cur.parentElement === document.body)) return true;
+        cur = cur.parentElement;
+    }
+    return false;
+}
 const NATIVE_POPUP_SELECTOR = 'dialog.popup[open], .TH-popup, #dialogue_popup[style*="display: block"], #completion_prompt_manager_popup[style*="display: block"], #character_popup[style*="display: block"], #select_chat_popup[style*="display: block"]';
 const ST_SWIPE_EVENTS = ['swiped-left', 'swiped-right', 'swiped', 'swipeleft', 'swiperight'];
 
@@ -224,7 +239,7 @@ export function mount(api) {
         if (hasBlockingOverlay()) return;
 
         const target = e.target instanceof Element ? e.target : null;
-        if (!target || target.closest(IGNORE_SELECTOR)) return;
+        if (!target || target.closest(IGNORE_SELECTOR) || isThirdPartyFloating(target)) return;
 
         const t = e.touches[0];
         const sideOpen = !flag.has('stx-side-collapsed');

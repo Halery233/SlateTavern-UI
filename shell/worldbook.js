@@ -418,7 +418,34 @@ export function mount() {
                 const chev = h('span', 'stx-wi-summary-chev');
                 chev.innerHTML = icon('chevron-right', 14);
                 btn.append(title, badge, chev);
-                const onOpen = e => { e.stopPropagation(); toggle.click(); };
+                const onOpen = e => {
+                    e.stopPropagation();
+                    const scroller = entry.closest('#WorldInfo, .drawer-content') || document.getElementById('WorldInfo');
+                    const beforeTop = scroller ? entry.getBoundingClientRect().top : null;
+                    toggle.click();
+                    if (!scroller || beforeTop === null) return;
+
+                    let userMoved = false;
+                    const stop = () => { userMoved = true; };
+                    scroller.addEventListener('touchstart', stop, { passive: true, once: true });
+                    scroller.addEventListener('wheel', stop, { passive: true, once: true });
+                    const startAt = performance.now();
+                    const pinTop = () => {
+                        if (userMoved || !entry.isConnected) {
+                            scroller.removeEventListener('touchstart', stop);
+                            scroller.removeEventListener('wheel', stop);
+                            return;
+                        }
+                        const delta = entry.getBoundingClientRect().top - beforeTop;
+                        if (Math.abs(delta) > 1) scroller.scrollTop += delta;
+                        if (performance.now() - startAt < 320) requestAnimationFrame(pinTop);
+                        else {
+                            scroller.removeEventListener('touchstart', stop);
+                            scroller.removeEventListener('wheel', stop);
+                        }
+                    };
+                    requestAnimationFrame(pinTop);
+                };
                 btn.addEventListener('click', onOpen);
 
                 const more = guard(h('button', 'stx-wi-entry-more'));

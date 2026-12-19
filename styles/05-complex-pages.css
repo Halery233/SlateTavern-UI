@@ -418,6 +418,11 @@ html body.stx-shell:not(#_):not(#__) #WorldInfo #WIEntryHeaderTitlesPC > small:n
 }
 
 /* Entry List & Single-Frame Elevated Cards */
+html body.stx-shell #WorldInfo,
+html body.stx-shell #WorldInfo #world_popup,
+html body.stx-shell #WorldInfo #world_popup_entries_list {
+    overflow-anchor: none !important;
+}
 html body.stx-shell #WorldInfo #world_popup_entries_list {
     display: flex;
     flex-direction: column;
@@ -531,10 +536,16 @@ html body.stx-shell:not(#_):not(#__) #WorldInfo .world_entry .WIEnteryHeaderCont
     padding: 3px 5px !important;
     text-align: center !important;
 }
+html body.stx-shell #WorldInfo .world_entry textarea[name="key"],
+html body.stx-shell #WorldInfo .world_entry textarea[name="keysecondary"] {
+    padding-right: 34px !important;
+    line-height: 1.5;
+    background: var(--stx-bg-surface) !important;
+}
 html body.stx-shell #WorldInfo .world_entry textarea[name="content"] {
-    min-height: 116px;
+    min-height: 140px;
     font-family: var(--stx-font);
-    line-height: 1.62;
+    line-height: 1.65;
     background: var(--stx-bg-surface) !important;
 }
 

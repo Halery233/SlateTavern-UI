@@ -16,7 +16,7 @@ import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.13';
+const SHELL_VERSION = '0.4.14';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -419,6 +419,22 @@ export function syncDrawerState(panelId, isNowOpen) {
         for (const b of modal.querySelectorAll('.stx-set-item, .stx-set-about-btn')) {
             b.classList.toggle('is-active', b.dataset.page === match.id);
         }
+    } else if (!isNowOpen && openNow && currentPageId === match.id && (!isPhone() || mobileView === 'detail')) {
+        // ST's global click-outside listener can close the active drawer when the user touches or drags
+        // a third-party floating orb mounted on document.body. Immediately restore it so Settings never
+        // turns into a blank white screen.
+        const panelEl = document.getElementById(panelId);
+        if (panelEl) {
+            panelEl.classList.add('openDrawer');
+            panelEl.classList.remove('closedDrawer');
+            panelEl.style.removeProperty('display');
+        }
+        requestAnimationFrame(() => {
+            if (openNow && !navigating && currentPageId === match.id && (!isPhone() || mobileView === 'detail')) {
+                const el = document.getElementById(panelId);
+                if (el && !el.classList.contains('openDrawer')) toggleDrawer(panelId, true);
+            }
+        });
     }
 }
 
