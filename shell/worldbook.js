@@ -618,7 +618,7 @@ export function mount() {
                     toggleBtn.innerHTML =
                         `<span class="stx-wi-filter-title">角色绑定与生成触发器</span>` +
                         `<span class="stx-wi-filter-meta"></span>` +
-                        `<span class="stx-wi-filter-chev">${icon('chevron-right', 14)}</span>`;
+                        `<span class="stx-wi-filter-chev">${icon('chevron-down', 14)}</span>`;
                     const metaEl = toggleBtn.querySelector('.stx-wi-filter-meta');
 
                     filterRow.classList.add('stx-wi-filter-body');

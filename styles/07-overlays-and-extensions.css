@@ -4064,9 +4064,13 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content .inline-drawer > .inline-drawer-header {
         font-size: 14px !important;
     }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content .inline-drawer > .inline-drawer-content {
+        padding: 10px 12px 12px !important;
+    }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .inline-drawer-content .inline-drawer > .inline-drawer-content label:has(> input[type="checkbox"]) {
-        min-height: 38px !important;
-        font-size: 13.5px !important;
+        min-height: 36px !important;
+        padding: 6px 9px !important;
+        font-size: 13px !important;
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup,
     html body.stx-shell:not(#_):not(#__) #character_popup,
