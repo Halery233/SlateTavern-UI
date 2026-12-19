@@ -539,6 +539,8 @@ export function mount() {
                     const scroller = entry.closest('#WorldInfo, .drawer-content') || document.getElementById('WorldInfo');
                     const beforeTop = scroller ? entry.getBoundingClientRect().top : null;
                     toggle.click();
+                    setTimeout(schedule, 80);
+                    setTimeout(schedule, 260);
                     if (!scroller || beforeTop === null) return;
 
                     let userMoved = false;
@@ -611,10 +613,27 @@ export function mount() {
             const filterRow = charSel?.closest('.flexGap10') || trigSel?.closest('.flexGap10');
             if (filterRow) {
                 let fc = filterCtls.get(entry);
+                const stale = fc && (
+                    fc.filterRow !== filterRow
+                    || !fc.toggleBtn.isConnected
+                    || (charSel && (fc.charSel !== charSel || !fc.charBox?.isConnected || !charSel.parentElement?.classList.contains('stx-wi-custom-picker')))
+                    || (trigSel && (fc.trigSel !== trigSel || !fc.trigBox?.isConnected || !trigSel.parentElement?.classList.contains('stx-wi-custom-picker')))
+                );
+                let preserveOpen = false;
+                if (stale) {
+                    preserveOpen = fc.filterRow?.dataset?.stxWiFold === '0';
+                    fc.toggleBtn.removeEventListener('click', fc.onToggle);
+                    fc.toggleBtn.remove();
+                    fc.charBox?.remove();
+                    fc.trigBox?.remove();
+                    fc = null;
+                    filterCtls.delete(entry);
+                }
                 if (!fc) {
                     const toggleBtn = guard(h('button', 'stx-wi-filter-toggle'));
                     toggleBtn.type = 'button';
-                    toggleBtn.setAttribute('aria-expanded', 'false');
+                    toggleBtn.setAttribute('aria-expanded', String(preserveOpen));
+                    if (preserveOpen) toggleBtn.classList.add('is-open');
                     toggleBtn.innerHTML =
                         `<span class="stx-wi-filter-title">角色绑定与生成触发器</span>` +
                         `<span class="stx-wi-filter-meta"></span>` +
@@ -622,7 +641,7 @@ export function mount() {
                     const metaEl = toggleBtn.querySelector('.stx-wi-filter-meta');
 
                     filterRow.classList.add('stx-wi-filter-body');
-                    filterRow.dataset.stxWiFold = '1';
+                    filterRow.dataset.stxWiFold = preserveOpen ? '0' : '1';
                     filterRow.before(toggleBtn);
 
                     let charBox = null;
@@ -742,7 +761,7 @@ export function mount() {
                     };
                     toggleBtn.addEventListener('click', onToggle);
 
-                    fc = { filterRow, toggleBtn, onToggle, charRange, charBox, trigRange, trigBox, syncFilterUI };
+                    fc = { filterRow, toggleBtn, onToggle, charSel, charRange, charBox, trigSel, trigRange, trigBox, syncFilterUI };
                     filterCtls.set(entry, fc);
                 }
                 fc.syncFilterUI();
@@ -764,10 +783,13 @@ export function mount() {
     });
     mo.observe(list, { childList: true, subtree: true });
 
-    const onClick = () => queueMicrotask(schedule);
+    const onClick = () => {
+        queueMicrotask(schedule);
+        setTimeout(schedule, 120);
+    };
     list.addEventListener('input', schedule, true);
     list.addEventListener('change', schedule, true);
-    list.addEventListener('click', onClick);
+    list.addEventListener('click', onClick, true);
     syncEntriesFn = syncEntries;
     syncEntries();
 
@@ -782,7 +804,7 @@ export function mount() {
         mo.disconnect();
         list.removeEventListener('input', schedule, true);
         list.removeEventListener('change', schedule, true);
-        list.removeEventListener('click', onClick);
+        list.removeEventListener('click', onClick, true);
 
         if (selectCtl) {
             selectCtl.selMo.disconnect();
