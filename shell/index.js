@@ -23,7 +23,7 @@ import * as compat from './compat.js';
 import * as fonts from './fonts.js';
 import * as mobileDock from './mobile-dock.js';
 
-const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-set-dock', 'stx-insp-open', 'stx-generating'];
+const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-set-dock', 'stx-insp-open', 'stx-generating', 'stx-kb-open'];
 
 let on = false;
 let shell = null;

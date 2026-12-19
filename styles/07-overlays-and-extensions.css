@@ -2240,10 +2240,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         background: #ffffff;
         box-shadow: 0 8px 26px rgba(15, 20, 30, 0.14);
     }
-    /* Hide bottom Dock when drilling into a Level 2 Settings sub-page or opening full-screen Inspector */
+    /* Hide bottom Dock when drilling into a Level 2 Settings sub-page, opening full-screen Inspector, or while soft keyboard is open */
     html body.stx-shell[data-stx-insp-open] #stx-mobile-dock,
-    html body.stx-shell[data-stx-set-open]:not([data-stx-set-dock]) #stx-mobile-dock {
+    html body.stx-shell[data-stx-set-open]:not([data-stx-set-dock]) #stx-mobile-dock,
+    html body.stx-shell[data-stx-kb-open] #stx-mobile-dock {
         display: none !important;
+    }
+    html body.stx-shell[data-stx-kb-open] #stx-sidebar .stx-side-list {
+        padding-bottom: 16px !important;
     }
 
     html body.stx-shell .stx-dock-tab {

@@ -21,7 +21,24 @@ let currentTab = 'chats';
 let onSegChange = null;
 let onSetClosed = null;
 let onSetMenu = null;
+let onFocusIn = null;
+let onFocusOut = null;
+let onViewportResize = null;
+let kbBlurTimer = 0;
+let baseViewportH = 0;
 let purgeTimer = 0;
+
+function isTextEditable(el) {
+    if (!(el instanceof HTMLElement)) return false;
+    if (el.isContentEditable) return true;
+    if (el.tagName === 'TEXTAREA') return !el.readOnly && !el.disabled;
+    if (el.tagName === 'INPUT') {
+        if (el.readOnly || el.disabled) return false;
+        const t = (el.type || 'text').toLowerCase();
+        return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color', 'hidden'].includes(t);
+    }
+    return false;
+}
 
 export const getTab = () => currentTab;
 
@@ -187,6 +204,52 @@ export function mount(shell) {
     };
     document.addEventListener('stx-settings-menu', onSetMenu);
 
+    // Hide bottom Dock immediately while mobile soft keyboard is open so Android adjustResize
+    // never pushes the Dock bar up into the middle of search results.
+    const curVpH = () => Math.round(window.visualViewport?.height || window.innerHeight || 0);
+    baseViewportH = curVpH();
+
+    onFocusIn = e => {
+        if (!isPhone()) return;
+        clearTimeout(kbBlurTimer);
+        kbBlurTimer = 0;
+        if (isTextEditable(e.target)) {
+            const hNow = curVpH();
+            if (hNow > baseViewportH) baseViewportH = hNow;
+            flag.set('stx-kb-open', true);
+        }
+    };
+    onFocusOut = () => {
+        if (!isPhone()) return;
+        clearTimeout(kbBlurTimer);
+        kbBlurTimer = setTimeout(() => {
+            kbBlurTimer = 0;
+            if (!isTextEditable(document.activeElement)) {
+                flag.set('stx-kb-open', false);
+            }
+        }, 80);
+    };
+    onViewportResize = () => {
+        if (!isPhone()) {
+            flag.set('stx-kb-open', false);
+            return;
+        }
+        const hNow = curVpH();
+        if (hNow > baseViewportH) baseViewportH = hNow;
+        const shrunk = baseViewportH > 0 && baseViewportH - hNow > 120;
+        if (shrunk) {
+            flag.set('stx-kb-open', true);
+        } else if (flag.has('stx-kb-open') && baseViewportH - hNow < 80) {
+            // Keyboard dismissed via Android's down-arrow button while input still focused
+            flag.set('stx-kb-open', false);
+        }
+    };
+
+    document.addEventListener('focusin', onFocusIn, true);
+    document.addEventListener('focusout', onFocusOut, true);
+    window.visualViewport?.addEventListener('resize', onViewportResize);
+    window.addEventListener('resize', onViewportResize, { passive: true });
+
     document.body.append(dock);
     currentTab = 'chats';
     updateButtons();
@@ -195,6 +258,8 @@ export function mount(shell) {
 export function unmount() {
     clearTimeout(purgeTimer);
     purgeTimer = 0;
+    clearTimeout(kbBlurTimer);
+    kbBlurTimer = 0;
     if (onSegChange) {
         document.getElementById('stx-shell')?.removeEventListener('stx-seg-change', onSegChange);
         onSegChange = null;
@@ -207,6 +272,20 @@ export function unmount() {
         document.removeEventListener('stx-settings-menu', onSetMenu);
         onSetMenu = null;
     }
+    if (onFocusIn) {
+        document.removeEventListener('focusin', onFocusIn, true);
+        onFocusIn = null;
+    }
+    if (onFocusOut) {
+        document.removeEventListener('focusout', onFocusOut, true);
+        onFocusOut = null;
+    }
+    if (onViewportResize) {
+        window.visualViewport?.removeEventListener('resize', onViewportResize);
+        window.removeEventListener('resize', onViewportResize);
+        onViewportResize = null;
+    }
+    flag.set('stx-kb-open', false);
     dock?.remove();
     dock = null;
     delete document.body.dataset.stxMobileTab;
