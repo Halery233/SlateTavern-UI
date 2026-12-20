@@ -2095,11 +2095,13 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
 /* Touch devices (no mouse hover): keep essential actions visible & easy to tap */
 @media (hover: none), (pointer: coarse) {
     html body.stx-shell #chat > .mes .mes_buttons {
-        opacity: 0.72;
+        opacity: 0.78;
     }
-    html body.stx-shell #chat > .mes .mes_button {
-        min-width: 30px;
-        height: 30px;
+    html body.stx-shell #chat > .mes :is(.mes_button, .extraMesButtonsHint) {
+        min-width: 28px;
+        height: 28px;
+        line-height: 28px !important;
+        font-size: 14px !important;
     }
     html body.stx-shell[data-stx-meta="hover"] #chat > .mes :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
         opacity: 0.65 !important;

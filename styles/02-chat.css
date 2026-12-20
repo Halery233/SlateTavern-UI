@@ -115,10 +115,19 @@ html body.stx-shell #chat > .mes .mes_block {
 
 html body.stx-shell #chat > .mes .ch_name {
     display: flex !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 4px 8px !important;
     margin-bottom: 6px !important;
-    min-height: 22px;
+    min-height: 24px;
+}
+
+html body.stx-shell #chat > .mes .ch_name :is(.fa-question, .mes_prompt) {
+    color: var(--stx-text-3) !important;
+    font-size: 12px !important;
+    opacity: 0.72 !important;
+    filter: none !important;
+    text-shadow: none !important;
 }
 
 html body.stx-shell #chat > .mes .name_text {
@@ -262,10 +271,13 @@ html body.stx-shell #chat .mes_reasoning {
     color: var(--stx-text-2) !important;
 }
 
-/* Message Action Buttons */
+/* Message Action Buttons — STRICTLY preserve SillyTavern's native display/visibility toggling!
+   NEVER set `display: inline-flex !important` on .mes_buttons, .mes_button, .mes_hide, .mes_unhide,
+   .extraMesButtons, or .mes_edit_buttons so ST hides .mes_buttons in Edit mode and toggles
+   Hide/Unhide strictly per-message state. */
 html body.stx-shell #chat > .mes .mes_buttons {
-    display: inline-flex !important;
     align-items: center !important;
+    flex-wrap: wrap !important;
     gap: 2px !important;
     margin-left: auto !important;
     opacity: 0;
@@ -279,20 +291,31 @@ html body.stx-shell[data-stx-meta="always"] #chat > .mes .mes_buttons {
     opacity: 1;
 }
 
+html body.stx-shell #chat > .mes .extraMesButtons {
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 2px !important;
+}
+
 html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .extraMesButtonsHint) {
-    display: inline-flex !important;
     align-items: center;
     justify-content: center;
-    min-width: 26px;
-    height: 26px;
+    min-width: 24px;
+    height: 24px;
+    line-height: 24px !important;
+    text-align: center;
     padding: 0 5px !important;
+    margin: 0 !important;
+    border: none !important;
     border-radius: 6px !important;
+    font-size: 13.5px !important;
     color: var(--stx-text-3) !important;
     background: transparent !important;
     filter: none !important;
     text-shadow: none !important;
     box-shadow: none !important;
     opacity: 1 !important;
+    cursor: pointer;
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 color var(--stx-dur-fast) var(--stx-ease);
 }
@@ -302,6 +325,51 @@ html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #chat > .mes :is(.
 html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .extraMesButtonsHint):hover {
     background: var(--stx-bg-hover) !important;
     color: var(--stx-text-1) !important;
+}
+
+/* Message Edit Mode Action Bar (.mes_edit_buttons) — crisp, clean icons without overriding display */
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons {
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 4px 0 6px !important;
+    padding: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons :is(.mes_button, .mes_edit_done, .mes_edit_cancel, .mes_edit_delete, .mes_edit_copy, .mes_edit_up, .mes_edit_down, .mes_edit_add_reasoning) {
+    box-sizing: border-box !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    line-height: 28px !important;
+    text-align: center !important;
+    padding: 0 7px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-2) !important;
+    font-size: 13px !important;
+    box-shadow: none !important;
+    filter: none !important;
+    text-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons :is(.mes_button, .mes_edit_done, .mes_edit_cancel, .mes_edit_delete, .mes_edit_copy, .mes_edit_up, .mes_edit_down, .mes_edit_add_reasoning):hover {
+    background: var(--stx-bg-hover) !important;
+    border-color: var(--stx-border-strong) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons .mes_edit_done {
+    border-color: color-mix(in srgb, var(--stx-success) 38%, transparent) !important;
+    background: color-mix(in srgb, var(--stx-success) 13%, var(--stx-bg-surface)) !important;
+    color: var(--stx-success) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons .mes_edit_delete {
+    border-color: color-mix(in srgb, var(--stx-danger) 30%, transparent) !important;
+    background: color-mix(in srgb, var(--stx-danger) 9%, var(--stx-bg-surface)) !important;
+    color: var(--stx-danger) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons .mes_edit_cancel:hover {
+    border-color: color-mix(in srgb, var(--stx-danger) 35%, transparent) !important;
+    background: var(--stx-danger-soft) !important;
+    color: var(--stx-danger) !important;
 }
 
 /* Metadata visibility setting */

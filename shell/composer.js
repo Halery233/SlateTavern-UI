@@ -112,6 +112,8 @@ function openPlusMenu() {
         { label: '重新生成 (Regenerate)', icon: 'refresh', disabled: !inChat, onSelect: () => clickSt('#option_regenerate') },
         { label: '扮演用户 (Impersonate)', icon: 'sparkles', disabled: !inChat, onSelect: () => clickSt('#option_impersonate') },
         { separator: true },
+        { label: '删除消息', icon: 'trash', danger: true, disabled: !inChat, onSelect: () => clickSt('#option_delete_mes') },
+        { separator: true },
         { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
         { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
         { label: '管理快速回复', icon: 'sliders', onSelect: () => openSettings('ext') },

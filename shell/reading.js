@@ -17,16 +17,8 @@ let loadHandler = null;
 let jumpRaf = 0;
 
 export function patchTemplate() {
-    const buttons = document.querySelector('#message_template .mes_buttons');
-    const hint = buttons?.querySelector(':scope > .extraMesButtonsHint');
-    if (!buttons || !hint || moved.length) return false;
-    for (const sel of ['.mes_copy', '.mes_create_branch']) {
-        const node = buttons.querySelector(`.extraMesButtons > ${sel}`);
-        if (!node) continue;
-        moved.push({ node, parent: node.parentElement, next: node.nextSibling });
-        buttons.insertBefore(node, hint);
-    }
-    return moved.length > 0;
+    // Keep SillyTavern's native #message_template .mes_buttons structure intact (no DOM moves).
+    return false;
 }
 
 export function restoreTemplate() {
