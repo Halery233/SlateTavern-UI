@@ -108,75 +108,16 @@ function openPlusMenu() {
     openMenu(plusBtn, [
         { label: '附加图片 / 文件', icon: 'paperclip', onSelect: () => clickSt('#attachFile') },
         { separator: true },
-        { label: '继续生成 (Continue)', icon: 'play', disabled: !inChat, onSelect: () => clickSt('#option_continue') },
-        { label: '重新生成 (Regenerate)', icon: 'refresh', disabled: !inChat, onSelect: () => clickSt('#option_regenerate') },
-        { label: '扮演用户 (Impersonate)', icon: 'sparkles', disabled: !inChat, onSelect: () => clickSt('#option_impersonate') },
-        { separator: true },
-        { label: '删除消息', icon: 'trash', danger: true, disabled: !inChat, onSelect: () => clickSt('#option_delete_mes') },
-        { separator: true },
         { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
         { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
         { label: '管理快速回复', icon: 'sliders', onSelect: () => openSettings('ext') },
         { separator: true },
-        { label: '切换当前模型…', icon: 'plug', onSelect: () => openModelMenu(plusBtn) },
+        { label: '删除消息', icon: 'trash', danger: true, disabled: !inChat, onSelect: () => clickSt('#option_delete_mes') },
+        { separator: true },
+        { label: '继续生成 (Continue)', icon: 'play', disabled: !inChat, onSelect: () => clickSt('#option_continue') },
+        { label: '重新生成 (Regenerate)', icon: 'refresh', disabled: !inChat, onSelect: () => clickSt('#option_regenerate') },
+        { label: '扮演用户 (Impersonate)', icon: 'sparkles', disabled: !inChat, onSelect: () => clickSt('#option_impersonate') },
     ], { align: 'start' });
-}
-
-/** Find the currently active model <select> or custom model <input> in ST's API panel */
-function findActiveModelControl() {
-    const mainApi = document.getElementById('main_api')?.value;
-    if (mainApi === 'openai') {
-        const src = document.getElementById('chat_completion_source')?.value;
-        if (src === 'custom') {
-            const customInput = document.getElementById('custom_model_id');
-            if (customInput?.value?.trim()) return { kind: 'input', el: customInput };
-        }
-        if (src) {
-            const byId = document.getElementById(`model_${src}_select`);
-            if (byId && byId.tagName === 'SELECT' && byId.options.length) return { kind: 'select', el: byId };
-        }
-        const vis = [...document.querySelectorAll('#rm_api_block select[id^="model_"][id$="_select"]')]
-            .find(el => el.options.length > 0 && el.value && (el.offsetParent !== null || getComputedStyle(el).display !== 'none'));
-        if (vis) return { kind: 'select', el: vis };
-    }
-    const customInput = document.getElementById('custom_model_id');
-    if (customInput?.value?.trim()) return { kind: 'input', el: customInput };
-    const candidates = [
-        'model_custom_select', 'model_openai_select', 'model_claude_select',
-        'model_makersuite_select', 'model_vertexai_select', 'model_openrouter_select',
-        'model_deepseek_select', 'model_xai_select', 'model_mistralai_select',
-    ];
-    for (const id of candidates) {
-        const el = document.getElementById(id);
-        if (el && el.options.length > 0 && el.value) return { kind: 'select', el };
-    }
-    return null;
-}
-
-function openModelMenu(anchor = plusBtn) {
-    const ctl = findActiveModelControl();
-    if (!ctl || ctl.kind !== 'select' || !ctl.el.options.length) {
-        openSettings('api');
-        return;
-    }
-    const sel = ctl.el;
-    const current = sel.value;
-    const items = [];
-    for (const opt of Array.from(sel.options).slice(0, 35)) {
-        if (!opt.value) continue;
-        items.push({
-            label: opt.textContent.trim() || opt.value,
-            icon: opt.value === current ? 'check' : undefined,
-            checked: opt.value === current,
-            onSelect: () => {
-                sel.value = opt.value;
-                if (window.jQuery) window.jQuery(sel).trigger('change');
-                else sel.dispatchEvent(new Event('change', { bubbles: true }));
-            },
-        });
-    }
-    items.push({ separator: true }, { label: '打开 API 连接设置…', icon: 'plug', onSelect: () => openSettings('api') });
-    openMenu(anchor, items, { align: 'start' });
 }
 
 function watchQr(form) {

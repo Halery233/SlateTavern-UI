@@ -122,10 +122,10 @@ html body.stx-shell #chat > .mes .ch_name {
     min-height: 24px;
 }
 
-html body.stx-shell #chat > .mes .ch_name :is(.fa-question, .mes_prompt) {
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.fa-question, .mes_prompt, .mes_itemization) {
     color: var(--stx-text-3) !important;
     font-size: 12px !important;
-    opacity: 0.72 !important;
+    opacity: 0.7 !important;
     filter: none !important;
     text-shadow: none !important;
 }
@@ -327,49 +327,89 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .ex
     color: var(--stx-text-1) !important;
 }
 
-/* Message Edit Mode Action Bar (.mes_edit_buttons) — crisp, clean icons without overriding display */
-html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons {
+/* Message Edit Mode Action Bar (.mes_edit_buttons)
+   Compact, shadow-free inline toolbar aligned right in the message header (matches .mes_buttons):
+   - Quiet ghost utility icons (copy / reasoning / move up-down / delete)
+   - Subtle Cancel (×) + crisp accent Save (✓)
+   - STRICTLY NEVER overrides `display` so ST's show/hide toggling stays 100% native. */
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) {
+    box-sizing: border-box !important;
     align-items: center !important;
     flex-wrap: wrap !important;
-    gap: 6px !important;
-    margin: 4px 0 6px !important;
+    gap: 3px !important;
+    width: auto !important;
+    margin: 0 0 0 auto !important;
     padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons :is(.mes_button, .mes_edit_done, .mes_edit_cancel, .mes_edit_delete, .mes_edit_copy, .mes_edit_up, .mes_edit_down, .mes_edit_add_reasoning) {
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > * {
     box-sizing: border-box !important;
-    min-width: 30px !important;
-    height: 30px !important;
-    line-height: 28px !important;
+    order: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 26px !important;
+    width: auto !important;
+    height: 26px !important;
+    line-height: 26px !important;
     text-align: center !important;
-    padding: 0 7px !important;
-    border-radius: 8px !important;
-    border: 1px solid var(--stx-border) !important;
-    background: var(--stx-bg-surface) !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    border-radius: 6px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
     color: var(--stx-text-2) !important;
     font-size: 13px !important;
+    opacity: 1 !important;
     box-shadow: none !important;
     filter: none !important;
     text-shadow: none !important;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                color var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons :is(.mes_button, .mes_edit_done, .mes_edit_cancel, .mes_edit_delete, .mes_edit_copy, .mes_edit_up, .mes_edit_down, .mes_edit_add_reasoning):hover {
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > *:hover {
     background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+    filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_delete {
+    order: 2 !important;
+    color: var(--stx-text-3) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_delete:hover {
+    background: var(--stx-danger-soft) !important;
+    color: var(--stx-danger) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_cancel {
+    order: 98 !important;
+    margin-left: 8px !important;
+    margin-right: 2px !important;
+    background: var(--stx-bg-subtle) !important;
+    border-color: var(--stx-border) !important;
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_cancel:hover {
+    background: var(--stx-bg-active) !important;
     border-color: var(--stx-border-strong) !important;
     color: var(--stx-text-1) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons .mes_edit_done {
-    border-color: color-mix(in srgb, var(--stx-success) 38%, transparent) !important;
-    background: color-mix(in srgb, var(--stx-success) 13%, var(--stx-bg-surface)) !important;
-    color: var(--stx-success) !important;
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_done {
+    order: 99 !important;
+    min-width: 34px !important;
+    padding: 0 10px !important;
+    border-color: transparent !important;
+    background: var(--stx-accent) !important;
+    color: var(--stx-text-on-accent) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons .mes_edit_delete {
-    border-color: color-mix(in srgb, var(--stx-danger) 30%, transparent) !important;
-    background: color-mix(in srgb, var(--stx-danger) 9%, var(--stx-bg-surface)) !important;
-    color: var(--stx-danger) !important;
-}
-html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons .mes_edit_cancel:hover {
-    border-color: color-mix(in srgb, var(--stx-danger) 35%, transparent) !important;
-    background: var(--stx-danger-soft) !important;
-    color: var(--stx-danger) !important;
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_done:hover {
+    background: var(--stx-accent-hover) !important;
+    color: var(--stx-text-on-accent) !important;
 }
 
 /* Metadata visibility setting */
