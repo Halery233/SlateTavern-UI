@@ -1753,7 +1753,7 @@ html body.stx-shell:not(#_):not(#__) #rm_extensions_block #extensions_status:emp
     display: none !important;
 }
 
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block :is(#extensions_settings, #extensions_settings2, .extension_container) > div {
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block :is(#extensions_settings, #extensions_settings2, .extension_container) > div:not(.inline-drawer) {
     flex: 0 0 auto !important;
     margin: 0 !important;
     padding: 0 !important;
