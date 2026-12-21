@@ -1717,4 +1717,12 @@ html body.stx-shell #Backgrounds .bg_example {
     border-radius: var(--stx-r-card) !important;
     border: 1px solid var(--stx-border) !important;
     overflow: hidden;
+    contain: layout style;
+}
+
+/* Repeating heavy list containment across World Info, Presets & Personas */
+html body.stx-shell #WorldInfo #world_popup_entries_list .world_entry,
+html body.stx-shell #completion_prompt_manager_list > li,
+html body.stx-shell #PersonaManagement .persona_container {
+    contain: layout style;
 }

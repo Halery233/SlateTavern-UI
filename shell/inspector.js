@@ -512,13 +512,14 @@ function openMoreMenu(anchor) {
                         deleteChats: !!res.checks?.chats,
                         deleteWorld,
                     });
-                    await setInspector(false);
-                    toast('info', deleteWorld
-                        ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
-                        : `已删除角色「${ch.name || '未命名角色'}」`);
                 } catch (err) {
                     toast('error', `删除失败：${err?.message || err}`);
+                    return;
                 }
+                toast('info', deleteWorld
+                    ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
+                    : `已删除角色「${ch.name || '未命名角色'}」`);
+                setInspector(false).catch(() => {});
             },
         },
     ], { align: 'end' });

@@ -674,14 +674,15 @@ function openCharContextMenu(anchor, idx) {
                         deleteChats: !!res.checks?.chats,
                         deleteWorld,
                     });
-                    toast('info', deleteWorld
-                        ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
-                        : `已删除角色「${ch.name || '未命名角色'}」`);
-                    render(true);
-                    await refresh({ hold: false });
                 } catch (err) {
                     toast('error', `删除失败：${err?.message || err}`);
+                    return;
                 }
+                toast('info', deleteWorld
+                    ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
+                    : `已删除角色「${ch.name || '未命名角色'}」`);
+                try { render(true); } catch { /* non-fatal */ }
+                refresh({ hold: false }).catch(() => {});
             },
         },
     ], { align });

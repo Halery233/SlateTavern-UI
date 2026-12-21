@@ -520,8 +520,7 @@ html body.stx-shell .stx-row {
     text-align: left;
     cursor: pointer;
     position: relative;
-    transition: background var(--stx-dur-fast) var(--stx-ease),
-                color var(--stx-dur-fast) var(--stx-ease);
+    contain: layout style;
 }
 
 html body.stx-shell .stx-row:hover {

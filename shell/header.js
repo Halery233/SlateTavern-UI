@@ -17,13 +17,14 @@ export function mount(shell, api) {
     header.id = 'stx-header';
     header.innerHTML = `
         <div class="stx-head-left">
-            <button type="button" class="stx-title-btn" data-act="title" aria-haspopup="menu">
+            <button type="button" class="stx-title-btn" data-act="title" aria-haspopup="menu" aria-label="对话菜单">
+                <span class="stx-mobile-menu-ic">${icon('menu', 18)}</span>
                 <span class="stx-title-av"></span>
                 <span class="stx-title-text">
                     <span class="stx-title-name"></span>
                     <span class="stx-title-sub"></span>
                 </span>
-                ${icon('chevron-down', 13)}
+                ${icon('chevron-down', 13, 'stx-title-chev')}
             </button>
         </div>
         <div class="stx-head-right">
@@ -32,17 +33,22 @@ export function mount(shell, api) {
             </button>
             <span class="stx-head-sep"></span>
             <button type="button" class="stx-ib" data-act="insp" aria-label="右侧检视器" aria-pressed="false" title="角色 / 本次对话 (${modCombo('.')})">${icon('panel-right', 16)}</button>
+            <button type="button" class="stx-ib stx-mobile-char-info" data-act="char-info" aria-label="角色资料" title="角色资料">${icon('contact', 17)}</button>
             <button type="button" class="stx-ib stx-mobile-close-chat" data-act="close-chat" aria-label="关闭对话" title="关闭对话并返回主页">${icon('x', 18)}</button>
         </div>
     `;
 
-    header.addEventListener('click', e => {
+    header.addEventListener('click', async e => {
         const b = e.target.closest('[data-act]');
         if (!b) return;
         const act = b.dataset.act;
         if (act === 'title') openChatMenu(b);
         else if (act === 'wi') openSettings('wi');
         else if (act === 'insp') setInspector();
+        else if (act === 'char-info') {
+            getInspector()?.setTab?.('main');
+            await setInspector(true);
+        }
         else if (act === 'close-chat') clickSt('#option_close_chat');
     });
 
@@ -114,7 +120,6 @@ function openChatMenu(anchor) {
 
     if (isPhone()) {
         openMenu(anchor, [
-            { label: c.groupId && c.characterId === undefined ? '群组资料' : '角色资料', icon: 'contact', disabled: !inChat, onSelect: async () => { getInspector()?.setTab?.('main'); await setInspector(true); } },
             { label: '本次对话', icon: 'file-text', disabled: !inChat, onSelect: async () => { getInspector()?.setTab?.('chat'); await setInspector(true); } },
             { label: '世界书', icon: 'book-open', onSelect: () => openSettings('wi') },
             { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },

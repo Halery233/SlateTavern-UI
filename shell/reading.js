@@ -14,6 +14,8 @@ let moved = [];
 let jumpBtn = null;
 let scrollHandler = null;
 let loadHandler = null;
+let delClickHandler = null;
+let delCleared = false;
 let jumpRaf = 0;
 
 export function patchTemplate() {
@@ -167,6 +169,63 @@ export function scheduleJumpUpdate() {
     if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJumpBtn);
 }
 
+// ---------------------------------------------------------------- Delete-mode uncheck support
+// Vanilla SillyTavern's `.mes` click handler in delete mode always re-checks the clicked
+// message and all messages below it (`this_del_mes` is private in script.js), making it
+// impossible to uncheck the first selected message without cancelling delete mode.
+// Here, clicking the first `.mes.selected` (or its `.del_checkbox`) clears selection cleanly
+// and guards `#dialogue_del_mes_ok` so stale `this_del_mes` can never delete unchecked messages.
+function isDeleteModeActive() {
+    const bar = document.getElementById('dialogue_del_mes');
+    if (!bar) return false;
+    return getComputedStyle(bar).display !== 'none';
+}
+
+function onDeleteModeClick(e) {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+
+    if (t.closest('#dialogue_del_mes_cancel')) {
+        delCleared = false;
+        return;
+    }
+
+    if (t.closest('#dialogue_del_mes_ok')) {
+        if (delCleared) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+            delCleared = false;
+            document.getElementById('dialogue_del_mes_cancel')?.click();
+        }
+        return;
+    }
+
+    if (!isDeleteModeActive()) {
+        delCleared = false;
+        return;
+    }
+
+    const mes = t.closest('#chat > .mes');
+    if (!mes) return;
+    const cb = mes.querySelector(':scope > .del_checkbox') || mes.querySelector('.del_checkbox');
+    if (!cb || getComputedStyle(cb).display === 'none') return;
+
+    const firstSelected = document.querySelector('#chat > .mes.selected');
+    if (firstSelected && firstSelected === mes) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        document.querySelectorAll('#chat > .mes.selected').forEach(el => el.classList.remove('selected'));
+        document.querySelectorAll('#chat > .mes .del_checkbox').forEach(el => {
+            if (el instanceof HTMLInputElement) el.checked = false;
+        });
+        delCleared = true;
+    } else {
+        delCleared = false;
+    }
+}
+
 export function mount() {
     ensureJumpBtn();
     const chat = document.getElementById('chat');
@@ -178,6 +237,9 @@ export function mount() {
         if (e.target instanceof HTMLIFrameElement && e.target.closest('#chat')) fitFrame(e.target, true);
     };
     document.addEventListener('load', loadHandler, true);
+    delCleared = false;
+    delClickHandler = onDeleteModeClick;
+    document.addEventListener('click', delClickHandler, true);
 }
 
 export function unmount() {
@@ -185,7 +247,9 @@ export function unmount() {
     jumpRaf = 0;
     if (scrollHandler) document.getElementById('chat')?.removeEventListener('scroll', scrollHandler);
     if (loadHandler) document.removeEventListener('load', loadHandler, true);
-    scrollHandler = loadHandler = null;
+    if (delClickHandler) document.removeEventListener('click', delClickHandler, true);
+    scrollHandler = loadHandler = delClickHandler = null;
+    delCleared = false;
     jumpBtn?.remove();
     jumpBtn = null;
     undecorate();

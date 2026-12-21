@@ -4,7 +4,8 @@
 
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
-import { flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
+import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
+import { local } from './store.js';
 import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
 import { isWorldPickerOpen, closeWorldPicker } from './worldbook.js';
 
@@ -15,8 +16,28 @@ let lastRootBackAt = 0;
 
 const NATIVE_POPUP_SELECTOR = 'dialog.popup[open], .TH-popup, #dialogue_popup[style*="display: block"], #completion_prompt_manager_popup[style*="display: block"], #character_popup[style*="display: block"], #select_chat_popup[style*="display: block"]';
 
-// Kept as a no-op export for callers; native SillyTavern gestures are no longer suppressed.
-export function suppressStGestures() {}
+// One-time migration: older SlateTavern versions (<= 0.4.22) disabled `power_user.gestures`
+// in memory, which ST could persist to settings.json on the next save. Restore it once so
+// native SillyTavern horizontal swipe-to-switch-greeting / swipe-to-reroll works again,
+// while still respecting if the user intentionally turns it off later.
+function restoreNativeStGesturesOnce() {
+    if (local.get('gesturesRestoredV1') === '1') return;
+    const pu = ctx().powerUserSettings;
+    if (!pu) return;
+    if (pu.gestures === false) {
+        pu.gestures = true;
+        const cb = document.getElementById('gestures-checkbox');
+        if (cb instanceof HTMLInputElement) cb.checked = true;
+        try { ctx().saveSettingsDebounced?.(); } catch { /* ignore */ }
+    }
+    local.set('gesturesRestoredV1', '1');
+}
+
+// Kept as a compatibility export for callers; triggers the one-time restore once ST settings load.
+export function suppressStGestures() {
+    if (!mounted) return;
+    restoreNativeStGesturesOnce();
+}
 
 function installBackHook(api) {
     if (!mounted || wrappedHandleBack) return;
@@ -124,6 +145,7 @@ function uninstallBackHook() {
 export function mount(api) {
     unmount();
     mounted = true;
+    restoreNativeStGesturesOnce();
     installBackHook(api);
     if (!wrappedHandleBack && window.__TAURITAVERN_MAIN_READY__?.then) {
         window.__TAURITAVERN_MAIN_READY__.then(() => installBackHook(api)).catch(() => {});

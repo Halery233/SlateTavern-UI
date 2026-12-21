@@ -881,11 +881,13 @@ export function mount() {
     };
 
     let raf = 0;
+    let inputTimer = 0;
     const schedule = () => {
         if (!raf) raf = requestAnimationFrame(() => { raf = 0; syncEntries(); });
     };
     const isOwnNode = n => n?.nodeType === 1 && typeof n.className === 'string' && n.className.includes('stx-wi-');
     const mo = new MutationObserver(recs => {
+        if (!wi.classList.contains('openDrawer')) return;
         const relevant = recs.some(r => {
             const changed = [...r.addedNodes, ...r.removedNodes];
             return !changed.length || changed.some(n => !isOwnNode(n));
@@ -894,11 +896,23 @@ export function mount() {
     });
     mo.observe(list, { childList: true, subtree: true });
 
-    const onClick = () => {
+    // Only react to inputs that actually appear in the collapsed summary row (title / primary keys);
+    // typing in `textarea[name="content"]` does ZERO work.
+    const onInput = e => {
+        const t = e.target;
+        if (!(t instanceof HTMLTextAreaElement)) return;
+        if (t.name !== 'comment' && t.name !== 'key') return;
+        clearTimeout(inputTimer);
+        inputTimer = setTimeout(schedule, 160);
+    };
+    const onClick = e => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        if (!t.closest('.inline-drawer-toggle, .inline-drawer-header, .disable_entry, .stx-wi-summary, .stx-wi-filter-toggle')) return;
         queueMicrotask(schedule);
         setTimeout(schedule, 120);
     };
-    list.addEventListener('input', schedule, true);
+    list.addEventListener('input', onInput, true);
     list.addEventListener('change', schedule, true);
     list.addEventListener('click', onClick, true);
     syncEntriesFn = syncEntries;
@@ -911,9 +925,11 @@ export function mount() {
         closeWorldPicker();
         if (document.getElementById('stx-wb-menu') || document.getElementById('stx-wi-entry-menu')) closeMenu();
         if (raf) cancelAnimationFrame(raf);
+        if (inputTimer) clearTimeout(inputTimer);
         raf = 0;
+        inputTimer = 0;
         mo.disconnect();
-        list.removeEventListener('input', schedule, true);
+        list.removeEventListener('input', onInput, true);
         list.removeEventListener('change', schedule, true);
         list.removeEventListener('click', onClick, true);
 

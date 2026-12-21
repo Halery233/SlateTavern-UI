@@ -338,15 +338,24 @@ export async function deleteWorldbookEntry(name) {
         return true;
     }
     if (typeof sw.deleteWorldInfo === 'function') {
-        return !!(await sw.deleteWorldInfo(book));
+        try {
+            const ok = await sw.deleteWorldInfo(book);
+            return ok !== false;
+        } catch (err) {
+            if (/404|not found/i.test(String(err?.message || err))) return true;
+            throw err;
+        }
     }
     const res = await fetch('/api/worldinfo/delete', {
         method: 'POST',
         headers: ctx().getRequestHeaders(),
         body: JSON.stringify({ name: book }),
     });
+    if (res.status === 404) return true;
     if (!res.ok) throw new Error(`世界书删除失败 (HTTP ${res.status})`);
-    if (typeof sw.updateWorldInfoList === 'function') await sw.updateWorldInfoList();
+    try {
+        if (typeof sw.updateWorldInfoList === 'function') await sw.updateWorldInfoList();
+    } catch { /* non-fatal */ }
     return true;
 }
 
@@ -361,8 +370,19 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
     const isActive = !!prevAvatar && prevAvatar === avatar;
 
     if (isActive) {
-        clickSt('#option_close_chat');
-        await new Promise(r => setTimeout(r, 80));
+        try {
+            if (typeof sc.closeCurrentChat === 'function') {
+                await sc.closeCurrentChat();
+            } else {
+                clickSt('#option_close_chat');
+                const deadline = Date.now() + 800;
+                while (Date.now() < deadline && ctx().characterId !== undefined && ctx().characterId !== null) {
+                    await new Promise(r => setTimeout(r, 40));
+                }
+            }
+        } catch (err) {
+            console.warn('[SlateTavern] closeCurrentChat before delete failed (continuing):', err);
+        }
     }
 
     // Use `/api/characters/delete` directly instead of ST's `deleteCharacter()` so ST never
@@ -372,18 +392,29 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
         headers: c.getRequestHeaders(),
         body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+        // Guard against duplicate/already-deleted responses where the card is already gone
+        if (res.status !== 404) throw new Error(`HTTP ${res.status}`);
+    }
 
-    if (typeof sc.getCharacters === 'function') await sc.getCharacters();
-    else if (typeof c.getCharacters === 'function') await c.getCharacters();
+    // From this point on, the character is deleted on the server; post-delete UI sync
+    // must NEVER throw a false "删除失败" error.
+    try {
+        if (typeof sc.getCharacters === 'function') await sc.getCharacters();
+        else if (typeof c.getCharacters === 'function') await c.getCharacters();
+    } catch (err) {
+        console.warn('[SlateTavern] post-delete getCharacters failed (non-fatal):', err);
+    }
 
     // Keep current characterId synced if deleting an earlier card shifted array indices
     if (prevAvatar && !isActive) {
-        const nextIdx = charIndex(prevAvatar);
-        if (nextIdx >= 0 && String(ctx().characterId) !== String(nextIdx)) {
-            if (typeof sc.setCharacterId === 'function') sc.setCharacterId(String(nextIdx));
-            else if (typeof c.setCharacterId === 'function') c.setCharacterId(String(nextIdx));
-        }
+        try {
+            const nextIdx = charIndex(prevAvatar);
+            if (nextIdx >= 0 && String(ctx().characterId) !== String(nextIdx)) {
+                if (typeof sc.setCharacterId === 'function') sc.setCharacterId(String(nextIdx));
+                else if (typeof c.setCharacterId === 'function') c.setCharacterId(String(nextIdx));
+            }
+        } catch { /* non-fatal */ }
     }
 
     try {

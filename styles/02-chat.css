@@ -31,7 +31,7 @@ html body.stx-shell #chat > .mes {
     background: transparent !important;
     box-shadow: none !important;
     position: relative;
-    transition: background var(--stx-dur-fast) var(--stx-ease);
+    contain: style;
 }
 
 html body.stx-shell #chat > .mes.stx-before-cont {
@@ -238,7 +238,7 @@ html body.stx-shell[data-stx-chat-style="editorial"] #chat > .mes[is_user="false
     padding: 16px 20px !important;
 }
 
-/* Delete Messages Mode: unmistakable selection backdrop + crisp danger checkbox */
+/* Delete Messages Mode: calm, low-glare selection backdrop + muted danger accent */
 html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes input[type="checkbox"].del_checkbox {
     width: 18px !important;
     height: 18px !important;
@@ -248,20 +248,18 @@ html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes input[type="checkbox
     margin: 2px 0 4px !important;
 }
 html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes input[type="checkbox"].del_checkbox:checked {
-    background-color: var(--stx-danger) !important;
-    border-color: var(--stx-danger) !important;
+    background-color: color-mix(in srgb, var(--stx-danger) 74%, var(--stx-bg-surface)) !important;
+    border-color: color-mix(in srgb, var(--stx-danger) 74%, var(--stx-bg-surface)) !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.selected_to_delete,
-html body.stx-shell:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes:has(.del_checkbox:checked) {
-    background: color-mix(in srgb, var(--stx-danger) 18%, var(--stx-bg-elevated)) !important;
-    border-color: color-mix(in srgb, var(--stx-danger) 62%, transparent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stx-danger) 30%, transparent) !important;
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes:is(.selected, .selected_to_delete) {
+    background: color-mix(in srgb, var(--stx-danger) 7%, var(--stx-bg-elevated)) !important;
+    border-color: color-mix(in srgb, var(--stx-danger) 28%, var(--stx-border-strong)) !important;
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--stx-danger) 56%, var(--stx-border-strong)) !important;
 }
-html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) #chat > .mes.selected_to_delete,
-html body.stx-shell[data-stx-scheme="light"]:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes:has(.del_checkbox:checked) {
-    background: color-mix(in srgb, var(--stx-danger) 12%, var(--stx-bg-subtle)) !important;
-    border-color: color-mix(in srgb, var(--stx-danger) 55%, transparent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stx-danger) 24%, transparent) !important;
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) #chat > .mes:is(.selected, .selected_to_delete) {
+    background: color-mix(in srgb, var(--stx-danger) 8%, var(--stx-bg-subtle)) !important;
+    border-color: color-mix(in srgb, var(--stx-danger) 34%, var(--stx-border-strong)) !important;
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--stx-danger) 68%, transparent) !important;
 }
 
 /* Reasoning / Thinking Block */
