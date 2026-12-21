@@ -1015,8 +1015,10 @@ function enhanceCharWorldPopup(dlg) {
     };
 
     const syncPrimaryLabel = () => {
-        const val = String(primarySel.value || '').trim();
-        primaryVal.textContent = val || '未绑定（不使用主世界书）';
+        const opt = primarySel.selectedOptions?.[0] || primarySel.options[primarySel.selectedIndex];
+        const val = String(opt?.value ?? primarySel.value ?? '').trim();
+        const label = val ? String(opt?.textContent || val).trim() : '';
+        primaryVal.textContent = label || '未绑定（不使用主世界书）';
         primaryVal.classList.toggle('is-muted', !val);
         clearPrimaryBtn.hidden = !val;
     };
