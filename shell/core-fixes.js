@@ -23,6 +23,7 @@ let rewritten = [];
 let present = new Map();
 let watchHas = null;
 let watchHead = null;
+let hasRaf = 0;
 let pending = [];
 
 const isOwn = sheet => sheet?.ownerNode?.dataset?.stxStyle === '1';
@@ -122,15 +123,31 @@ function addsClass(records, cls) {
     return false;
 }
 
-function syncHas(records = null) {
-    for (const [cls, s] of present) {
-        if (records && s.on !== null && !(s.on ? records.some(r => r.removedNodes.length) : addsClass(records, cls))) continue;
+function syncHas() {
+    for (const [, s] of present) {
         const on = s.list.length > 0;
         if (on !== s.on) {
             s.on = on;
             document.body.toggleAttribute(s.attr, on);
         }
     }
+}
+
+function scheduleSyncHas(records) {
+    if (hasRaf) return;
+    const chat = document.getElementById('chat');
+    if (records && chat) {
+        // Ignore high-frequency streaming mutations inside #chat; body:has(.CLASS) overlays live outside #chat
+        let outside = false;
+        for (const r of records) {
+            if (r.target !== chat && !chat.contains(r.target)) { outside = true; break; }
+        }
+        if (!outside) return;
+    }
+    hasRaf = requestAnimationFrame(() => {
+        hasRaf = 0;
+        try { syncHas(); } catch { /* ignore */ }
+    });
 }
 
 function adopt(sheet) {
@@ -142,7 +159,7 @@ function adopt(sheet) {
     rewriteRules(sheet);
     if (!present.size) return;
     if (!watchHas) {
-        watchHas = new MutationObserver(records => { try { syncHas(records); } catch { /* ignore */ } });
+        watchHas = new MutationObserver(records => scheduleSyncHas(records));
         watchHas.observe(document.body, { childList: true, subtree: true });
     }
     syncHas();
@@ -188,16 +205,16 @@ export function mount({ isolateThemeCss = true } = {}) {
     for (const link of document.querySelectorAll('link[rel="stylesheet"]')) if (!link.sheet) adoptNode(link);
     watchHead = new MutationObserver(records => {
         for (const r of records) {
-            if (isStCustomStyle(r.target)) { syncCustomStyleIsolation(); continue; }
             for (const n of r.addedNodes) adoptNode(n);
         }
     });
-    watchHead.observe(document.head, { childList: true, subtree: true });
+    watchHead.observe(document.head, { childList: true });
 }
 
 export function unmount() {
     if (!mounted) return;
     mounted = false;
+    if (hasRaf) { cancelAnimationFrame(hasRaf); hasRaf = 0; }
     watchClass?.disconnect();
     watchList?.disconnect();
     watchHas?.disconnect();

@@ -8,6 +8,7 @@
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
 import { confirmDialog } from './dialog.js';
+import { openChatWorldPicker } from './worldbook.js';
 import { local } from './store.js';
 import {
     ctx, h, guard, flag, toast, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
@@ -383,7 +384,7 @@ function renderChatTab(c) {
     const md = c.chatMetadata || {};
     const count = Array.isArray(c.chat) ? c.chat.length : 0;
     const file = getCurrentChatId() || '—';
-    const world = md.world_info || (!c.groupId && c.characters?.[c.characterId]?.data?.extensions?.world) || '未绑定';
+    const chatWorld = String(md.world_info || '').trim();
     const branch = md.main_chat ? `检查点 · ${md.main_chat}` : '主线';
     const hasAN = !!String(md.note_prompt ?? '').trim();
 
@@ -393,13 +394,25 @@ function renderChatTab(c) {
     const infoRows = [
         ['聊天文件', file, null],
         ['消息数量', `${fmtNum(count)} 条`, null],
-        ['聊天世界书', world, 'chatworld'],
+        ['聊天世界书', chatWorld || '未绑定', 'chatworld'],
         ['当前分支', branch, null],
     ];
     for (const [k, v, act] of infoRows) {
         const row = h(act ? 'button' : 'div', 'stx-insp-kv');
-        if (act) { row.type = 'button'; row.dataset.inspAct = act; row.title = '绑定或更换当前聊天的世界书'; }
-        row.append(h('span', 'stx-insp-kv-k', k), h('span', 'stx-insp-kv-v', v));
+        if (act) {
+            row.type = 'button';
+            row.dataset.inspAct = act;
+            row.title = '绑定、更换或取消当前聊天的世界书';
+            row.append(
+                h('span', 'stx-insp-kv-k', k),
+                h('span', `stx-insp-kv-v${chatWorld ? '' : ' is-muted'}`, v),
+            );
+            const chev = h('span', 'stx-insp-kv-chev');
+            chev.innerHTML = icon('chevron-right', 13);
+            row.append(chev);
+        } else {
+            row.append(h('span', 'stx-insp-kv-k', k), h('span', 'stx-insp-kv-v', v));
+        }
         infoCard.append(row);
     }
 
@@ -590,7 +603,41 @@ function onPanelClick(e) {
         requestAnimationFrame(syncAdvPopup);
         return;
     }
-    if (act === 'chatworld') { clickSt('.chat_lorebook_button'); return; }
+    if (act === 'chatworld') {
+        const c = ctx();
+        const cur = String(c.chatMetadata?.world_info || '').trim();
+        openChatWorldPicker({
+            current: cur,
+            onSelect: async (nextName) => {
+                const context = ctx();
+                if (!context.chatMetadata) return;
+                if (nextName) {
+                    context.chatMetadata.world_info = nextName;
+                    document.querySelectorAll('.chat_lorebook_button').forEach(el => el.classList.add('world_set'));
+                } else {
+                    delete context.chatMetadata.world_info;
+                    document.querySelectorAll('.chat_lorebook_button').forEach(el => el.classList.remove('world_set'));
+                }
+                try { await context.saveMetadata?.(); } catch { /* ignore */ }
+                context.eventSource?.emit?.(context.eventTypes?.WORLDINFO_SETTINGS_UPDATED);
+                render();
+                toast('info', nextName ? `已绑定聊天世界书「${nextName}」` : '已取消聊天世界书绑定');
+            },
+            onEdit: (bookName) => {
+                const sel = $id('world_editor_select');
+                if (sel && bookName) {
+                    const hit = [...sel.options].find(o => o.textContent.trim() === bookName);
+                    if (hit && sel.value !== hit.value) {
+                        sel.value = hit.value;
+                        if (window.jQuery) window.jQuery(sel).trigger('change');
+                        else sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+                openSettings('wi');
+            },
+        });
+        return;
+    }
     if (act === 'an') { clickSt('#option_toggle_AN'); setTimeout(scheduleRender, 50); return; }
     if (act === 'wi') { openSettings('wi'); return; }
     if (act === 'history') { clickSt('#option_select_chat'); return; }

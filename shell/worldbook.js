@@ -25,6 +25,117 @@ export function closeWorldPicker() {
     pickerDim = null;
 }
 
+export function openChatWorldPicker({ current = '', onSelect, onEdit } = {}) {
+    closeSelect2s();
+    closeWorldPicker();
+
+    const editorSelect = document.getElementById('world_editor_select');
+    const names = [];
+    if (editorSelect) {
+        for (const opt of editorSelect.options) {
+            const label = opt.textContent.trim();
+            if (opt.value !== '' && label && !names.includes(label)) names.push(label);
+        }
+    }
+
+    const activeNames = new Set(
+        [...(document.getElementById('world_info')?.selectedOptions || [])]
+            .filter(o => o.value !== '')
+            .map(o => o.textContent.trim()),
+    );
+
+    const dim = guard(h('div'));
+    dim.id = 'stx-wb-picker-dim';
+    dim.innerHTML = `
+        <div id="stx-wb-picker" role="dialog" aria-modal="true" aria-label="聊天世界书">
+            <div class="stx-wb-picker-head">
+                <span class="stx-wb-picker-title">聊天世界书</span>
+                <div class="stx-wb-picker-head-actions">
+                    <button type="button" class="stx-wb-picker-clear" data-picker-edit hidden>去编辑</button>
+                    <button type="button" class="stx-ib" data-picker-close aria-label="关闭">${icon('x', 17)}</button>
+                </div>
+            </div>
+            <div class="stx-wb-picker-search-wrap">
+                ${icon('search', 14)}
+                <input type="text" class="stx-wb-picker-search" placeholder="搜索世界书…" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="stx-wb-picker-list"></div>
+        </div>
+    `;
+
+    const listEl = dim.querySelector('.stx-wb-picker-list');
+    const searchEl = dim.querySelector('.stx-wb-picker-search');
+    const editBtn = dim.querySelector('[data-picker-edit]');
+    if (editBtn && current && typeof onEdit === 'function') {
+        editBtn.hidden = false;
+        editBtn.addEventListener('click', () => {
+            closeWorldPicker();
+            onEdit(current);
+        });
+    }
+
+    const renderOptions = (q = '') => {
+        const needle = q.trim().toLowerCase();
+        const frag = document.createDocumentFragment();
+        let count = 0;
+
+        if (!needle) {
+            const unbind = h('button', 'stx-wb-picker-item is-placeholder');
+            unbind.type = 'button';
+            if (!current) unbind.classList.add('is-selected');
+            unbind.append(h('span', 'stx-wb-picker-name', current ? '取消绑定（不使用聊天世界书）' : '未绑定（不使用聊天世界书）'));
+            if (!current) {
+                const ck = h('span', 'stx-wb-picker-check');
+                ck.innerHTML = icon('check', 16);
+                unbind.append(ck);
+            }
+            unbind.addEventListener('click', () => {
+                closeWorldPicker();
+                onSelect?.('');
+            });
+            frag.append(unbind);
+            count++;
+        }
+
+        for (const label of names) {
+            if (needle && !label.toLowerCase().includes(needle)) continue;
+            const selected = label === current;
+            const btn = h('button', 'stx-wb-picker-item');
+            btn.type = 'button';
+            if (selected) btn.classList.add('is-selected');
+            btn.append(h('span', 'stx-wb-picker-name', label));
+            if (activeNames.has(label)) btn.append(h('span', 'stx-wb-picker-tag', '全局已启用'));
+            if (selected) {
+                const ck = h('span', 'stx-wb-picker-check');
+                ck.innerHTML = icon('check', 16);
+                btn.append(ck);
+            }
+            btn.addEventListener('click', () => {
+                closeWorldPicker();
+                onSelect?.(label);
+            });
+            frag.append(btn);
+            count++;
+        }
+
+        if (!count) frag.append(h('div', 'stx-empty-note', '没有匹配的世界书'));
+        listEl.replaceChildren(frag);
+    };
+
+    dim.addEventListener('pointerdown', e => {
+        if (e.target === dim) closeWorldPicker();
+    });
+    dim.querySelector('[data-picker-close]')?.addEventListener('click', closeWorldPicker);
+    searchEl.addEventListener('input', () => renderOptions(searchEl.value));
+
+    renderOptions('');
+    document.body.append(dim);
+    pickerDim = dim;
+    requestAnimationFrame(() => {
+        listEl.querySelector('.stx-wb-picker-item.is-selected')?.scrollIntoView({ block: 'center' });
+    });
+}
+
 function openWorldPicker(editorSelect, syncBtnLabel) {
     if (!editorSelect) return;
     closeSelect2s();

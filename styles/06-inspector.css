@@ -685,6 +685,7 @@ html body.stx-shell .stx-insp-kv-k {
     flex-shrink: 0;
 }
 html body.stx-shell .stx-insp-kv-v {
+    flex: 1;
     color: var(--stx-text-1);
     font-weight: 520;
     min-width: 0;
@@ -692,6 +693,16 @@ html body.stx-shell .stx-insp-kv-v {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+html body.stx-shell .stx-insp-kv-v.is-muted {
+    color: var(--stx-text-3);
+    font-weight: 450;
+}
+html body.stx-shell .stx-insp-kv-chev {
+    display: inline-flex;
+    align-items: center;
+    color: var(--stx-text-4);
+    flex-shrink: 0;
 }
 
 /* Native Create / Group Forms Fallback Cleanups */

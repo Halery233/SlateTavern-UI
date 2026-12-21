@@ -238,6 +238,32 @@ html body.stx-shell[data-stx-chat-style="editorial"] #chat > .mes[is_user="false
     padding: 16px 20px !important;
 }
 
+/* Delete Messages Mode: unmistakable selection backdrop + crisp danger checkbox */
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes input[type="checkbox"].del_checkbox {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    min-height: 18px !important;
+    border-radius: 5px !important;
+    margin: 2px 0 4px !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes input[type="checkbox"].del_checkbox:checked {
+    background-color: var(--stx-danger) !important;
+    border-color: var(--stx-danger) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes.selected_to_delete,
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes:has(.del_checkbox:checked) {
+    background: color-mix(in srgb, var(--stx-danger) 18%, var(--stx-bg-elevated)) !important;
+    border-color: color-mix(in srgb, var(--stx-danger) 62%, transparent) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stx-danger) 30%, transparent) !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) #chat > .mes.selected_to_delete,
+html body.stx-shell[data-stx-scheme="light"]:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes:has(.del_checkbox:checked) {
+    background: color-mix(in srgb, var(--stx-danger) 12%, var(--stx-bg-subtle)) !important;
+    border-color: color-mix(in srgb, var(--stx-danger) 55%, transparent) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stx-danger) 24%, transparent) !important;
+}
+
 /* Reasoning / Thinking Block */
 html body.stx-shell #chat .mes_reasoning_details {
     margin: 0 0 10px !important;
@@ -331,8 +357,9 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_button, .mes_btn, .ex
    Compact, shadow-free inline toolbar aligned right in the message header (matches .mes_buttons):
    - Quiet ghost utility icons (copy / reasoning / move up-down / delete)
    - Subtle Cancel (×) + crisp accent Save (✓)
-   - STRICTLY NEVER overrides `display` so ST's show/hide toggling stays 100% native. */
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) {
+   - STRICTLY NEVER overrides `display` so ST's show/hide toggling stays 100% native.
+   - Uses direct `.mes_edit_buttons` class (no `:has()`) to keep streaming fast. */
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons {
     box-sizing: border-box !important;
     align-items: center !important;
     flex-wrap: wrap !important;
@@ -346,7 +373,7 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has
     box-shadow: none !important;
     filter: none !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > * {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > * {
     box-sizing: border-box !important;
     order: 1 !important;
     align-items: center !important;
@@ -373,20 +400,20 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has
                 color var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > *:hover {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > *:hover {
     background: var(--stx-bg-hover) !important;
     color: var(--stx-text-1) !important;
     filter: none !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_delete {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > .mes_edit_delete {
     order: 2 !important;
     color: var(--stx-text-3) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_delete:hover {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > .mes_edit_delete:hover {
     background: var(--stx-danger-soft) !important;
     color: var(--stx-danger) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_cancel {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > .mes_edit_cancel {
     order: 98 !important;
     margin-left: 8px !important;
     margin-right: 2px !important;
@@ -394,12 +421,12 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has
     border-color: var(--stx-border) !important;
     color: var(--stx-text-2) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_cancel:hover {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > .mes_edit_cancel:hover {
     background: var(--stx-bg-active) !important;
     border-color: var(--stx-border-strong) !important;
     color: var(--stx-text-1) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_done {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > .mes_edit_done {
     order: 99 !important;
     min-width: 34px !important;
     padding: 0 10px !important;
@@ -407,7 +434,7 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has
     background: var(--stx-accent) !important;
     color: var(--stx-text-on-accent) !important;
 }
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.mes_edit_buttons, div:has(> .mes_edit_done)) > .mes_edit_done:hover {
+html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_edit_buttons > .mes_edit_done:hover {
     background: var(--stx-accent-hover) !important;
     color: var(--stx-text-on-accent) !important;
 }
@@ -444,7 +471,7 @@ html body.stx-shell:not(#_):not(#__) #chat :is(.swipe_left, .swipe_right, .swipe
 html body.stx-shell:not(.swipeAllMessages):not(#_):not(#__) #chat > .mes:not(.last_mes) > :is(.swipe_left, .swipeRightBlock),
 html body.stx-shell:not(#_):not(#__) #chat > .mes:is([is_user="true"], [is_system="true"], .smallSysMes) > :is(.swipe_left, .swipeRightBlock),
 html body.stx-shell[data-stx-generating]:not(#_):not(#__) #chat > .mes.last_mes > :is(.swipe_left, .swipeRightBlock),
-html body.stx-shell:not(#_):not(#__) #chat > .mes > .swipeRightBlock:not(:has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"]))) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes > .swipeRightBlock:not(:has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"]))) {
     display: none !important;
 }
 html body.stx-shell:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes):has(> .swipe_left:not([style*="display: none"]):not([style*="opacity: 0"]), > .swipeRightBlock > .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {

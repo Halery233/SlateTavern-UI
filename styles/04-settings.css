@@ -825,9 +825,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]),
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"],
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"],
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"] {
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input),
+html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_checkbox {
     -webkit-appearance: none !important;
     appearance: none !important;
     width: 16px !important;
@@ -871,8 +870,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):hover:not(:disabled),
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]:hover:not(:disabled),
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]:hover:not(:disabled) {
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input):hover:not(:disabled),
+html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_checkbox:hover:not(:disabled) {
     border-color: var(--stx-text-2) !important;
 }
 
@@ -895,9 +894,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):checked,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]:checked,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]:checked,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]:checked {
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input):checked,
+html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_checkbox:checked {
     background-color: var(--stx-accent) !important;
     border-color: var(--stx-accent) !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.3 8.2 6.5 11.4 12.7 4.7'/%3E%3C/svg%3E") !important;
@@ -922,7 +920,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #select_chat_popup,
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
-) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):indeterminate {
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):indeterminate,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input):indeterminate {
     background-color: var(--stx-accent) !important;
     border-color: var(--stx-accent) !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round'%3E%3Cpath d='M3.5 8h9'/%3E%3C/svg%3E") !important;
@@ -947,7 +946,8 @@ html body.stx-shell:not(#_):not(#__) :is(
     #select_chat_popup,
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
-) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):disabled {
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):disabled,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input):disabled {
     opacity: 0.45 !important;
     cursor: not-allowed !important;
 }
@@ -990,12 +990,10 @@ html body.stx-shell:not(#_):not(#__) :is(
     #completion_prompt_manager_popup,
     #movingDivs > .drawer-content
 ) input[type="checkbox"]:not(.toggle-switch):not([role="switch"])::after,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::before,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block .extensions_block > .flex-container:first-child:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::after,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::before,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block > .flex-container:first-of-type:not(:has(#extensions_settings, #extensions_settings2, .inline-drawer)) input[type="checkbox"]::after,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]::before,
-html body.stx-shell:not(#_):not(#__) #rm_extensions_block label.checkbox_label > input[type="checkbox"]::after {
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input)::before,
+html body.stx-shell:not(#_):not(#__) #rm_extensions_block input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([class*="toggle"]):not([style*="display: none"]):not([style*="opacity: 0"]):not([hidden]):not(label.switch > input):not(.toggle-switch > input):not([class*="switch"] > input)::after,
+html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_checkbox::before,
+html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_checkbox::after {
     display: none !important;
     content: none !important;
 }

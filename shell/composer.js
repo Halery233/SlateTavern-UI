@@ -10,7 +10,10 @@ import { ctx, h, guard, clickSt, openSettings, isPhone } from './util.js';
 
 let plusBtn = null;
 let ro = null;
+let roRaf = 0;
 let qrMo = null;
+let qrBarMo = null;
+let qrRaf = 0;
 let cleanups = [];
 
 const on = (el, type, fn, opt) => {
@@ -47,13 +50,18 @@ export function mount() {
     const chat = document.getElementById('chat');
     if (fs && chat && 'ResizeObserver' in window) {
         const nearBottom = () => chat.scrollHeight - chat.scrollTop - chat.clientHeight < 28;
-        ro = new ResizeObserver(() => {
-            const hgt = Math.round(fs.getBoundingClientRect().height) + 'px';
-            if (chat.style.getPropertyValue('--stx-dock-h') !== hgt) {
-                const atBottom = nearBottom();
-                chat.style.setProperty('--stx-dock-h', hgt);
-                if (atBottom) chat.scrollTop = chat.scrollHeight;
-            }
+        ro = new ResizeObserver(entries => {
+            if (roRaf) return;
+            const entryH = entries[0]?.borderBoxSize?.[0]?.blockSize;
+            roRaf = requestAnimationFrame(() => {
+                roRaf = 0;
+                const hgt = Math.round(entryH || fs.getBoundingClientRect().height) + 'px';
+                if (chat.style.getPropertyValue('--stx-dock-h') !== hgt) {
+                    const atBottom = nearBottom();
+                    chat.style.setProperty('--stx-dock-h', hgt);
+                    if (atBottom) chat.scrollTop = chat.scrollHeight;
+                }
+            });
         });
         ro.observe(fs);
     }
@@ -64,10 +72,14 @@ export function mount() {
 }
 
 export function unmount() {
+    if (roRaf) { cancelAnimationFrame(roRaf); roRaf = 0; }
+    if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
     ro?.disconnect();
     ro = null;
     qrMo?.disconnect();
     qrMo = null;
+    qrBarMo?.disconnect();
+    qrBarMo = null;
     for (const fn of cleanups) fn();
     cleanups = [];
     plusBtn?.remove();
@@ -123,15 +135,35 @@ function openPlusMenu() {
 function watchQr(form) {
     const syncQr = () => {
         for (const bar of form.querySelectorAll(':scope > #qr--bar, :scope > #qr-bar')) {
-            const buttons = [...bar.querySelectorAll('button, .qr--button, .menu_button')];
-            const visible = buttons.some(b => {
-                const cs = getComputedStyle(b);
-                return cs.display !== 'none' && cs.visibility !== 'hidden' && !b.hidden;
-            });
+            const buttons = bar.querySelectorAll('button, .qr--button, .menu_button');
+            let visible = false;
+            for (const b of buttons) {
+                if (b.hidden || b.style.display === 'none' || b.style.visibility === 'hidden' || b.classList.contains('displayNone')) continue;
+                if (b.offsetParent !== null || b.getClientRects().length > 0) {
+                    visible = true;
+                    break;
+                }
+            }
             bar.toggleAttribute('data-stx-qr-empty', !visible);
         }
     };
-    qrMo = new MutationObserver(syncQr);
-    qrMo.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
-    syncQr();
+    const scheduleQr = () => {
+        if (qrRaf) return;
+        qrRaf = requestAnimationFrame(() => {
+            qrRaf = 0;
+            syncQr();
+        });
+    };
+    const observeBars = () => {
+        qrBarMo?.disconnect();
+        qrBarMo = new MutationObserver(scheduleQr);
+        for (const bar of form.querySelectorAll(':scope > #qr--bar, :scope > #qr-bar')) {
+            qrBarMo.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+        }
+        scheduleQr();
+    };
+    // Only watch direct children of #send_form (never fires on #send_textarea typing/height changes!)
+    qrMo = new MutationObserver(observeBars);
+    qrMo.observe(form, { childList: true });
+    observeBars();
 }

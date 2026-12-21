@@ -16,7 +16,7 @@ import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.4.22';
+const SHELL_VERSION = '0.5.0';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -335,10 +335,11 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
     flag.set('stx-set-dock', false);
     flag.set('stx-set-open', false);
     clearTimeout(closeTimer);
-    if (instant) {
+    if (instant || isPhone()) {
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
         if (!keepDrawers) await closeOpenDrawers();
+        document.dispatchEvent(new CustomEvent('stx-settings-closed'));
         return;
     }
     closeTimer = setTimeout(async () => {

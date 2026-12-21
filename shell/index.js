@@ -31,6 +31,7 @@ let listeners = [];
 let observers = [];
 let timers = [];
 let decorateRaf = 0;
+let decorateTimer = 0;
 let compactMq = null;
 let onCompactChange = null;
 
@@ -107,7 +108,14 @@ function updateWelcome() {
 }
 
 function scheduleDecorate() {
-    if (decorateRaf || !on) return;
+    if (!on || decorateRaf || decorateTimer) return;
+    if (flag.has('stx-generating')) {
+        decorateTimer = setTimeout(safe(() => {
+            decorateTimer = 0;
+            reading.decorate();
+        }), 160);
+        return;
+    }
     decorateRaf = requestAnimationFrame(safe(() => {
         decorateRaf = 0;
         reading.decorate();
@@ -345,6 +353,8 @@ export function disable({ reload = true } = {}) {
     timers = [];
     if (decorateRaf) cancelAnimationFrame(decorateRaf);
     decorateRaf = 0;
+    if (decorateTimer) clearTimeout(decorateTimer);
+    decorateTimer = 0;
     if (compactMq && onCompactChange) compactMq.removeEventListener?.('change', onCompactChange);
     compactMq = onCompactChange = null;
 
