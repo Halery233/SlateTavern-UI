@@ -930,17 +930,256 @@ function enhanceOverridePopup(dlg) {
     setTimeout(syncAll, 120);
 }
 
+// ---------------------------------------------------------------- Character Worldbook Popup Beautifier
+// Replaces ST's verbose 5-paragraph essays & clunky raw <select multiple> box inside the
+// Character Worldbook dialog (`.character_world`) with a clean Primary picker + searchable
+// Additional Lorebooks chip/checklist UI (100% inside the <dialog> Top Layer).
+function isCharWorldPopup(dlg) {
+    if (!(dlg instanceof HTMLElement) || dlg.dataset.stxCwMounted) return false;
+    return !!dlg.querySelector('.character_world .character_world_info_selector');
+}
+
+function fireSelectChange(sel) {
+    if (!sel) return;
+    if (window.jQuery) window.jQuery(sel).trigger('change');
+    else sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function enhanceCharWorldPopup(dlg) {
+    if (!isCharWorldPopup(dlg)) return;
+    const root = dlg.querySelector('.character_world');
+    const primarySel = root?.querySelector('select.character_world_info_selector');
+    const extraSel = root?.querySelector('select.character_extra_world_info_selector');
+    if (!root || !primarySel) return;
+
+    dlg.dataset.stxCwMounted = '1';
+    dlg.classList.add('stx-cw-popup');
+
+    const charName = (root.querySelector('.character_name')?.textContent || '').trim();
+    const uiBox = guard(h('div', 'stx-cw-ui'));
+    uiBox.innerHTML = `
+        <div class="stx-cw-head">
+            <h3 class="stx-cw-title">角色世界书</h3>
+            ${charName ? '<span class="stx-cw-char"></span>' : ''}
+        </div>
+        <div class="stx-cw-sec">
+            <div class="stx-cw-sec-hd">
+                <span class="stx-cw-sec-title">主要世界书</span>
+                <button type="button" class="stx-cw-clear" data-cw-clear-primary hidden>解绑</button>
+            </div>
+            <button type="button" class="stx-cw-primary-btn" aria-expanded="false">
+                <span class="stx-cw-primary-val"></span>
+                <span class="stx-cw-chev">${icon('chevron-down', 15)}</span>
+            </button>
+            <div class="stx-cw-drop" hidden>
+                <div class="stx-cw-search">
+                    ${icon('search', 14)}
+                    <input type="text" placeholder="搜索主要世界书…" autocomplete="off" spellcheck="false" data-cw-q="primary">
+                </div>
+                <div class="stx-cw-list" data-cw-list="primary"></div>
+            </div>
+        </div>
+        ${extraSel ? `
+        <div class="stx-cw-sec stx-cw-sec-extra">
+            <div class="stx-cw-sec-hd">
+                <span class="stx-cw-sec-title">附加世界书</span>
+                <span class="stx-cw-count" data-cw-extra-count></span>
+                <button type="button" class="stx-cw-clear" data-cw-clear-extra hidden>清空</button>
+            </div>
+            <div class="stx-cw-chips" data-cw-chips hidden></div>
+            <div class="stx-cw-search">
+                ${icon('search', 14)}
+                <input type="text" placeholder="筛选附加世界书…" autocomplete="off" spellcheck="false" data-cw-q="extra">
+            </div>
+            <div class="stx-cw-list stx-cw-list-extra" data-cw-list="extra"></div>
+        </div>` : ''}
+    `;
+    if (charName) {
+        const cn = uiBox.querySelector('.stx-cw-char');
+        if (cn) cn.textContent = charName;
+    }
+
+    // ---- Primary Lorebook ----
+    const primaryBtn = uiBox.querySelector('.stx-cw-primary-btn');
+    const primaryVal = uiBox.querySelector('.stx-cw-primary-val');
+    const clearPrimaryBtn = uiBox.querySelector('[data-cw-clear-primary]');
+    const primaryDrop = uiBox.querySelector('.stx-cw-drop');
+    const primarySearch = uiBox.querySelector('[data-cw-q="primary"]');
+    const primaryList = uiBox.querySelector('[data-cw-list="primary"]');
+
+    const setPrimaryOpen = open => {
+        primaryDrop.hidden = !open;
+        primaryBtn.classList.toggle('is-open', open);
+        primaryBtn.setAttribute('aria-expanded', String(open));
+        if (open) renderPrimary(primarySearch.value);
+    };
+
+    const syncPrimaryLabel = () => {
+        const val = String(primarySel.value || '').trim();
+        primaryVal.textContent = val || '未绑定（不使用主世界书）';
+        primaryVal.classList.toggle('is-muted', !val);
+        clearPrimaryBtn.hidden = !val;
+    };
+
+    const renderPrimary = (q = '') => {
+        const needle = q.trim().toLowerCase();
+        const cur = String(primarySel.value || '');
+        const frag = document.createDocumentFragment();
+
+        const makeRow = (value, label, isNone = false) => {
+            const b = h('button', 'stx-cw-opt');
+            b.type = 'button';
+            const sel = value === cur;
+            b.classList.toggle('is-selected', sel);
+            if (isNone) b.classList.add('is-none');
+            const nameEl = h('span', 'stx-cw-opt-name', label);
+            const ck = h('span', 'stx-cw-opt-ck');
+            ck.innerHTML = sel ? icon('check', 14) : '';
+            b.append(nameEl, ck);
+            b.addEventListener('click', () => {
+                primarySel.value = value;
+                fireSelectChange(primarySel);
+                syncPrimaryLabel();
+                setPrimaryOpen(false);
+            });
+            return b;
+        };
+
+        if (!needle) frag.append(makeRow('', '未绑定（不使用主世界书）', true));
+        let count = 0;
+        for (const opt of primarySel.options) {
+            const val = String(opt.value || '').trim();
+            if (!val) continue;
+            const label = opt.textContent.trim() || val;
+            if (needle && !label.toLowerCase().includes(needle)) continue;
+            frag.append(makeRow(val, label, false));
+            count++;
+        }
+        if (!count && needle) frag.append(h('div', 'stx-cw-empty', '未找到匹配的世界书'));
+        primaryList.replaceChildren(frag);
+    };
+
+    primaryBtn.addEventListener('click', () => setPrimaryOpen(primaryDrop.hidden));
+    primarySearch.addEventListener('input', () => renderPrimary(primarySearch.value));
+    clearPrimaryBtn.addEventListener('click', () => {
+        primarySel.value = '';
+        fireSelectChange(primarySel);
+        syncPrimaryLabel();
+        if (!primaryDrop.hidden) renderPrimary(primarySearch.value);
+    });
+    syncPrimaryLabel();
+
+    // ---- Additional Lorebooks ----
+    if (extraSel) {
+        const countEl = uiBox.querySelector('[data-cw-extra-count]');
+        const clearExtraBtn = uiBox.querySelector('[data-cw-clear-extra]');
+        const chipsEl = uiBox.querySelector('[data-cw-chips]');
+        const extraSearch = uiBox.querySelector('[data-cw-q="extra"]');
+        const extraList = uiBox.querySelector('[data-cw-list="extra"]');
+
+        const syncExtraMeta = () => {
+            const chosen = [...extraSel.options].filter(o => o.selected && String(o.value || '').trim());
+            countEl.textContent = chosen.length ? `已选 ${chosen.length} 个` : '未选择';
+            clearExtraBtn.hidden = !chosen.length;
+            chipsEl.hidden = !chosen.length;
+            if (chosen.length) {
+                const frag = document.createDocumentFragment();
+                for (const opt of chosen) {
+                    const chip = h('span', 'stx-cw-chip');
+                    chip.append(h('span', 'stx-cw-chip-t', opt.textContent.trim() || opt.value));
+                    const rm = h('button', 'stx-cw-chip-x');
+                    rm.type = 'button';
+                    rm.setAttribute('aria-label', `移除 ${opt.textContent.trim()}`);
+                    rm.innerHTML = icon('x', 11);
+                    rm.addEventListener('click', () => {
+                        opt.selected = false;
+                        fireSelectChange(extraSel);
+                        syncExtraMeta();
+                        renderExtra(extraSearch.value);
+                    });
+                    chip.append(rm);
+                    frag.append(chip);
+                }
+                chipsEl.replaceChildren(frag);
+            } else {
+                chipsEl.replaceChildren();
+            }
+        };
+
+        const renderExtra = (q = '') => {
+            const needle = q.trim().toLowerCase();
+            const frag = document.createDocumentFragment();
+            let count = 0;
+            for (const opt of extraSel.options) {
+                const val = String(opt.value || '').trim();
+                if (!val) continue;
+                const label = opt.textContent.trim() || val;
+                if (needle && !label.toLowerCase().includes(needle)) continue;
+                const row = h('button', 'stx-cw-opt stx-cw-opt-multi');
+                row.type = 'button';
+                row.classList.toggle('is-selected', opt.selected);
+                row.setAttribute('aria-pressed', String(opt.selected));
+                const box = h('span', 'stx-cw-box');
+                box.innerHTML = opt.selected ? icon('check', 12) : '';
+                row.append(box, h('span', 'stx-cw-opt-name', label));
+                row.addEventListener('click', () => {
+                    opt.selected = !opt.selected;
+                    row.classList.toggle('is-selected', opt.selected);
+                    row.setAttribute('aria-pressed', String(opt.selected));
+                    box.innerHTML = opt.selected ? icon('check', 12) : '';
+                    fireSelectChange(extraSel);
+                    syncExtraMeta();
+                });
+                frag.append(row);
+                count++;
+            }
+            if (!count) frag.append(h('div', 'stx-cw-empty', needle ? '未找到匹配的世界书' : '暂无可用世界书'));
+            extraList.replaceChildren(frag);
+        };
+
+        extraSearch.addEventListener('input', () => renderExtra(extraSearch.value));
+        clearExtraBtn.addEventListener('click', () => {
+            for (const opt of extraSel.options) opt.selected = false;
+            fireSelectChange(extraSel);
+            syncExtraMeta();
+            renderExtra(extraSearch.value);
+        });
+        syncExtraMeta();
+        renderExtra('');
+
+        const selMo = new MutationObserver(() => {
+            syncPrimaryLabel();
+            if (!primaryDrop.hidden) renderPrimary(primarySearch.value);
+            syncExtraMeta();
+            renderExtra(extraSearch.value);
+        });
+        selMo.observe(primarySel, { childList: true });
+        selMo.observe(extraSel, { childList: true });
+        dlg.addEventListener('close', () => selMo.disconnect(), { once: true });
+    }
+
+    root.prepend(uiBox);
+}
+
 function scanOverridePopups() {
     for (const dlg of document.querySelectorAll('dialog.popup')) {
         if (isOverridePopup(dlg)) enhanceOverridePopup(dlg);
+        if (isCharWorldPopup(dlg)) enhanceCharWorldPopup(dlg);
     }
 }
 
 function scheduleEnhancePopup(dlg) {
     enhanceOverridePopup(dlg);
-    if (!dlg.dataset.stxOvMounted) {
-        requestAnimationFrame(() => enhanceOverridePopup(dlg));
-        setTimeout(() => enhanceOverridePopup(dlg), 90);
+    enhanceCharWorldPopup(dlg);
+    if (!dlg.dataset.stxOvMounted && !dlg.dataset.stxCwMounted) {
+        requestAnimationFrame(() => {
+            enhanceOverridePopup(dlg);
+            enhanceCharWorldPopup(dlg);
+        });
+        setTimeout(() => {
+            enhanceOverridePopup(dlg);
+            enhanceCharWorldPopup(dlg);
+        }, 90);
     }
 }
 
@@ -961,6 +1200,11 @@ function mountOverridePopupObserver() {
 
     ovCleanup = () => {
         mo.disconnect();
+        for (const dlg of document.querySelectorAll('dialog.popup.stx-cw-popup')) {
+            dlg.classList.remove('stx-cw-popup');
+            delete dlg.dataset.stxCwMounted;
+            dlg.querySelectorAll('.stx-cw-ui').forEach(el => el.remove());
+        }
         for (const dlg of document.querySelectorAll('dialog.popup.stx-ov-popup')) {
             dlg.classList.remove('stx-ov-popup');
             delete dlg.dataset.stxOvMounted;

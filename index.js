@@ -5,7 +5,7 @@
 // - Mounts a clean toggle inside ST's native Extensions panel so you can re-enable
 //   the shell anytime after disabling it.
 
-const VERSION = '0.5.1';
+const VERSION = '0.5.2';
 const BASE_URL = new URL('./', import.meta.url);
 const STYLESHEETS = [
     'styles/00-tokens.css',
@@ -20,6 +20,8 @@ const STYLESHEETS = [
 
 let shellMod = null;
 let appReady = false;
+let bootCurtain = null;
+let bootTimer = 0;
 
 function isClassicOverride() {
     return /(?:^|[?&#])classic(?:=1|=true|&|$)/i.test(location.search + location.hash);
@@ -34,7 +36,42 @@ function isShellEnabledInSettings() {
     }
 }
 
+function getBootBg() {
+    try {
+        const saved = localStorage.getItem('stx_boot_bg');
+        if (saved && /^#[0-9a-f]{3,8}$/i.test(saved)) return saved;
+    } catch { /* ignore */ }
+    return window.matchMedia?.('(prefers-color-scheme: light)')?.matches ? '#f7f5f0' : '#141312';
+}
+
+function mountBootCurtain() {
+    if (bootCurtain || document.body?.classList.contains('stx-shell-ready')) return;
+    if (isClassicOverride() || !isShellEnabledInSettings()) return;
+    const bg = getBootBg();
+    const st = document.createElement('style');
+    st.id = 'stx-boot-curtain';
+    st.textContent = `html,body{background:${bg}!important}body:not(.stx-shell-ready)>*{opacity:0!important;pointer-events:none!important}`;
+    (document.head || document.documentElement).appendChild(st);
+    bootCurtain = st;
+    clearTimeout(bootTimer);
+    // Hard failsafe: never allow the curtain to block the screen longer than 650ms
+    bootTimer = setTimeout(clearBootCurtain, 650);
+}
+
+function clearBootCurtain() {
+    clearTimeout(bootTimer);
+    bootTimer = 0;
+    document.body?.classList.add('stx-shell-ready');
+    if (bootCurtain) {
+        bootCurtain.remove();
+        bootCurtain = null;
+    } else {
+        document.getElementById('stx-boot-curtain')?.remove();
+    }
+}
+
 function ensureStylesLoaded() {
+    const waits = [];
     for (const rel of STYLESHEETS) {
         const id = 'stx-css-' + rel.replace(/[^a-z0-9]/gi, '-');
         if (document.getElementById(id)) continue;
@@ -42,24 +79,39 @@ function ensureStylesLoaded() {
         link.id = id;
         link.rel = 'stylesheet';
         link.dataset.stxStyle = '1';
+        waits.push(new Promise(resolve => {
+            let done = false;
+            const finish = () => { if (!done) { done = true; resolve(); } };
+            link.addEventListener('load', finish, { once: true });
+            link.addEventListener('error', finish, { once: true });
+            setTimeout(finish, 450);
+        }));
         link.href = new URL(`${rel}?v=${VERSION}`, BASE_URL).href;
         document.head.append(link);
     }
+    return waits.length ? Promise.all(waits) : Promise.resolve();
 }
+
+// Cover the async CSS/module load window immediately before ST paints raw vanilla chrome
+mountBootCurtain();
 
 async function syncShell() {
     const want = !isClassicOverride() && isShellEnabledInSettings();
     if (want) {
-        ensureStylesLoaded();
+        const cssReady = ensureStylesLoaded();
         try {
             shellMod ??= await import(`./shell/index.js?v=${VERSION}`);
+            await cssReady;
             if (!isClassicOverride() && isShellEnabledInSettings()) {
                 await shellMod.enable({ appReady });
             }
         } catch (err) {
             console.error('[SlateTavern] failed to load shell:', err);
+        } finally {
+            requestAnimationFrame(clearBootCurtain);
         }
     } else {
+        clearBootCurtain();
         shellMod?.disable?.({ reload: false });
     }
 }

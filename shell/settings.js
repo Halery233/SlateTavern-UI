@@ -16,7 +16,7 @@ import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.5.1';
+const SHELL_VERSION = '0.5.2';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -39,6 +39,7 @@ let mobileView = 'detail';
 let navigating = false;
 let openSeq = 0;
 let closeTimer = 0;
+let switchTimer = 0;
 let unsubUpdate = null;
 let extraDrawerPages = []; // Discovered third-party drawers inside #top-settings-holder
 
@@ -241,7 +242,10 @@ function syncSchemeToggle() {
 
 export function unmount() {
     clearTimeout(closeTimer);
+    clearTimeout(switchTimer);
     closeTimer = 0;
+    switchTimer = 0;
+    flag.set('stx-set-switching', false);
     unsubUpdate?.();
     unsubUpdate = null;
     if (openNow) {
@@ -378,6 +382,11 @@ export async function selectPage(pageId) {
     if (inspEl) inspEl.classList.add('pinnedOpen');
     await closeOpenDrawers(page.panel);
     navigating = true;
+    const isSwitchingDrawer = !!page.panel && !dockMode;
+    if (isSwitchingDrawer) {
+        clearTimeout(switchTimer);
+        flag.set('stx-set-switching', true);
+    }
     try {
         if (page.panel) {
             body.replaceChildren();
@@ -396,6 +405,15 @@ export async function selectPage(pageId) {
             flag.set('stx-insp-open', true);
         }
         navigating = false;
+        if (isSwitchingDrawer) {
+            const release = () => {
+                clearTimeout(switchTimer);
+                switchTimer = 0;
+                flag.set('stx-set-switching', false);
+            };
+            requestAnimationFrame(release);
+            switchTimer = setTimeout(release, 220);
+        }
     }
 }
 

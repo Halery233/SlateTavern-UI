@@ -235,6 +235,9 @@ export function applyAppearance() {
     const meta = document.querySelector('meta[name="theme-color"]');
     const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
     if (meta && tc && meta.content !== tc) meta.content = tc;
+    if (tc) {
+        try { localStorage.setItem('stx_boot_bg', tc); } catch { /* ignore */ }
+    }
     return { ...a, resolvedScheme };
 }
 

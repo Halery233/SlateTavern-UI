@@ -5148,3 +5148,306 @@ html body.stx-shell:not(#_):not(#__):not(#___) #qr--modalEditor #qr--autoExec la
         height: 48dvh !important;
     }
 }
+
+/* ============================================================================
+   Character Worldbook Popup (.stx-cw-popup / .character_world)
+   - Immediately hides ST's 5 verbose helper paragraphs & raw selects (zero flash!)
+   - Sleek Primary Lorebook dropdown + searchable Additional Lorebooks checklist
+   ============================================================================ */
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup .character_world .range-block-counter {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-cw-popup {
+    width: min(500px, calc(100% - 24px)) !important;
+    max-width: calc(100% - 24px) !important;
+    max-height: min(86dvh, 680px) !important;
+    padding: 16px 16px 14px !important;
+    text-align: left !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-cw-popup .popup-button-close {
+    top: 12px !important;
+    right: 12px !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-cw-popup .popup-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-cw-popup .character_world {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    gap: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-cw-popup .character_world > :not(.stx-cw-ui) {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-cw-popup .popup-controls {
+    margin-top: 12px !important;
+    padding-top: 10px !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell .stx-cw-ui {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+}
+html body.stx-shell .stx-cw-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding-right: 34px;
+    min-width: 0;
+}
+html body.stx-shell .stx-cw-title {
+    margin: 0 !important;
+    font-size: 15.5px !important;
+    font-weight: 660 !important;
+    color: var(--stx-text-1) !important;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-cw-char {
+    font-size: 12.5px;
+    color: var(--stx-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+html body.stx-shell .stx-cw-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+html body.stx-shell .stx-cw-sec-hd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+html body.stx-shell .stx-cw-sec-title {
+    font-size: 12.5px;
+    font-weight: 620;
+    color: var(--stx-text-2);
+}
+html body.stx-shell .stx-cw-count {
+    font-size: 11.5px;
+    color: var(--stx-text-3);
+    margin-right: auto;
+}
+html body.stx-shell .stx-cw-clear {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: var(--stx-accent);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 540;
+    padding: 2px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+html body.stx-shell .stx-cw-clear:hover {
+    background: var(--stx-accent-soft);
+}
+html body.stx-shell .stx-cw-primary-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-subtle);
+    color: var(--stx-text-1);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 520;
+    text-align: left;
+    cursor: pointer;
+}
+html body.stx-shell .stx-cw-primary-btn.is-open {
+    border-color: var(--stx-accent-border);
+}
+html body.stx-shell .stx-cw-primary-val {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-cw-primary-val.is-muted {
+    color: var(--stx-text-3);
+    font-weight: 450;
+}
+html body.stx-shell .stx-cw-chev {
+    display: inline-flex;
+    color: var(--stx-text-3);
+    flex-shrink: 0;
+    transition: transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-cw-primary-btn.is-open .stx-cw-chev {
+    transform: rotate(180deg);
+}
+html body.stx-shell .stx-cw-drop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-subtle);
+}
+html body.stx-shell .stx-cw-drop[hidden] {
+    display: none;
+}
+html body.stx-shell .stx-cw-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+html body.stx-shell .stx-cw-chips[hidden] {
+    display: none;
+}
+html body.stx-shell .stx-cw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 3px 6px 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--stx-accent-border);
+    background: var(--stx-accent-soft);
+    color: var(--stx-accent);
+    font-size: 12px;
+    font-weight: 540;
+}
+html body.stx-shell .stx-cw-chip-t {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-cw-chip-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-cw-chip-x:hover {
+    background: color-mix(in srgb, var(--stx-accent) 18%, transparent);
+}
+html body.stx-shell .stx-cw-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+html body.stx-shell .stx-cw-search > svg {
+    position: absolute;
+    left: 10px;
+    color: var(--stx-text-3);
+    pointer-events: none;
+}
+html body.stx-shell .stx-cw-search > input {
+    width: 100% !important;
+    height: 34px !important;
+    padding: 0 10px 0 32px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-surface) !important;
+    color: var(--stx-text-1) !important;
+    font-size: 13px !important;
+    box-sizing: border-box !important;
+}
+html body.stx-shell .stx-cw-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 180px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+html body.stx-shell .stx-cw-list::-webkit-scrollbar {
+    display: none;
+}
+html body.stx-shell .stx-cw-list-extra {
+    max-height: 220px;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-subtle);
+}
+html body.stx-shell .stx-cw-opt {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 8px 9px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--stx-text-1);
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+html body.stx-shell .stx-cw-opt:hover {
+    background: var(--stx-bg-hover);
+}
+html body.stx-shell .stx-cw-opt.is-selected {
+    background: var(--stx-accent-soft);
+    color: var(--stx-text-1);
+    font-weight: 560;
+}
+html body.stx-shell .stx-cw-opt.is-none {
+    color: var(--stx-text-2);
+}
+html body.stx-shell .stx-cw-opt-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body.stx-shell .stx-cw-opt-ck {
+    display: inline-flex;
+    color: var(--stx-accent);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-cw-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    border: 1.5px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    color: #ffffff;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-cw-opt.is-selected .stx-cw-box {
+    border-color: var(--stx-accent);
+    background: var(--stx-accent);
+}
+html body.stx-shell .stx-cw-empty {
+    padding: 16px 8px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--stx-text-3);
+}

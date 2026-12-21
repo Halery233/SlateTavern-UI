@@ -888,11 +888,21 @@ export function mount() {
     const isOwnNode = n => n?.nodeType === 1 && typeof n.className === 'string' && n.className.includes('stx-wi-');
     const mo = new MutationObserver(recs => {
         if (!wi.classList.contains('openDrawer')) return;
+        let hasNewEntries = false;
         const relevant = recs.some(r => {
             const changed = [...r.addedNodes, ...r.removedNodes];
+            for (const n of r.addedNodes) {
+                if (n?.nodeType === 1 && (n.classList?.contains('world_entry') || n.querySelector?.('.world_entry'))) {
+                    hasNewEntries = true;
+                }
+            }
             return !changed.length || changed.some(n => !isOwnNode(n));
         });
-        if (relevant) schedule();
+        if (!relevant) return;
+        // Decorate newly rendered world_entry nodes immediately in the same microtask
+        // so switching worldbooks never flashes raw vanilla entry headers for 1 frame.
+        if (hasNewEntries) syncEntries();
+        else schedule();
     });
     mo.observe(list, { childList: true, subtree: true });
 
