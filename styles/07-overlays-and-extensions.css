@@ -2516,6 +2516,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         width: 100% !important;
         margin: 0 0 4px !important;
     }
+    /* Collapse empty top avatar/meta row on phone so non-last / user messages have symmetric padding */
+    html body.stx-shell[data-stx-meta="hover"] #chat > .mes:not(.last_mes) :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+        display: none !important;
+    }
+    html body.stx-shell.hideChatAvatars[data-stx-meta="hide"] #chat > .mes .mesAvatarWrapper,
+    html body.stx-shell.hideChatAvatars[data-stx-meta="hover"] #chat > .mes:not(.last_mes) .mesAvatarWrapper {
+        display: none !important;
+    }
     html body.stx-shell #chat > .mes.smallSysMes .mesAvatarWrapper,
     html body.stx-shell #chat > .mes.stx-cont .mesAvatarWrapper {
         display: none !important;
@@ -2530,11 +2538,13 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell #chat > .mes .ch_name {
         margin-bottom: 6px !important;
-        gap: 6px 8px !important;
+        gap: 4px 6px !important;
+        align-items: center !important;
     }
     html body.stx-shell #chat > .mes .ch_name > .flex-container:first-child {
-        flex: 1 1 200px !important;
-        min-width: 180px !important;
+        order: 0 !important;
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
     }
     html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_block {
         width: 100% !important;
@@ -2562,27 +2572,58 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_text > p:last-child {
         margin-bottom: 0 !important;
     }
+    /* Phone Message Actions: keep `...` & `edit` anchored in top-right via non-!important
+       `display: contents` (preserves ST's inline `display: none` in edit mode & documentstyle),
+       and drop ONLY `.extraMesButtons` onto a clean, bare, generously sized second row! */
     html body.stx-shell #chat > .mes .mes_buttons {
+        display: contents;
         opacity: 0.85;
-        max-width: 100% !important;
-        overflow: visible !important;
-        gap: 4px !important;
     }
-    html body.stx-shell #chat > .mes .extraMesButtons {
-        gap: 4px !important;
-        overflow: visible !important;
+    html body.stx-shell #chat > .mes .mes_buttons > * {
+        order: 3;
+        flex: 0 0 auto;
     }
-    html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_buttons:has(> .extraMesButtons.visible),
-    html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_buttons:has(> .extraMesButtons[style*="flex"]) {
+    html body.stx-shell #chat > .mes .mes_buttons > .extraMesButtonsHint {
+        order: 2 !important;
+        flex: 0 0 auto !important;
+    }
+    html body.stx-shell #chat > .mes .mes_buttons > .mes_bookmark {
+        order: 3 !important;
+        flex: 0 0 auto !important;
+    }
+    html body.stx-shell #chat > .mes .mes_buttons > .mes_edit {
+        order: 4 !important;
+        flex: 0 0 auto !important;
+    }
+    html body.stx-shell #chat > .mes .mes_buttons > .extraMesButtons {
+        order: 10 !important;
         flex: 1 0 100% !important;
         width: 100% !important;
-        margin-left: 0 !important;
+        max-width: 100% !important;
+        margin: 2px 0 0 !important;
+        padding: 4px 0 2px !important;
         justify-content: flex-start !important;
-        padding: 4px 6px !important;
+        flex-wrap: wrap !important;
+        gap: 6px 14px !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+    }
+    html body.stx-shell:not(#_):not(#__):not(#___) #chat > .mes .extraMesButtons > :is(.mes_button, .mes_btn) {
+        min-width: 38px !important;
+        height: 36px !important;
+        line-height: 36px !important;
+        padding: 0 6px !important;
+        font-size: 17.5px !important;
         border-radius: 8px !important;
-        background: var(--stx-bg-subtle) !important;
-        border: 1px solid var(--stx-border-subtle) !important;
-        box-sizing: border-box !important;
+    }
+    html body.stx-shell #chat > .mes .mes_edit_buttons {
+        order: 10 !important;
+        flex: 1 0 100% !important;
+        width: 100% !important;
+        margin: 4px 0 0 !important;
+        justify-content: flex-end !important;
     }
     html body.stx-shell[data-stx-scheme="light"] #chat > .mes .mes_buttons {
         opacity: 0.94;
