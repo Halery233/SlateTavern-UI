@@ -240,8 +240,12 @@ export async function enable({ appReady = false } = {}) {
 
         for (const t of [
             E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
-            E.MAIN_API_CHANGED, E.SETTINGS_UPDATED, E.CONNECTION_PROFILE_LOADED, E.SETTINGS_LOADED,
+            E.MAIN_API_CHANGED, E.CONNECTION_PROFILE_LOADED,
         ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
+
+        for (const t of [E.SETTINGS_LOADED, E.SETTINGS_UPDATED]) {
+            listen(t, safe(() => { applyAppearance(); composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
+        }
 
         for (const t of [E.MESSAGE_SENT, E.GENERATION_ENDED, E.GENERATION_STOPPED, E.IMPERSONATE_READY]) {
             listen(t, safe(() => setTimeout(composer.syncText, 0)));

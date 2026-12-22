@@ -779,6 +779,13 @@ html body.stx-shell :is(
     line-height: 1.55;
 }
 
+/* Strip SillyTavern's legacy `filter: grayscale(0.5)` from active .menu_button elements
+   so `--stx-accent` & semantic colors stay 100% true and match `.stx-btn` everywhere. */
+html body.stx-shell:not(#_):not(#__) .menu_button:not([disabled]):not(.disabled),
+html body.stx-shell:not(#_):not(#__) .inline-drawer-toggle.inline-drawer-header:hover {
+    filter: none !important;
+}
+
 html body.stx-shell :is(
     #rm_api_block,
     #left-nav-panel,
@@ -1015,8 +1022,9 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_che
     content: none !important;
 }
 
-/* Crisp Hairline Range Sliders (replaces ST thick black bars!) */
-html body.stx-shell:not(#_):not(#__) input[type="range"] {
+/* Crisp Hairline Range Sliders (replaces ST thick black bars & brightness(0.75) dulling!) */
+html body.stx-shell:not(#_):not(#__) input[type="range"],
+html body.stx-shell:not(#_):not(#__) input[type="range"]:hover {
     -webkit-appearance: none !important;
     appearance: none !important;
     height: 4px !important;
@@ -1025,6 +1033,7 @@ html body.stx-shell:not(#_):not(#__) input[type="range"] {
     border: none !important;
     box-shadow: none !important;
     outline: none !important;
+    filter: none !important;
     margin: 8px 0 !important;
     cursor: pointer;
 }

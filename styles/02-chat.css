@@ -72,18 +72,24 @@ html body.stx-shell #chat > .mes .mesAvatarWrapper {
 }
 
 html body.stx-shell #chat > .mes .avatar {
+    flex: 0 0 auto !important;
     width: 34px !important;
     height: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
     border-radius: 9px !important;
-    overflow: hidden;
-    border: 1px solid var(--stx-border);
-    background: var(--stx-bg-surface);
+    overflow: hidden !important;
+    border: 1px solid var(--stx-border) !important;
+    background: var(--stx-bg-surface) !important;
 }
 html body.stx-shell #chat > .mes .avatar img {
+    display: block !important;
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
     object-position: center top !important;
+    border: none !important;
+    box-shadow: none !important;
     border-radius: 0 !important;
 }
 

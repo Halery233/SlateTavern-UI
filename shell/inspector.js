@@ -1163,24 +1163,37 @@ function enhanceCharWorldPopup(dlg) {
     root.prepend(uiBox);
 }
 
+function enhanceInstallExtPopup(dlg) {
+    if (!dlg || !dlg.querySelector('#extension_branch_name')) return;
+    const urlInput = dlg.querySelector('.popup-input');
+    if (urlInput && !urlInput.getAttribute('placeholder')) {
+        urlInput.setAttribute('placeholder', 'https://github.com/author/extension-name');
+        urlInput.dataset.stxPh = '1';
+    }
+}
+
 function scanOverridePopups() {
     for (const dlg of document.querySelectorAll('dialog.popup')) {
         if (isOverridePopup(dlg)) enhanceOverridePopup(dlg);
         if (isCharWorldPopup(dlg)) enhanceCharWorldPopup(dlg);
+        enhanceInstallExtPopup(dlg);
     }
 }
 
 function scheduleEnhancePopup(dlg) {
     enhanceOverridePopup(dlg);
     enhanceCharWorldPopup(dlg);
+    enhanceInstallExtPopup(dlg);
     if (!dlg.dataset.stxOvMounted && !dlg.dataset.stxCwMounted) {
         requestAnimationFrame(() => {
             enhanceOverridePopup(dlg);
             enhanceCharWorldPopup(dlg);
+            enhanceInstallExtPopup(dlg);
         });
         setTimeout(() => {
             enhanceOverridePopup(dlg);
             enhanceCharWorldPopup(dlg);
+            enhanceInstallExtPopup(dlg);
         }, 90);
     }
 }
@@ -1202,6 +1215,10 @@ function mountOverridePopupObserver() {
 
     ovCleanup = () => {
         mo.disconnect();
+        for (const el of document.querySelectorAll('dialog.popup .popup-input[data-stx-ph]')) {
+            el.removeAttribute('placeholder');
+            delete el.dataset.stxPh;
+        }
         for (const dlg of document.querySelectorAll('dialog.popup.stx-cw-popup')) {
             dlg.classList.remove('stx-cw-popup');
             delete dlg.dataset.stxCwMounted;
