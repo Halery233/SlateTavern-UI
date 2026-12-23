@@ -1099,14 +1099,32 @@ html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .
     box-shadow: none !important;
 }
 html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader .menu_button_icon {
-    width: 30px !important;
-    min-width: 30px !important;
-    max-width: 30px !important;
-    height: 30px !important;
-    min-height: 30px !important;
+    box-sizing: border-box !important;
+    width: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    height: 32px !important;
+    min-height: 32px !important;
     padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
     flex: 0 0 auto !important;
+    align-items: center !important;
     justify-content: center !important;
+    text-align: center !important;
+}
+html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader label.menu_button_icon > input[type="checkbox"] {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader label.menu_button_icon > input[type="checkbox"]:checked ~ .toggleOff,
+html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader label.menu_button_icon > input[type="checkbox"]:not(:checked) ~ .toggleOn {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader .menu_button_icon > i {
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    transform: none !important;
 }
 
 html body.stx-shell #left-nav-panel > .scrollableInner {
