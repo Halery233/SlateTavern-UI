@@ -165,7 +165,7 @@ html body.stx-shell #chat > .mes .mes_text {
 }
 
 html body.stx-shell #chat > .mes .mes_text > p {
-    margin: 0 0 0.85em !important;
+    margin: 0 0 var(--stx-read-pgap, 0.8em) !important;
 }
 html body.stx-shell #chat > .mes .mes_text > p:last-child {
     margin-bottom: 0 !important;

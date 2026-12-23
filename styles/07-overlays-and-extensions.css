@@ -2925,7 +2925,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         overflow-y: visible !important;
     }
     html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_text > p {
-        margin: 0 0 0.78em !important;
+        margin: 0 0 var(--stx-read-pgap, 0.8em) !important;
         padding: 0 !important;
         text-align: justify;
         text-justify: inter-ideograph;

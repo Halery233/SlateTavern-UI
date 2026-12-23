@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import {
     appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, META_MODES, UI_FONTS, READ_FONTS,
-    UI_SCALE, UI_SIZE, READ_SIZE, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
+    UI_SCALE, UI_SIZE, READ_SIZE, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
@@ -621,6 +621,20 @@ function renderLookPage(body) {
                         <span class="stx-range-val">${a.readSize}px</span>
                     </div>
                 </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">行间距<small>正文行高倍数</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-range="readLh" data-unit="" data-fixed="2" min="${READ_LH.min}" max="${READ_LH.max}" step="${READ_LH.step}" value="${a.readLh}">
+                        <span class="stx-range-val">${a.readLh.toFixed(2)}</span>
+                    </div>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">段间距<small>正文段落之间的空隙大小</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-range="readPgap" data-unit="em" data-fixed="1" min="${READ_PGAP.min}" max="${READ_PGAP.max}" step="${READ_PGAP.step}" value="${a.readPgap}">
+                        <span class="stx-range-val">${a.readPgap.toFixed(1)}em</span>
+                    </div>
+                </div>
                 ${mobile ? `
                 <div class="stx-set-row">
                     <div class="stx-set-lab">页面边距<small>手机端聊天内容左右留白（按本机独立保存）</small></div>
@@ -782,10 +796,12 @@ function renderLookPage(body) {
 
     body.querySelectorAll('[data-range]').forEach(input => {
         const key = input.dataset.range;
+        const unit = input.dataset.unit ?? 'px';
+        const fixed = input.dataset.fixed ? Number(input.dataset.fixed) : null;
         const valEl = input.parentElement.querySelector('.stx-range-val');
         input.addEventListener('input', () => {
             const v = Number(input.value);
-            valEl.textContent = `${v}px`;
+            valEl.textContent = `${fixed !== null ? v.toFixed(fixed) : v}${unit}`;
             setAppearance(key, v);
         });
     });

@@ -86,6 +86,8 @@ export const READ_FONTS = [
 export const UI_SCALE = { min: 80, max: 150, step: 5, def: 100 };
 export const UI_SIZE = { min: 12, max: 18, step: 0.5, def: 13.5 };
 export const READ_SIZE = { min: 13, max: 24, step: 0.5, def: 16 };
+export const READ_LH = { min: 1.3, max: 2.4, step: 0.05, def: 1.85 };
+export const READ_PGAP = { min: 0, max: 2, step: 0.1, def: 0.8 };
 export const READ_WIDTH = { min: 580, max: 1200, step: 20, def: 780 };
 export const MOBILE_MARGIN = { min: 4, max: 36, step: 2, def: 12 };
 export const NAV_WIDTH = { min: 200, max: 420, step: 4, def: 248 };
@@ -93,7 +95,7 @@ export const NAV_WIDTH = { min: 200, max: 420, step: 4, def: 248 };
 const clamp = (v, r) => {
     const n = Number(v);
     if (!Number.isFinite(n)) return r.def;
-    const stepped = Math.round(n / r.step) * r.step;
+    const stepped = Number((Math.round(n / r.step) * r.step).toFixed(4));
     return Math.min(r.max, Math.max(r.min, stepped));
 };
 
@@ -171,6 +173,8 @@ export function appearance() {
         uiScale: getUiScale(),
         uiSize: clamp(s.uiSize, UI_SIZE),
         readSize: clamp(s.readSize, READ_SIZE),
+        readLh: clamp(s.readLh, READ_LH),
+        readPgap: clamp(s.readPgap, READ_PGAP),
         readWidth: clamp(s.readWidth, READ_WIDTH),
         mobileMargin: clamp(getLocalAppearance('mobileMargin', s.mobileMargin), MOBILE_MARGIN),
         uiFont: UI_FONTS.some(x => x.id === uiFontRaw) ? uiFontRaw : 'sarasa',
@@ -232,6 +236,8 @@ export function applyAppearance() {
     b.style.setProperty('--stx-read-font', readStack);
     b.style.setProperty('--stx-ui-size', `${a.uiSize}px`);
     b.style.setProperty('--stx-read-size', `${a.readSize}px`);
+    b.style.setProperty('--stx-read-lh', String(a.readLh));
+    b.style.setProperty('--stx-read-pgap', `${a.readPgap}em`);
     b.style.setProperty('--stx-read-width', `${a.readWidth}px`);
     b.style.setProperty('--stx-mobile-pad', `${a.mobileMargin}px`);
     b.style.setProperty('--stx-nav-w', `${getNavWidth()}px`);
@@ -249,7 +255,7 @@ export function applyAppearance() {
 export function clearAppearance() {
     const b = document.body;
     for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxMeta', 'stxWallpaper', 'stxIndent']) delete b.dataset[k];
-    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w']) {
+    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w']) {
         b.style.removeProperty(p);
     }
     document.documentElement.style.removeProperty('zoom');

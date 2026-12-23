@@ -80,7 +80,8 @@ html body.stx-shell {
     --stx-ui-xs: calc(var(--stx-ui-size) - 2.5px);
     --stx-ui-lg: calc(var(--stx-ui-size) + 1.5px);
     --stx-read-size: 16px;
-    --stx-read-lh: 1.84;
+    --stx-read-lh: 1.85;
+    --stx-read-pgap: 0.8em;
     --stx-read-width: 780px;
     --stx-mobile-pad: 12px;
 

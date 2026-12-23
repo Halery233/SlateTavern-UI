@@ -153,8 +153,29 @@ export function updateModel() {}
 function openPlusMenu() {
     const c = ctx();
     const inChat = c.characterId !== undefined || !!c.groupId;
+    const agentToggle = document.getElementById('ttas_agent_send_toggle')
+        || document.querySelector('#agent_system_settings .ttas-entry > button:first-child');
+    const agentPanelBtn = [...document.querySelectorAll('#agent_system_settings .ttas-entry > button')]
+        .find(b => !b.querySelector('.fa-toggle-on, .fa-toggle-off, .fa-eye, .fa-eye-slash'));
+    const agentItems = [];
+    if (agentToggle) {
+        const on = agentToggle.classList.contains('active') || agentToggle.getAttribute('aria-pressed') === 'true';
+        agentItems.push({
+            label: on ? 'Agent 模式（已开启）' : 'Agent 模式（已关闭）',
+            icon: 'sparkles',
+            onSelect: () => agentToggle.click(),
+        });
+    }
+    if (agentPanelBtn) {
+        agentItems.push({
+            label: '打开 Agent 面板…',
+            icon: 'blocks',
+            onSelect: () => agentPanelBtn.click(),
+        });
+    }
     openMenu(plusBtn, [
         { label: '附加图片 / 文件', icon: 'paperclip', onSelect: () => clickSt('#attachFile') },
+        ...(agentItems.length ? [{ separator: true }, ...agentItems] : []),
         { separator: true },
         { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
         { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
