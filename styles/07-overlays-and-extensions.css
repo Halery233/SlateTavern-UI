@@ -2933,13 +2933,13 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         clear: both;
     }
     html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
-        position: static !important;
+        position: relative !important;
         float: left !important;
         width: 92px !important;
         flex-direction: column !important;
         align-items: center !important;
-        gap: 3px !important;
-        margin: 2px 14px 8px 0 !important;
+        gap: 0 !important;
+        margin: 2px 14px 6px 0 !important;
     }
     html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper :is(.mes_timer, .tokenCounterDisplay) {
         display: none !important;

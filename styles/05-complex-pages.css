@@ -1079,31 +1079,34 @@ html body.stx-shell .paginationjs .paginationjs-size-changer select {
 
 /* ----------------------------------------------------------------------------
    2. Presets & Prompt Manager (#left-nav-panel, #completion_prompt_manager_popup)
-   Eliminates the awkward absolute-positioned top whitespace gap in ST!
+   Eliminates the awkward sticky top tip/help strip and fixes nested scroll traps!
    ---------------------------------------------------------------------------- */
-html body.stx-shell #left-nav-panel > #clickSlidersTips {
-    position: static !important;
-    flex: none !important;
-    width: auto !important;
-    height: auto !important;
-    margin: 0 28px 10px 0 !important;
-    padding: 0 2px !important;
-    font-size: 12px !important;
-    line-height: 1.4 !important;
-    text-align: left !important;
-    color: var(--stx-text-3) !important;
+html body.stx-shell #left-nav-panel > #clickSlidersTips,
+html body.stx-shell #left-nav-panel > a.topRightInset {
+    display: none !important;
 }
 
-html body.stx-shell #left-nav-panel > a.topRightInset {
-    position: absolute !important;
-    top: 16px !important;
-    right: 22px !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    color: var(--stx-text-3) !important;
+html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 2px 2px 6px !important;
+    margin: 0 0 6px !important;
+    box-shadow: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #left-nav-panel #respective-presets-block .title_restorable.standoutHeader .menu_button_icon {
+    width: 30px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+    justify-content: center !important;
 }
 
 html body.stx-shell #left-nav-panel > .scrollableInner {
