@@ -156,22 +156,29 @@ html body.stx-shell :is(#qr--bar, #qr-bar):not(:has(button, .qr--button, .menu_b
     display: none !important;
 }
 
-html body.stx-shell :is(#qr--bar, #qr-bar) .qr--buttons {
+html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
+    align-items: center !important;
     justify-content: flex-start !important;
     gap: 6px !important;
-    flex-shrink: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
     padding: 0 !important;
     margin: 0 !important;
     background: transparent !important;
     border: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons:empty {
+    display: none !important;
 }
 
 html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button) {
     height: 28px !important;
     min-height: 28px !important;
     padding: 0 11px !important;
+    flex-shrink: 0 !important;
     border-radius: 999px !important;
     border: 1px solid var(--stx-border-strong) !important;
     background: var(--stx-bg-surface) !important;

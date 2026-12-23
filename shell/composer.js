@@ -223,4 +223,13 @@ function watchQr(form) {
     qrMo = new MutationObserver(observeBars);
     qrMo.observe(form, { childList: true });
     observeBars();
+
+    // Translate vertical mouse wheel to horizontal scroll when hovering an overflowing QR bar on desktop
+    on(form, 'wheel', e => {
+        if (e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        const bar = e.target?.closest?.('#qr--bar, #qr-bar');
+        if (!bar || bar.scrollWidth <= bar.clientWidth + 1) return;
+        bar.scrollLeft += e.deltaY;
+        e.preventDefault();
+    }, { passive: false });
 }
