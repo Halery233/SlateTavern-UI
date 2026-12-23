@@ -2894,11 +2894,45 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-width: 44px !important;
         border-radius: 10px !important;
     }
+    /* Mobile Standard Avatar Mode: align 44px avatar side-by-side with header row, full-width body below */
+    html body.stx-shell:not([data-stx-avatar="large"]):not([data-stx-avatar="hero"]):not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
+        position: absolute !important;
+        top: 8px !important;
+        left: var(--stx-mobile-pad, 12px) !important;
+        width: 44px !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 2px !important;
+        margin: 0 !important;
+        z-index: 2 !important;
+    }
+    html body.stx-shell:not([data-stx-avatar="large"]):not([data-stx-avatar="hero"]):not(.hideChatAvatars)[data-stx-chat-style="reading"] #chat > .mes[is_user="true"]:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper,
+    html body.stx-shell:not([data-stx-avatar="large"]):not([data-stx-avatar="hero"]):not(.hideChatAvatars)[data-stx-chat-style="bubble"] #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper,
+    html body.stx-shell:not([data-stx-avatar="large"]):not([data-stx-avatar="hero"]):not(.hideChatAvatars)[data-stx-chat-style="editorial"] #chat > .mes[is_user="false"]:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
+        top: 10px !important;
+        left: 11px !important;
+    }
+    html body.stx-shell:not([data-stx-avatar="large"]):not([data-stx-avatar="hero"]):not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper :is(.mesIDDisplay, .mes_timer, .tokenCounterDisplay) {
+        display: none !important;
+    }
+    html body.stx-shell:not([data-stx-avatar="large"]):not([data-stx-avatar="hero"]):not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .ch_name {
+        min-height: 48px !important;
+        padding: 2px 0 2px 56px !important;
+        margin: 0 0 8px !important;
+        box-sizing: border-box !important;
+        align-items: center !important;
+        align-content: center !important;
+    }
     /* Mobile Large Avatar Mode: Word-style text wrap around uncropped portrait avatar */
-    html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) {
+    html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes:not(.smallSysMes):not(.stx-cont) {
         display: block !important;
     }
-    html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
+    html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes:not(.smallSysMes):not(.stx-cont)::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+    html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
         position: static !important;
         float: left !important;
         width: 92px !important;
@@ -2931,6 +2965,10 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         width: auto !important;
         max-width: none !important;
         overflow: visible !important;
+    }
+    html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mes_text {
+        width: auto !important;
+        max-width: none !important;
     }
     html body.stx-shell[data-stx-avatar="large"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .ch_name {
         margin: 0 0 6px !important;
