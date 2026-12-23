@@ -2448,13 +2448,49 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         height: 30px;
     }
 
-    /* Completely hide all layout-consuming scrollbars across phone UI (chat, sidebar, presets, settings) */
+    /* Hide scrollbars on scrollable phone containers (scoped — NO universal `*` over 10k DOM nodes!) */
     html body.stx-shell,
-    html body.stx-shell * {
+    html body.stx-shell :is(
+        #chat,
+        .stx-side-list,
+        .stx-set-body,
+        .stx-set-nav,
+        .stx-set-nav-list,
+        .drawer-content,
+        .scrollableInner,
+        #select_chat_div,
+        .popup-content,
+        .popup-body,
+        #qr--bar,
+        #qr-bar,
+        .select2-results__options,
+        .stx-wb-picker-list,
+        .stx-cw-list,
+        #world_popup_entries_list,
+        #user_avatar_block
+    ) {
         scrollbar-width: none !important;
     }
     html body.stx-shell::-webkit-scrollbar,
-    html body.stx-shell *::-webkit-scrollbar {
+    html body.stx-shell :is(
+        #chat,
+        .stx-side-list,
+        .stx-set-body,
+        .stx-set-nav,
+        .stx-set-nav-list,
+        .drawer-content,
+        .scrollableInner,
+        #select_chat_div,
+        .popup-content,
+        .popup-body,
+        #qr--bar,
+        #qr-bar,
+        .select2-results__options,
+        .stx-wb-picker-list,
+        .stx-cw-list,
+        #world_popup_entries_list,
+        #user_avatar_block
+    )::-webkit-scrollbar {
         display: none !important;
         width: 0 !important;
         height: 0 !important;
@@ -2561,7 +2597,10 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         margin: 0 !important;
         padding: 0 !important;
         box-sizing: border-box !important;
-        overflow-x: auto;
+        /* NEVER use overflow-x: auto here — CSS forces overflow-y: auto too, creating nested
+           vertical scroll traps on Android & GPU-blanking MVU/TavernHelper iframes! */
+        overflow-x: clip !important;
+        overflow-y: visible !important;
     }
     html body.stx-shell:not(#_):not(#__) #chat > .mes .mes_text > p {
         margin: 0 0 0.78em !important;
@@ -3730,29 +3769,37 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         display: contents !important;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .WIEntryTitleAndStatus > .flex-container {
-        grid-area: 1 / 1 !important;
-        min-width: 0 !important;
+        display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) textarea[name="comment"] {
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-open-title {
+        grid-area: 1 / 1 !important;
+        display: flex !important;
+        align-items: center !important;
         width: 100% !important;
-        height: 32px !important;
-        min-height: 32px !important;
-        padding: 5px 6px 5px 0 !important;
-        border-radius: 8px !important;
-        border: 1px solid transparent !important;
+        height: 46px !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 6px 0 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
         background: transparent !important;
-        box-shadow: none !important;
+        color: var(--stx-text-1) !important;
+        font-family: inherit !important;
         font-size: 15px !important;
         font-weight: 600 !important;
-        line-height: 20px !important;
-        transition: background var(--stx-dur-fast) var(--stx-ease),
-                    border-color var(--stx-dur-fast) var(--stx-ease),
-                    padding var(--stx-dur-fast) var(--stx-ease);
+        text-align: left !important;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
     }
-    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) textarea[name="comment"]:focus {
-        background: var(--stx-bg-surface) !important;
-        border-color: var(--stx-accent-border) !important;
-        padding: 5px 9px !important;
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-open-title-text {
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-open-title-text.is-keys {
+        color: var(--stx-text-3);
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header:has(.inline-drawer-toggle.up) .stx-wi-entry-more {
         grid-area: 1 / 2 !important;
@@ -4936,7 +4983,7 @@ html body.stx-shell:not(#_):not(#__) #qr--settings .qr--set-qrListActions > .men
    Quick Reply Modal Editor (#qr--modalEditor inside dialog.popup)
    - Left-aligned, high space utilization, pixel-aligned syntax highlight overlay
    ============================================================================ */
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor):not(:has(.qr--minimized)) {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-qr-popup:not(:has(.qr--minimized)) {
     width: min(940px, calc(100% - 28px)) !important;
     max-width: calc(100% - 28px) !important;
     height: min(88dvh, 780px) !important;
@@ -4944,16 +4991,16 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor
     padding: 14px 16px 12px !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor):not(:has(.qr--minimized)) .popup-button-close {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-qr-popup:not(:has(.qr--minimized)) .popup-button-close {
     top: 10px !important;
     right: 12px !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor):not(:has(.qr--minimized)) .popup-body {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-qr-popup:not(:has(.qr--minimized)) .popup-body {
     flex: 1 1 auto !important;
     height: 100% !important;
     min-height: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor):not(:has(.qr--minimized)) .popup-content {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-qr-popup:not(:has(.qr--minimized)) .popup-content {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     padding: 0 !important;
@@ -4962,7 +5009,7 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor
     display: flex !important;
     flex-direction: column !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor):not(:has(.qr--minimized)) .popup-controls {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-qr-popup:not(:has(.qr--minimized)) .popup-controls {
     margin-top: 10px !important;
     padding-top: 8px !important;
     border-top: 1px solid var(--stx-border-subtle) !important;
@@ -5200,7 +5247,7 @@ html body.stx-shell:not(#_):not(#__):not(#___) #qr--modalEditor #qr--autoExec la
 }
 
 @media (max-width: 760px) {
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#qr--modalEditor):not(:has(.qr--minimized)) {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-qr-popup:not(:has(.qr--minimized)) {
         width: calc(100% - 14px) !important;
         max-width: calc(100% - 14px) !important;
         height: calc(100dvh - 18px) !important;
@@ -5521,37 +5568,37 @@ html body.stx-shell .stx-cw-empty {
 }
 
 /* ============================================================================
-   Install Extension Popup (dialog.popup:has(#extension_branch_name))
+   Install Extension Popup (dialog.popup.stx-ext-install-popup)
    - Hides verbose disclaimer & clipped Example text so mobile keyboard fits cleanly
    - Left-aligned compact form + crisp single-line action buttons (no 2-line wrap)
    ============================================================================ */
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup {
     width: min(440px, calc(100% - 24px)) !important;
     max-width: calc(100% - 24px) !important;
     padding: 15px 15px 13px !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-button-close {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-button-close {
     top: 14px !important;
     right: 14px !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-body {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-body {
     box-sizing: border-box !important;
     padding: 3px !important;
     overflow-y: auto !important;
     scrollbar-width: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-body::-webkit-scrollbar {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-body::-webkit-scrollbar {
     display: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-content {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-content {
     flex: 0 0 auto !important;
     overflow: visible !important;
     padding: 0 !important;
     margin: 0 0 12px !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-content h3 {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-content h3 {
     display: flex !important;
     align-items: center !important;
     min-height: 28px !important;
@@ -5563,10 +5610,10 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
     text-align: left !important;
     color: var(--stx-text-1) !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-content :is(br, p) {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-content :is(br, p) {
     display: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-input {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-input {
     width: 100% !important;
     height: 40px !important;
     min-height: 40px !important;
@@ -5583,15 +5630,15 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
     scrollbar-width: none !important;
     box-sizing: border-box !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-input::-webkit-scrollbar {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-input::-webkit-scrollbar {
     display: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-inputs {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-inputs {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-inputs label.text_label {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-inputs label.text_label {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;
@@ -5602,14 +5649,14 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
     padding: 0 !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-inputs label.text_label > span {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-inputs label.text_label > span {
     font-size: 12px !important;
     font-weight: 560 !important;
     color: var(--stx-text-3) !important;
     line-height: 1.3 !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) #extension_branch_name {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup #extension_branch_name {
     width: 100% !important;
     height: 38px !important;
     min-height: 38px !important;
@@ -5619,7 +5666,7 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
     font-size: 13.5px !important;
     box-sizing: border-box !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-controls {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-controls {
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
@@ -5629,7 +5676,7 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
     padding-top: 12px !important;
     border-top: 1px solid var(--stx-border-subtle) !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-controls .menu_button {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-controls .menu_button {
     flex: 0 1 auto !important;
     min-width: 0 !important;
     height: 36px !important;
@@ -5643,21 +5690,21 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
     white-space: nowrap !important;
 }
 @media (max-width: 640px) {
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup {
         width: calc(100% - 20px) !important;
         max-width: calc(100% - 20px) !important;
         padding: 14px 14px 12px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-button-close {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-button-close {
         top: 12px !important;
         right: 12px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-controls {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-controls {
         gap: 6px !important;
         margin-top: 12px !important;
         padding-top: 10px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branch_name) .popup-controls .menu_button {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-install-popup .popup-controls .menu_button {
         height: 35px !important;
         min-height: 35px !important;
         padding: 0 10px !important;
@@ -5666,35 +5713,35 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(#extension_branc
 }
 
 /* ============================================================================
-   Manage Extensions Popup (dialog.popup:has(.extensions_info))
+   Manage Extensions Popup (dialog.popup.stx-ext-manage-popup)
    - Single-row crisp toolbar (no 2-line wrapped buttons!)
    - High-contrast readable disabled extension rows in both light & dark modes
    - Balanced row rhythm, muted scope icons, tidy third-party action buttons
    ============================================================================ */
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup {
     width: min(620px, calc(100% - 32px)) !important;
     max-width: calc(100% - 32px) !important;
     max-height: min(86dvh, 760px) !important;
     padding: 16px 18px 14px !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .popup-button-close {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .popup-button-close {
     top: 14px !important;
     right: 16px !important;
     z-index: 5 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .popup-content {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .popup-content {
     padding: 0 !important;
     margin: 0 !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_info {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_info {
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
     text-align: left !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar {
     position: sticky !important;
     top: 0 !important;
     z-index: 3 !important;
@@ -5708,7 +5755,7 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     background: var(--stx-bg-surface) !important;
     border-bottom: 1px solid var(--stx-border-subtle) !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar .menu_button {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar .menu_button {
     flex: 0 0 auto !important;
     width: auto !important;
     min-width: 0 !important;
@@ -5723,33 +5770,33 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     white-space: nowrap !important;
     box-shadow: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar .menu_button:first-child {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar .menu_button:first-child {
     background: var(--stx-accent-soft) !important;
     border-color: var(--stx-accent-border) !important;
     color: var(--stx-accent) !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar .menu_button:first-child:hover {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar .menu_button:first-child:hover {
     background: var(--stx-accent) !important;
     border-color: var(--stx-accent) !important;
     color: var(--stx-text-on-accent) !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_info h3 {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_info h3 {
     font-size: 13px !important;
     font-weight: 650 !important;
     color: var(--stx-text-2) !important;
     letter-spacing: 0.01em !important;
     margin: 4px 0 8px !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_info h3.margin0 {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_info h3.margin0 {
     margin: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .third_party_toolbar {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .third_party_toolbar {
     display: flex !important;
     align-items: center !important;
     gap: 6px !important;
     flex-shrink: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .third_party_toolbar .menu_button {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .third_party_toolbar .menu_button {
     width: auto !important;
     min-width: 28px !important;
     height: 28px !important;
@@ -5762,7 +5809,7 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     white-space: nowrap !important;
     box-shadow: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_block {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_block {
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
@@ -5775,19 +5822,19 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     gap: 8px !important;
     box-sizing: border-box !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_block > .extension_toggle,
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_block input[type="checkbox"] {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_block > .extension_toggle,
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_block input[type="checkbox"] {
     margin: 0 !important;
     flex-shrink: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_block > :is(i, .fa-solid, .fa-regular) {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_block > :is(i, .fa-solid, .fa-regular) {
     color: var(--stx-text-3) !important;
     font-size: 12.5px !important;
     width: 16px !important;
     text-align: center !important;
     flex-shrink: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_text_block {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_text_block {
     flex: 1 1 0% !important;
     min-width: 0 !important;
     white-space: nowrap !important;
@@ -5795,35 +5842,35 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     text-overflow: ellipsis !important;
     line-height: 1.35 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_block a {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_block a {
     color: inherit !important;
     text-decoration: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_name {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_name {
     font-size: 13.5px !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_enabled,
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_enabled .extension_name {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_enabled,
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_enabled .extension_name {
     color: var(--stx-text-1) !important;
     font-weight: 600 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_disabled,
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_disabled .extension_name,
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .disabled {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_disabled,
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_disabled .extension_name,
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .disabled {
     color: var(--stx-text-2) !important;
     font-weight: 480 !important;
     opacity: 0.82 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_missing,
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_missing .extension_name {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_missing,
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_missing .extension_name {
     color: var(--stx-text-3) !important;
     font-weight: 450 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_name.update_available {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_name.update_available {
     color: var(--stx-success) !important;
     font-weight: 640 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) :is(.extension_version, .extension_author) {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup :is(.extension_version, .extension_author) {
     font-family: var(--stx-mono) !important;
     font-size: 11px !important;
     font-weight: 450 !important;
@@ -5831,14 +5878,14 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     opacity: 1 !important;
     margin-left: 5px !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_actions {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_actions {
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
     gap: 4px !important;
     flex-shrink: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extension_actions .menu_button {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extension_actions .menu_button {
     width: 28px !important;
     min-width: 28px !important;
     height: 28px !important;
@@ -5849,35 +5896,35 @@ html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info
     font-size: 12.5px !important;
     box-shadow: none !important;
 }
-html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .popup-controls {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .popup-controls {
     margin-top: 10px !important;
     padding-top: 10px !important;
 }
 @media (max-width: 640px) {
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup {
         width: calc(100% - 20px) !important;
         max-width: calc(100% - 20px) !important;
         max-height: calc(100% - 24px) !important;
         padding: 44px 12px 12px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .popup-button-close {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .popup-button-close {
         top: 10px !important;
         right: 12px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar {
         padding: 0 0 10px !important;
         gap: 6px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar > .expander {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar > .expander {
         display: none !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar .menu_button {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar .menu_button {
         height: 31px !important;
         min-height: 31px !important;
         padding: 0 9px !important;
         font-size: 12px !important;
     }
-    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:has(.extensions_info) .extensions_toolbar .menu_button:last-child {
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-ext-manage-popup .extensions_toolbar .menu_button:last-child {
         margin-left: auto !important;
     }
 }

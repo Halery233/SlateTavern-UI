@@ -217,13 +217,14 @@ html body.stx-shell:not(#_):not(#__) #nonQRFormItems:focus-within {
     box-shadow: var(--stx-top-sheen), 0 0 0 1px var(--stx-accent-border), var(--stx-sh-md) !important;
 }
 
-/* Row 1: Full-width compact auto-growing textarea */
+/* Row 1: Full-width compact auto-growing textarea (native field-sizing avoids JS layout thrashing!) */
 html body.stx-shell:not(#_):not(#__) #send_textarea {
     grid-column: 1 / -1 !important;
     grid-row: 1 !important;
     width: 100% !important;
     min-width: 0 !important;
-    height: 30px;
+    field-sizing: content;
+    height: auto;
     min-height: 30px !important;
     max-height: 200px !important;
     margin: 0 !important;

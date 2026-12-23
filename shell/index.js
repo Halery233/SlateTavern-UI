@@ -112,8 +112,8 @@ function scheduleDecorate() {
     if (flag.has('stx-generating')) {
         decorateTimer = setTimeout(safe(() => {
             decorateTimer = 0;
-            reading.decorate();
-        }), 160);
+            reading.decorateLast();
+        }), 220);
         return;
     }
     decorateRaf = requestAnimationFrame(safe(() => {
@@ -150,6 +150,7 @@ function watchDrawers() {
                 inspector.sync();
             } else if (el.id) {
                 if (el.id === 'WorldInfo' && nowOpen) worldbook.ensureMounted();
+                if (el.id === 'left-nav-panel' && nowOpen) prompt.ensureMounted();
                 getSettings()?.syncDrawerState?.(el.id, nowOpen);
             }
         }
@@ -173,6 +174,7 @@ export async function enable({ appReady = false } = {}) {
     on = true;
     try {
         await loadStCore();
+        document.documentElement.classList.add('stx-html');
         document.body.classList.add('stx-shell');
         const app = appearance();
         coreFixes.mount({ isolateThemeCss: app.isolateThemeCss });
@@ -267,7 +269,7 @@ export async function enable({ appReady = false } = {}) {
             if (!dryRun && type !== 'quiet') header.setGenerating(true);
         }));
         for (const t of [E.GENERATION_ENDED, E.GENERATION_STOPPED, E.MESSAGE_RECEIVED, E.CHAT_CHANGED]) {
-            listen(t, safe(() => { header.setGenerating(false); scheduleDecorate(); }));
+            listen(t, safe(() => { header.setGenerating(false); scheduleDecorate(); later(() => reading.decorateLast(), 120); }));
         }
 
         const chat = document.getElementById('chat');
@@ -387,6 +389,7 @@ export function disable({ reload = true } = {}) {
     document.querySelectorAll('[id^="stx-"]').forEach(n => {
         if (n.id !== 'stx-native-ext-card') n.remove();
     });
+    document.documentElement.classList.remove('stx-html');
     document.body.classList.remove('stx-shell');
     for (const f of BODY_FLAGS) flag.set(f, false);
 

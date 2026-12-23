@@ -11,10 +11,16 @@ import { ctx, h, guard, clickSt, openSettings, isPhone } from './util.js';
 let plusBtn = null;
 let ro = null;
 let roRaf = 0;
+let fitRaf = 0;
 let qrMo = null;
 let qrBarMo = null;
 let qrRaf = 0;
+let lastHasText = null;
+let lastDockH = 0;
+let lastFitVal = null;
 let cleanups = [];
+
+const SUPPORTS_FIELD_SIZING = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('field-sizing', 'content');
 
 const on = (el, type, fn, opt) => {
     if (!el) return;
@@ -28,6 +34,10 @@ export function mount() {
     const form = document.getElementById('send_form');
     const ta = document.getElementById('send_textarea');
     if (!left || !right || !form || !ta) return false;
+
+    lastHasText = null;
+    lastDockH = 0;
+    lastFitVal = null;
 
     plusBtn = guard(h('button'));
     plusBtn.id = 'stx-plus';
@@ -43,7 +53,8 @@ export function mount() {
 
     const sendBut = document.getElementById('send_but');
     const sync = () => syncText();
-    for (const evt of ['input', 'keyup', 'change', 'focus', 'blur']) on(ta, evt, sync);
+    // Only listen to input & change (never keyup/focus/blur which caused 4x forced layouts per keypress)
+    for (const evt of ['input', 'change']) on(ta, evt, sync);
     on(sendBut, 'click', () => setTimeout(sync, 30));
 
     const fs = document.getElementById('form_sheld');
@@ -51,16 +62,17 @@ export function mount() {
     if (fs && chat && 'ResizeObserver' in window) {
         const nearBottom = () => chat.scrollHeight - chat.scrollTop - chat.clientHeight < 28;
         ro = new ResizeObserver(entries => {
+            const rawH = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize || 0);
+            if (rawH > 0 && rawH === lastDockH) return;
             if (roRaf) return;
-            const entryH = entries[0]?.borderBoxSize?.[0]?.blockSize;
             roRaf = requestAnimationFrame(() => {
                 roRaf = 0;
-                const hgt = Math.round(entryH || fs.getBoundingClientRect().height) + 'px';
-                if (chat.style.getPropertyValue('--stx-dock-h') !== hgt) {
-                    const atBottom = nearBottom();
-                    chat.style.setProperty('--stx-dock-h', hgt);
-                    if (atBottom) chat.scrollTop = chat.scrollHeight;
-                }
+                const px = Math.round(rawH || fs.getBoundingClientRect().height);
+                if (!px || px === lastDockH) return;
+                lastDockH = px;
+                const atBottom = nearBottom();
+                chat.style.setProperty('--stx-dock-h', `${px}px`);
+                if (atBottom) chat.scrollTop = chat.scrollHeight;
             });
         });
         ro.observe(fs);
@@ -73,6 +85,7 @@ export function mount() {
 
 export function unmount() {
     if (roRaf) { cancelAnimationFrame(roRaf); roRaf = 0; }
+    if (fitRaf) { cancelAnimationFrame(fitRaf); fitRaf = 0; }
     if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
     ro?.disconnect();
     ro = null;
@@ -82,6 +95,9 @@ export function unmount() {
     qrBarMo = null;
     for (const fn of cleanups) fn();
     cleanups = [];
+    lastHasText = null;
+    lastDockH = 0;
+    lastFitVal = null;
     plusBtn?.remove();
     plusBtn = null;
     document.getElementById('send_form')?.classList.remove('stx-has-text');
@@ -91,11 +107,17 @@ export function unmount() {
 
 function fitTextarea(ta) {
     if (!ta) return;
+    if (SUPPORTS_FIELD_SIZING) {
+        // Browser handles auto-growth natively in layout with ZERO forced JS reflows!
+        if (ta.style.height) ta.style.removeProperty('height');
+        return;
+    }
     const phone = isPhone();
     const minH = phone ? 32 : 30;
     const maxH = phone ? 112 : 200;
-    if (!ta.value) {
-        ta.style.height = `${minH}px`;
+    const val = ta.value;
+    if (!val || (val.length < 18 && !val.includes('\n'))) {
+        if (ta.style.height !== `${minH}px`) ta.style.height = `${minH}px`;
         return;
     }
     ta.style.height = `${minH}px`;
@@ -107,9 +129,23 @@ export function syncText() {
     const form = document.getElementById('send_form');
     const ta = document.getElementById('send_textarea');
     if (!form || !ta) return;
-    form.classList.toggle('stx-has-text', ta.value.trim().length > 0);
-    fitTextarea(ta);
-    requestAnimationFrame(() => fitTextarea(ta));
+    const has = ta.value.trim().length > 0;
+    if (has !== lastHasText) {
+        lastHasText = has;
+        form.classList.toggle('stx-has-text', has);
+    }
+    if (SUPPORTS_FIELD_SIZING) {
+        if (ta.style.height) ta.style.removeProperty('height');
+        return;
+    }
+    if (ta.value === lastFitVal) return;
+    lastFitVal = ta.value;
+    if (!fitRaf) {
+        fitRaf = requestAnimationFrame(() => {
+            fitRaf = 0;
+            fitTextarea(ta);
+        });
+    }
 }
 
 export function updateModel() {}

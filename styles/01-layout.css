@@ -4,7 +4,7 @@
    [48px Activity Icon Rail] + [Resizable Navigation Panel] + [Rounded Inset Stage]
    ============================================================================ */
 
-html:has(body.stx-shell) {
+html.stx-html {
     height: 100%;
     overflow: hidden;
 }

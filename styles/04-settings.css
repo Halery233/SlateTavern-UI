@@ -405,12 +405,16 @@ html body.stx-shell[data-stx-set-open] #top-settings-holder .drawer-content.open
                 transform 150ms var(--stx-ease),
                 visibility 0s linear 0s !important;
 }
-html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *,
-html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner {
+html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel),
+html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner,
+html body.stx-shell #top-settings-holder #world_popup_entries_list,
+html body.stx-shell #top-settings-holder #user_avatar_block {
     scrollbar-width: none !important;
 }
 html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)::-webkit-scrollbar,
-html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) *::-webkit-scrollbar {
+html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer > .scrollableInner::-webkit-scrollbar,
+html body.stx-shell #top-settings-holder #world_popup_entries_list::-webkit-scrollbar,
+html body.stx-shell #top-settings-holder #user_avatar_block::-webkit-scrollbar {
     display: none !important;
     width: 0 !important;
     height: 0 !important;
@@ -431,6 +435,9 @@ html body.stx-shell #top-settings-holder #left-nav-panel.openDrawer > .scrollabl
     margin: 0 !important;
 }
 
+/* Guarantee closed / background settings drawers (including keep-alive #WorldInfo & #rm_extensions_block)
+   are completely removed from the render/layout/hit-test tree when Settings is closed! */
+html body.stx-shell:not([data-stx-set-open]) #top-settings-holder .drawer-content:not(#right-nav-panel),
 html body.stx-shell #top-settings-holder .drawer-content:not(.openDrawer) {
     display: none !important;
     transition: none !important;

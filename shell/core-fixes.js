@@ -133,17 +133,8 @@ function syncHas() {
     }
 }
 
-function scheduleSyncHas(records) {
+function scheduleSyncHas() {
     if (hasRaf) return;
-    const chat = document.getElementById('chat');
-    if (records && chat) {
-        // Ignore high-frequency streaming mutations inside #chat; body:has(.CLASS) overlays live outside #chat
-        let outside = false;
-        for (const r of records) {
-            if (r.target !== chat && !chat.contains(r.target)) { outside = true; break; }
-        }
-        if (!outside) return;
-    }
     hasRaf = requestAnimationFrame(() => {
         hasRaf = 0;
         try { syncHas(); } catch { /* ignore */ }
@@ -159,8 +150,12 @@ function adopt(sheet) {
     rewriteRules(sheet);
     if (!present.size) return;
     if (!watchHas) {
-        watchHas = new MutationObserver(records => scheduleSyncHas(records));
-        watchHas.observe(document.body, { childList: true, subtree: true });
+        // Only observe direct children of body & #movingDivs (where popups/overlays mount) —
+        // NEVER subtree:true across all 10k nodes in #chat / #WorldInfo / #rm_extensions_block!
+        watchHas = new MutationObserver(() => scheduleSyncHas());
+        watchHas.observe(document.body, { childList: true });
+        const mov = document.getElementById('movingDivs');
+        if (mov) watchHas.observe(mov, { childList: true });
     }
     syncHas();
 }

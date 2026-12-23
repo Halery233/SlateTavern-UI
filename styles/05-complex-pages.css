@@ -26,6 +26,7 @@ html body.stx-shell #WorldInfo #wi-holder {
 /* Hide mobile-only disclosure/summary/label elements on desktop */
 html body.stx-shell #WorldInfo .stx-wi-active,
 html body.stx-shell #WorldInfo .stx-wi-summary,
+html body.stx-shell #WorldInfo .stx-wi-open-title,
 html body.stx-shell #WorldInfo .stx-wi-entry-more,
 html body.stx-shell #WorldInfo .stx-wi-label {
     display: none;

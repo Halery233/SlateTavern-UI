@@ -120,7 +120,6 @@ function openChatMenu(anchor) {
 
     if (isPhone()) {
         openMenu(anchor, [
-            { label: '本次对话', icon: 'file-text', disabled: !inChat, onSelect: async () => { getInspector()?.setTab?.('chat'); await setInspector(true); } },
             { label: '世界书', icon: 'book-open', onSelect: () => openSettings('wi') },
             { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
             { separator: true },

@@ -4,6 +4,14 @@
    + Slim Offline WOFF2 Fonts (Inter + Anthropic Serif/Mono + Sarasa UI SC)
    ============================================================================ */
 
+/* Non-inherited dock height so resizing the composer never triggers CSS var
+   inheritance recalc across thousands of #chat message descendants. */
+@property --stx-dock-h {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 136px;
+}
+
 @font-face {
     font-family: "STX Inter";
     src: url("../fonts/inter-var.woff2") format("woff2");

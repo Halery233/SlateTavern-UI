@@ -15,6 +15,9 @@ export function mount() {
     const popup = document.getElementById('completion_prompt_manager_popup');
     const select = document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger');
     if (!popup || !select) {
+        // Scope fallback wait strictly to #left-nav-panel direct children (NEVER document.body subtree!)
+        const host = document.getElementById('left-nav-panel');
+        if (!host) return;
         const waitMo = new MutationObserver(() => {
             if (document.getElementById('completion_prompt_manager_popup')
                 && document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger')) {
@@ -22,7 +25,7 @@ export function mount() {
                 mount();
             }
         });
-        waitMo.observe(document.body, { childList: true, subtree: true });
+        waitMo.observe(host, { childList: true });
         cleanup = () => waitMo.disconnect();
         return;
     }

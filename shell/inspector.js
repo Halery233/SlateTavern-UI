@@ -149,10 +149,11 @@ export function mount() {
     // 5. Grouped Info & Secondary Action Rows + Token/Date Footer
     const links = addNode('div', 'stx-insp-rows', 'stx-insp-rows');
     links.innerHTML = [
-        ['persona',   'contact',     '绑定人设'],
-        ['charworld', 'book-marked', '角色世界书'],
+        ['persona',   'contact',      '绑定人设'],
+        ['charworld', 'book-marked',  '角色世界书'],
         ['notes',     'notebook-pen', '创作者注释'],
-        ['adv',       'sliders',     '高级定义'],
+        ['adv',       'sliders',      '高级定义'],
+        ['ext',       'puzzle',       '扩展管理'],
     ].map(([act, ic, label]) => `
         <button type="button" class="stx-insp-row" data-insp-act="${act}">
             ${icon(ic, 15)}
@@ -359,6 +360,7 @@ function renderChar(c) {
     if (!notes) delete panel.dataset.stxNotes;
     setRowVal('notes', notes ? (panel.dataset.stxNotes ? '收起' : '查看') : '无');
     setRowVal('adv', '');
+    setRowVal('ext', '');
 
     // Footer: tokens + creation date
     const tot = ($id('result_info_total_tokens')?.textContent || '').trim();
@@ -422,7 +424,6 @@ function renderChatTab(c) {
         ['wi',      'book-marked',  '世界书管理',   '', false],
         ['history', 'history',      '切换聊天文件…', '', !inChat],
         ['cfg',     'sliders',      'CFG 引导缩放', isFloatingOpen('cfgConfig') ? '已打开' : '', false],
-        ['ext',     'puzzle',       '扩展管理',     '', false],
     ];
     for (const [act, ic, label, val, disabled] of tools) {
         const btn = h('button', 'stx-insp-row');
@@ -1163,12 +1164,21 @@ function enhanceCharWorldPopup(dlg) {
     root.prepend(uiBox);
 }
 
-function enhanceInstallExtPopup(dlg) {
-    if (!dlg || !dlg.querySelector('#extension_branch_name')) return;
-    const urlInput = dlg.querySelector('.popup-input');
-    if (urlInput && !urlInput.getAttribute('placeholder')) {
-        urlInput.setAttribute('placeholder', 'https://github.com/author/extension-name');
-        urlInput.dataset.stxPh = '1';
+function enhancePopupTags(dlg) {
+    if (!dlg) return;
+    if (dlg.querySelector('#extension_branch_name')) {
+        dlg.classList.add('stx-ext-install-popup');
+        const urlInput = dlg.querySelector('.popup-input');
+        if (urlInput && !urlInput.getAttribute('placeholder')) {
+            urlInput.setAttribute('placeholder', 'https://github.com/author/extension-name');
+            urlInput.dataset.stxPh = '1';
+        }
+    }
+    if (dlg.querySelector('.extensions_info')) {
+        dlg.classList.add('stx-ext-manage-popup');
+    }
+    if (dlg.querySelector('#qr--modalEditor')) {
+        dlg.classList.add('stx-qr-popup');
     }
 }
 
@@ -1176,24 +1186,27 @@ function scanOverridePopups() {
     for (const dlg of document.querySelectorAll('dialog.popup')) {
         if (isOverridePopup(dlg)) enhanceOverridePopup(dlg);
         if (isCharWorldPopup(dlg)) enhanceCharWorldPopup(dlg);
-        enhanceInstallExtPopup(dlg);
+        enhancePopupTags(dlg);
     }
 }
 
 function scheduleEnhancePopup(dlg) {
     enhanceOverridePopup(dlg);
     enhanceCharWorldPopup(dlg);
-    enhanceInstallExtPopup(dlg);
-    if (!dlg.dataset.stxOvMounted && !dlg.dataset.stxCwMounted) {
+    enhancePopupTags(dlg);
+    if (!dlg.dataset.stxOvMounted && !dlg.dataset.stxCwMounted
+        && !dlg.classList.contains('stx-ext-install-popup')
+        && !dlg.classList.contains('stx-ext-manage-popup')
+        && !dlg.classList.contains('stx-qr-popup')) {
         requestAnimationFrame(() => {
             enhanceOverridePopup(dlg);
             enhanceCharWorldPopup(dlg);
-            enhanceInstallExtPopup(dlg);
+            enhancePopupTags(dlg);
         });
         setTimeout(() => {
             enhanceOverridePopup(dlg);
             enhanceCharWorldPopup(dlg);
-            enhanceInstallExtPopup(dlg);
+            enhancePopupTags(dlg);
         }, 90);
     }
 }
@@ -1218,6 +1231,9 @@ function mountOverridePopupObserver() {
         for (const el of document.querySelectorAll('dialog.popup .popup-input[data-stx-ph]')) {
             el.removeAttribute('placeholder');
             delete el.dataset.stxPh;
+        }
+        for (const dlg of document.querySelectorAll('dialog.popup.stx-ext-install-popup, dialog.popup.stx-ext-manage-popup, dialog.popup.stx-qr-popup')) {
+            dlg.classList.remove('stx-ext-install-popup', 'stx-ext-manage-popup', 'stx-qr-popup');
         }
         for (const dlg of document.querySelectorAll('dialog.popup.stx-cw-popup')) {
             dlg.classList.remove('stx-cw-popup');

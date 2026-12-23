@@ -43,6 +43,41 @@ function speakerKey(m) {
     return `${m.is_user ? 'u' : 'c'}:${m.is_system ? 's' : ''}:${m.name ?? ''}:${m.force_avatar ?? ''}`;
 }
 
+function isInlineVisible(el) {
+    if (!el) return false;
+    const st = el.style;
+    if (st.display === 'none' || st.opacity === '0') return false;
+    return true;
+}
+
+function syncSwipeState(el, m) {
+    const swBlock = el.querySelector(':scope > .swipeRightBlock');
+    const swRight = swBlock?.querySelector(':scope > .swipe_right');
+    const swLeft = el.querySelector(':scope > .swipe_left');
+    const counterText = (swBlock?.querySelector(':scope > .swipes-counter')?.textContent || '').trim();
+    const hasMultiSwipe = (Array.isArray(m?.swipes) && m.swipes.length > 1)
+        || /\/\s*([2-9]|\d{2,})\b/.test(counterText);
+    el.classList.toggle('stx-has-swipes', hasMultiSwipe);
+
+    const rightVis = isInlineVisible(swBlock) && isInlineVisible(swRight);
+    const leftVis = isInlineVisible(swLeft);
+    swBlock?.classList.toggle('stx-swipe-r', rightVis);
+    el.classList.toggle('stx-swipe-pad', rightVis || leftVis);
+}
+
+export function decorateLast() {
+    const chatEl = document.getElementById('chat');
+    if (!chatEl) return;
+    const chat = ctx().chat || [];
+    let checked = 0;
+    for (let el = chatEl.lastElementChild; el && checked < 2; el = el.previousElementSibling) {
+        if (!el.classList.contains('mes')) continue;
+        syncSwipeState(el, chat[Number(el.getAttribute('mesid'))]);
+        checked++;
+    }
+    scheduleJumpUpdate();
+}
+
 export function decorate() {
     const chatEl = document.getElementById('chat');
     if (!chatEl) return;
@@ -70,10 +105,7 @@ export function decorate() {
         const cont = !newDay && who !== null && who === prevSpeaker && !m?.is_system;
         el.classList.toggle('stx-cont', cont);
 
-        const counterText = (el.querySelector(':scope > .swipeRightBlock > .swipes-counter')?.textContent || '').trim();
-        const hasMultiSwipe = (Array.isArray(m?.swipes) && m.swipes.length > 1)
-            || /\/\s*([2-9]|\d{2,})\b/.test(counterText);
-        el.classList.toggle('stx-has-swipes', hasMultiSwipe);
+        syncSwipeState(el, m);
 
         prevKey = key;
         prevSpeaker = who;
@@ -91,8 +123,9 @@ export function decorate() {
 
 export function undecorate() {
     document.querySelectorAll('#chat > .mes').forEach(el => {
-        el.classList.remove('stx-day', 'stx-cont', 'stx-before-cont', 'stx-has-swipes');
+        el.classList.remove('stx-day', 'stx-cont', 'stx-before-cont', 'stx-has-swipes', 'stx-swipe-pad');
         el.removeAttribute('data-stx-day');
+        el.querySelector(':scope > .swipeRightBlock')?.classList.remove('stx-swipe-r');
     });
 }
 
@@ -104,17 +137,10 @@ function fitFrame(frame, force = false) {
     if (!force && frame.dataset.stxFitDone === '1') return;
     let doc;
     try { doc = frame.contentDocument; } catch { return; }
-    if (!doc?.documentElement) return;
-    // Match iframe element's color-scheme to embedded doc so Chromium keeps canvas transparent
-    try {
-        const inner = (doc.defaultView?.getComputedStyle(doc.documentElement)?.colorScheme || '').trim();
-        frame.style.setProperty('color-scheme', inner === 'dark' ? 'dark' : 'light', 'important');
-    } catch { /* cross-origin / detached */ }
-
-    if (!doc.body) return;
+    if (!doc?.body) return;
     frame.dataset.stxFitDone = '1';
     if (doc.getElementById(FIT_ID)) return;
-    // Strictly only fix known 100vh option-card templates; leave all other iframes alone
+    // Strictly only fix known 100vh option-card templates; leave MVU & custom iframes 100% untouched
     if (!doc.querySelector('.glass-card .options-list')) return;
     const style = doc.createElement('style');
     style.id = FIT_ID;

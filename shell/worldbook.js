@@ -8,6 +8,7 @@
 
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
+import { promptDialog } from './dialog.js';
 import { h, guard, isPhone, closeSelect2s } from './util.js';
 
 let cleanup = null;
@@ -677,6 +678,19 @@ export function mount() {
                 };
                 btn.addEventListener('click', onOpen);
 
+                const openTitle = guard(h('button', 'stx-wi-open-title'));
+                openTitle.type = 'button';
+                openTitle.setAttribute('aria-label', '收起条目');
+                const openTitleText = h('span', 'stx-wi-open-title-text');
+                openTitle.append(openTitleText);
+                const onCollapse = e => {
+                    e.stopPropagation();
+                    toggle.click();
+                    setTimeout(schedule, 80);
+                    setTimeout(schedule, 260);
+                };
+                openTitle.addEventListener('click', onCollapse);
+
                 const more = guard(h('button', 'stx-wi-entry-more'));
                 more.type = 'button';
                 more.setAttribute('aria-label', '条目操作');
@@ -684,12 +698,37 @@ export function mount() {
                 more.innerHTML = icon('ellipsis', 16);
                 const onMore = e => {
                     e.stopPropagation();
-                    openMenu(more, entryActions.map(([sel, label, glyph]) => ({
-                        label,
-                        icon: glyph,
-                        danger: sel === '.delete_entry_button',
-                        onSelect: () => header.querySelector(sel)?.click(),
-                    })), { align: 'end', id: 'stx-wi-entry-menu' });
+                    const commentEl = entry.querySelector('textarea[name="comment"]');
+                    openMenu(more, [
+                        {
+                            label: '重命名条目',
+                            icon: 'pencil',
+                            disabled: !commentEl,
+                            onSelect: async () => {
+                                if (!commentEl) return;
+                                const next = await promptDialog({
+                                    title: '重命名条目',
+                                    defaultValue: commentEl.value || '',
+                                    placeholder: '输入条目标题或备注…',
+                                });
+                                if (next === null) return;
+                                commentEl.value = next;
+                                if (window.jQuery) window.jQuery(commentEl).trigger('input').trigger('change');
+                                else {
+                                    commentEl.dispatchEvent(new Event('input', { bubbles: true }));
+                                    commentEl.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                                schedule();
+                            },
+                        },
+                        { separator: true },
+                        ...entryActions.map(([sel, label, glyph]) => ({
+                            label,
+                            icon: glyph,
+                            danger: sel === '.delete_entry_button',
+                            onSelect: () => header.querySelector(sel)?.click(),
+                        })),
+                    ], { align: 'end', id: 'stx-wi-entry-menu' });
                 };
                 more.addEventListener('click', onMore);
 
@@ -697,9 +736,9 @@ export function mount() {
                     guard(h('span', 'stx-wi-label stx-wi-label-on', '启用')),
                     guard(h('span', 'stx-wi-label stx-wi-label-type', '类型')),
                 ];
-                controls.append(more, ...labels);
+                controls.append(openTitle, more, ...labels);
                 header.append(btn);
-                sum = { btn, title, badge, onOpen, more, onMore, labels };
+                sum = { btn, title, badge, onOpen, openTitle, openTitleText, onCollapse, more, onMore, labels };
                 summaries.set(entry, sum);
             }
 
@@ -707,6 +746,7 @@ export function mount() {
             const keys = memo ? '' : entryKeywords(entry);
             const name = memo || keys || (entry.getAttribute('uid') ? `条目 #${entry.getAttribute('uid')}` : '未命名条目');
             sum.title.classList.toggle('is-keys', !memo);
+            sum.openTitleText.classList.toggle('is-keys', !memo);
 
             const disabled = !!entry.querySelector('[name="entryKillSwitch"].fa-toggle-off');
             const stateSel = entry.querySelector('select[name="entryStateSelector"]');
@@ -714,6 +754,7 @@ export function mount() {
             const stateText = disabled ? '已停用' : (STATE_LABELS[stateKind] || '');
 
             if (sum.title.textContent !== name) sum.title.textContent = name;
+            if (sum.openTitleText.textContent !== name) sum.openTitleText.textContent = name;
             if (sum.badge.textContent !== stateText) sum.badge.textContent = stateText;
             sum.badge.dataset.stxState = stateKind;
             sum.btn.classList.toggle('is-off', disabled);
@@ -966,8 +1007,10 @@ export function mount() {
         }
         for (const s of summaries.values()) {
             s.btn.removeEventListener('click', s.onOpen);
+            s.openTitle?.removeEventListener('click', s.onCollapse);
             s.more.removeEventListener('click', s.onMore);
             s.btn.remove();
+            s.openTitle?.remove();
             s.more.remove();
             for (const lb of s.labels || []) lb.remove();
         }

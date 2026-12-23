@@ -206,11 +206,13 @@ export function mount(shell) {
 
     // Hide bottom Dock immediately while mobile soft keyboard is open so Android adjustResize
     // never pushes the Dock bar up into the middle of search results.
+    // Strictly scoped to the Welcome/Hub screen (`data-stx-welcome`) so focusing #send_textarea
+    // inside a chat NEVER mutates document.body attributes or triggers a full-page style recalc!
     const curVpH = () => Math.round(window.visualViewport?.height || window.innerHeight || 0);
     baseViewportH = curVpH();
 
     onFocusIn = e => {
-        if (!isPhone()) return;
+        if (!isPhone() || !flag.has('stx-welcome')) return;
         clearTimeout(kbBlurTimer);
         kbBlurTimer = 0;
         if (isTextEditable(e.target)) {
@@ -220,25 +222,25 @@ export function mount(shell) {
         }
     };
     onFocusOut = () => {
-        if (!isPhone()) return;
+        if (!isPhone() || !flag.has('stx-kb-open')) return;
         clearTimeout(kbBlurTimer);
         kbBlurTimer = setTimeout(() => {
             kbBlurTimer = 0;
-            if (!isTextEditable(document.activeElement)) {
+            if (!isTextEditable(document.activeElement) || !flag.has('stx-welcome')) {
                 flag.set('stx-kb-open', false);
             }
         }, 80);
     };
     onViewportResize = () => {
-        if (!isPhone()) {
-            flag.set('stx-kb-open', false);
+        if (!isPhone() || !flag.has('stx-welcome')) {
+            if (flag.has('stx-kb-open')) flag.set('stx-kb-open', false);
             return;
         }
         const hNow = curVpH();
         if (hNow > baseViewportH) baseViewportH = hNow;
         const shrunk = baseViewportH > 0 && baseViewportH - hNow > 120;
         if (shrunk) {
-            flag.set('stx-kb-open', true);
+            if (!flag.has('stx-kb-open')) flag.set('stx-kb-open', true);
         } else if (flag.has('stx-kb-open') && baseViewportH - hNow < 80) {
             // Keyboard dismissed via Android's down-arrow button while input still focused
             flag.set('stx-kb-open', false);

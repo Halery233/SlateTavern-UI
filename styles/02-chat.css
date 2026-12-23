@@ -18,6 +18,8 @@ html body.stx-shell #chat {
     box-shadow: none !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 /* Message Container — Centered Reading Column */
@@ -31,7 +33,6 @@ html body.stx-shell #chat > .mes {
     background: transparent !important;
     box-shadow: none !important;
     position: relative;
-    contain: style;
 }
 
 html body.stx-shell #chat > .mes.stx-before-cont {
@@ -465,7 +466,8 @@ html body.stx-shell #chat > .mes .edit_textarea {
     line-height: 1.65 !important;
 }
 
-/* Swipe Controls — dedicated bottom pill bar below message & extension summaries (e.g. 柏宝书) */
+/* Swipe Controls — dedicated bottom pill bar below message & extension summaries (e.g. 柏宝书)
+   Zero `:has()` selectors on `#chat > .mes` so streaming stays 100% O(1)! */
 html body.stx-shell:not(#_):not(#__) #chat :is(.swipe_left, .swipe_right, .swipes-counter) {
     color: var(--stx-text-2) !important;
     filter: none !important;
@@ -475,10 +477,10 @@ html body.stx-shell:not(#_):not(#__) #chat :is(.swipe_left, .swipe_right, .swipe
 html body.stx-shell:not(.swipeAllMessages):not(#_):not(#__) #chat > .mes:not(.last_mes) > :is(.swipe_left, .swipeRightBlock),
 html body.stx-shell:not(#_):not(#__) #chat > .mes:is([is_user="true"], [is_system="true"], .smallSysMes) > :is(.swipe_left, .swipeRightBlock),
 html body.stx-shell[data-stx-generating]:not(#_):not(#__) #chat > .mes.last_mes > :is(.swipe_left, .swipeRightBlock),
-html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes > .swipeRightBlock:not(:has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"]))) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes > .swipeRightBlock:not(.stx-swipe-r) {
     display: none !important;
 }
-html body.stx-shell:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes):has(> .swipe_left:not([style*="display: none"]):not([style*="opacity: 0"]), > .swipeRightBlock > .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__):not(#___) #chat > .mes.last_mes.stx-swipe-pad:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) {
     padding-bottom: 44px !important;
 }
 html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipe_left:not([style*="display: none"]):not([style*="opacity: 0"]) {
@@ -508,7 +510,7 @@ html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.las
                 border-color var(--stx-dur-fast) var(--stx-ease),
                 color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock:not([style*="display: none"]):has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock.stx-swipe-r:not([style*="display: none"]) {
     position: absolute !important;
     top: auto !important;
     right: 10px !important;
@@ -533,7 +535,7 @@ html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.las
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes.stx-has-swipes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock:not([style*="display: none"]):has(> .swipe_right:not([style*="display: none"]):not([style*="opacity: 0"])) {
+html body.stx-shell:not([data-stx-generating]):not(#_):not(#__) #chat > .mes.last_mes.stx-has-swipes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes) > .swipeRightBlock.stx-swipe-r:not([style*="display: none"]) {
     width: auto !important;
     padding: 0 5px !important;
 }
