@@ -2896,9 +2896,9 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #send_textarea {
         grid-column: 2 !important;
         grid-row: 1 !important;
-        height: 32px;
+        height: auto;
         min-height: 32px !important;
-        max-height: 112px !important;
+        max-height: 120px !important;
         padding: 5px 6px !important;
         font-size: 15px !important;
         line-height: 22px !important;
@@ -4723,7 +4723,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding-bottom: 6px !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea {
-        max-height: 88px !important;
+        max-height: 100px !important;
     }
     html body.stx-shell[data-stx-welcome] #stx-welcome {
         align-items: flex-start;

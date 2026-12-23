@@ -223,7 +223,6 @@ html body.stx-shell:not(#_):not(#__) #send_textarea {
     grid-row: 1 !important;
     width: 100% !important;
     min-width: 0 !important;
-    field-sizing: content;
     height: auto;
     min-height: 30px !important;
     max-height: 200px !important;
@@ -240,6 +239,12 @@ html body.stx-shell:not(#_):not(#__) #send_textarea {
     resize: none !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
+}
+@supports (field-sizing: content) {
+    html body.stx-shell:not(#_):not(#__) #send_textarea {
+        field-sizing: content !important;
+        height: auto !important;
+    }
 }
 html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #send_textarea {
     height: 30px !important;
