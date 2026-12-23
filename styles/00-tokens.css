@@ -82,6 +82,7 @@ html body.stx-shell {
     --stx-read-size: 16px;
     --stx-read-lh: 1.84;
     --stx-read-width: 780px;
+    --stx-mobile-pad: 12px;
 
     /* Layout Geometry (Linear 2026 Dual-Rail + Inset Pane) */
     --stx-rail-w: 48px;

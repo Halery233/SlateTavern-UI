@@ -2818,7 +2818,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         height: 0 !important;
     }
 
-    /* Full-width Phone E-Book Reading Area: ultra-tight symmetric 10px margins + justified CJK paragraphs */
+    /* Full-width Phone E-Book Reading Area: adjustable side margins (--stx-mobile-pad) + justified CJK paragraphs */
     html body.stx-shell:not(#_):not(#__) #chat {
         padding: 4px 0 calc(var(--stx-dock-h, 64px) + 12px) !important;
         box-sizing: border-box !important;
@@ -2829,43 +2829,43 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
-        padding: 6px 10px !important;
+        padding: 6px var(--stx-mobile-pad, 12px) !important;
         margin: 0 0 6px !important;
         border-left: 0 !important;
         border-right: 0 !important;
         border-radius: 0 !important;
     }
     html body.stx-shell[data-stx-chat-style="reading"]:not(#_):not(#__) #chat > .mes[is_user="true"] {
-        width: calc(100% - 16px) !important;
-        margin: 4px 8px 8px !important;
+        width: calc(100% - var(--stx-mobile-pad, 12px) * 2) !important;
+        margin: 4px var(--stx-mobile-pad, 12px) 8px !important;
         padding: 9px 11px !important;
         border: 1px solid var(--stx-border) !important;
         border-radius: 10px !important;
     }
     html body.stx-shell[data-stx-chat-style="bubble"]:not(#_):not(#__) #chat > .mes[is_user="false"] {
-        width: calc(100% - 16px) !important;
-        margin: 0 8px 8px !important;
+        width: calc(100% - var(--stx-mobile-pad, 12px) * 2) !important;
+        margin: 0 var(--stx-mobile-pad, 12px) 8px !important;
         padding: 9px 11px !important;
         border: 1px solid var(--stx-border) !important;
         border-radius: 12px 12px 12px 4px !important;
     }
     html body.stx-shell[data-stx-chat-style="bubble"]:not(#_):not(#__) #chat > .mes[is_user="true"] {
         width: auto !important;
-        max-width: calc(100% - 28px) !important;
-        margin: 0 8px 8px auto !important;
+        max-width: calc(100% - var(--stx-mobile-pad, 12px) * 2 - 12px) !important;
+        margin: 0 var(--stx-mobile-pad, 12px) 8px auto !important;
         padding: 9px 11px !important;
         border: 1px solid var(--stx-accent-border) !important;
         border-radius: 12px 12px 4px 12px !important;
     }
     html body.stx-shell[data-stx-chat-style="editorial"]:not(#_):not(#__) #chat > .mes[is_user="false"] {
-        width: calc(100% - 12px) !important;
-        margin: 0 6px 8px !important;
+        width: calc(100% - var(--stx-mobile-pad, 12px) * 2) !important;
+        margin: 0 var(--stx-mobile-pad, 12px) 8px !important;
         padding: 10px 10px !important;
         border: 1px solid var(--stx-border) !important;
         border-radius: 10px !important;
     }
     html body.stx-shell[data-stx-chat-style="editorial"]:not(#_):not(#__) #chat > .mes[is_user="true"] {
-        padding: 6px 10px 6px 12px !important;
+        padding: 6px var(--stx-mobile-pad, 12px) 6px calc(var(--stx-mobile-pad, 12px) + 2px) !important;
     }
     html body.stx-shell #chat > .mes:not(.smallSysMes) .mesAvatarWrapper {
         flex-direction: row !important;

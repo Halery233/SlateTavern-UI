@@ -87,6 +87,7 @@ export const UI_SCALE = { min: 80, max: 150, step: 5, def: 100 };
 export const UI_SIZE = { min: 12, max: 18, step: 0.5, def: 13.5 };
 export const READ_SIZE = { min: 13, max: 24, step: 0.5, def: 16 };
 export const READ_WIDTH = { min: 580, max: 1200, step: 20, def: 780 };
+export const MOBILE_MARGIN = { min: 4, max: 36, step: 2, def: 12 };
 export const NAV_WIDTH = { min: 200, max: 420, step: 4, def: 248 };
 
 const clamp = (v, r) => {
@@ -145,7 +146,7 @@ function applyUiScale(pct) {
     }
 }
 
-const LOCAL_APPEARANCE_KEYS = new Set(['uiFont', 'uiFontCustom', 'readFont', 'readFontCustom']);
+const LOCAL_APPEARANCE_KEYS = new Set(['uiFont', 'uiFontCustom', 'readFont', 'readFontCustom', 'mobileMargin']);
 
 function getLocalAppearance(key, legacyVal) {
     const saved = local.get(`app.${key}`, null);
@@ -165,11 +166,13 @@ export function appearance() {
         chatStyle: CHAT_STYLES.some(x => x.id === s.chatStyle) ? s.chatStyle : 'reading',
         meta: META_MODES.some(x => x.id === s.meta) ? s.meta : 'hover',
         wallpaper: s.wallpaper === 'show' ? 'show' : 'hide',
+        indent: !!s.indent,
         isolateThemeCss: s.isolateThemeCss !== false,
         uiScale: getUiScale(),
         uiSize: clamp(s.uiSize, UI_SIZE),
         readSize: clamp(s.readSize, READ_SIZE),
         readWidth: clamp(s.readWidth, READ_WIDTH),
+        mobileMargin: clamp(getLocalAppearance('mobileMargin', s.mobileMargin), MOBILE_MARGIN),
         uiFont: UI_FONTS.some(x => x.id === uiFontRaw) ? uiFontRaw : 'sarasa',
         uiFontCustom: typeof uiFontCustomRaw === 'string' ? uiFontCustomRaw : '',
         readFont: READ_FONTS.some(x => x.id === readFontRaw) ? readFontRaw : 'anthropic',
@@ -218,6 +221,7 @@ export function applyAppearance() {
     b.dataset.stxChatStyle = a.chatStyle;
     b.dataset.stxMeta = a.meta;
     b.dataset.stxWallpaper = a.wallpaper;
+    b.dataset.stxIndent = a.indent ? '1' : '0';
 
     const uiStack = resolveFontStack(UI_FONTS, 'ui', a.uiFont, a.uiFontCustom, UI_FONTS[0].stack);
     const readStack = a.readFont === 'follow'
@@ -229,6 +233,7 @@ export function applyAppearance() {
     b.style.setProperty('--stx-ui-size', `${a.uiSize}px`);
     b.style.setProperty('--stx-read-size', `${a.readSize}px`);
     b.style.setProperty('--stx-read-width', `${a.readWidth}px`);
+    b.style.setProperty('--stx-mobile-pad', `${a.mobileMargin}px`);
     b.style.setProperty('--stx-nav-w', `${getNavWidth()}px`);
     applyUiScale(a.uiScale);
 
@@ -243,8 +248,8 @@ export function applyAppearance() {
 
 export function clearAppearance() {
     const b = document.body;
-    for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxMeta', 'stxWallpaper']) delete b.dataset[k];
-    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-width', '--stx-nav-w']) {
+    for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxMeta', 'stxWallpaper', 'stxIndent']) delete b.dataset[k];
+    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w']) {
         b.style.removeProperty(p);
     }
     document.documentElement.style.removeProperty('zoom');

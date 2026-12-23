@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import {
     appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, META_MODES, UI_FONTS, READ_FONTS,
-    UI_SCALE, UI_SIZE, READ_SIZE, READ_WIDTH, NAV_WIDTH,
+    UI_SCALE, UI_SIZE, READ_SIZE, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
@@ -593,6 +593,7 @@ function renderLookPage(body) {
                         <span class="stx-range-val">${a.uiSize}px</span>
                     </div>
                 </div>
+                ${mobile ? '' : `
                 <div class="stx-set-row">
                     <div class="stx-set-lab">导航栏宽度<small>也可拖拽导航栏右边缘调整，双击边界复位</small></div>
                     <div class="stx-range-wrap">
@@ -600,6 +601,7 @@ function renderLookPage(body) {
                         <span class="stx-range-val">${navW}px</span>
                     </div>
                 </div>
+                `}
             </div>
         </div>
 
@@ -619,12 +621,26 @@ function renderLookPage(body) {
                         <span class="stx-range-val">${a.readSize}px</span>
                     </div>
                 </div>
+                ${mobile ? `
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">页面边距<small>手机端聊天内容左右留白（按本机独立保存）</small></div>
+                    <div class="stx-range-wrap">
+                        <input type="range" data-range="mobileMargin" min="${MOBILE_MARGIN.min}" max="${MOBILE_MARGIN.max}" step="${MOBILE_MARGIN.step}" value="${a.mobileMargin}">
+                        <span class="stx-range-val">${a.mobileMargin}px</span>
+                    </div>
+                </div>
+                ` : `
                 <div class="stx-set-row">
                     <div class="stx-set-lab">阅读栏宽<small>聊天内容区最大宽度</small></div>
                     <div class="stx-range-wrap">
                         <input type="range" data-range="readWidth" min="${READ_WIDTH.min}" max="${READ_WIDTH.max}" step="${READ_WIDTH.step}" value="${a.readWidth}">
                         <span class="stx-range-val">${a.readWidth}px</span>
                     </div>
+                </div>
+                `}
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">段首缩进<small>正文段落首行自动空两格（不影响列表、代码块与状态栏）</small></div>
+                    <input type="checkbox" data-check="indent" ${a.indent ? 'checked' : ''}>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">消息元信息与操作<small>楼层、Token 统计与操作按钮的显示方式</small></div>
@@ -675,6 +691,8 @@ function renderLookPage(body) {
         setAppearance('isolateThemeCss', isoCb.checked);
         setIsolateThemeCss(isoCb.checked);
     });
+    const indentCb = body.querySelector('[data-check="indent"]');
+    indentCb?.addEventListener('change', () => setAppearance('indent', indentCb.checked));
 
     body.querySelectorAll('[data-select]').forEach(sel => {
         const key = sel.dataset.select;
