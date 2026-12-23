@@ -2909,26 +2909,29 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
         position: absolute !important;
-        top: 0 !important;
+        top: 6px !important;
         left: var(--stx-mobile-pad, 12px) !important;
         right: var(--stx-mobile-pad, 12px) !important;
         bottom: auto !important;
         transform: none !important;
         width: auto !important;
-        height: 260px !important;
+        height: 256px !important;
         flex-direction: column !important;
-        align-items: flex-end !important;
-        justify-content: flex-start !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
         gap: 2px !important;
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 0 0 72px !important;
+        box-sizing: border-box !important;
         z-index: 0 !important;
         overflow: hidden !important;
-        border-radius: 14px 14px 0 0 !important;
+        border-radius: 48% 48% 0 0 / 56px 56px 0 0 !important;
         pointer-events: none !important;
     }
     html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes[is_user="true"]:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
-        height: 180px !important;
+        height: 176px !important;
+        padding-bottom: 58px !important;
+        border-radius: 48% 48% 0 0 / 44px 44px 0 0 !important;
     }
     html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .avatar {
         position: absolute !important;
@@ -2942,10 +2945,24 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         box-shadow: none !important;
     }
     html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mes_block {
-        padding-top: 215px !important;
+        padding-top: 196px !important;
     }
     html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars):not(#_):not(#__):not(#___) #chat > .mes[is_user="true"]:not(.smallSysMes):not(.stx-cont) .mes_block {
-        padding-top: 140px !important;
+        padding-top: 126px !important;
+    }
+    html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .name_text {
+        font-size: 18.5px !important;
+    }
+    html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mes_buttons {
+        display: flex;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        width: 100% !important;
+        margin: 2px 0 0 !important;
+        opacity: 0.85;
+    }
+    html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mes_buttons > .extraMesButtons {
+        justify-content: center !important;
     }
     html body.stx-shell #chat > .mes .ch_name {
         margin-bottom: 6px !important;
