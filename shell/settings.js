@@ -5,7 +5,7 @@
 import { icon } from './icons.js';
 import {
     appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
-    PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, META_MODES, UI_FONTS, READ_FONTS,
+    PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, AVATAR_SIZES, META_MODES, UI_FONTS, READ_FONTS,
     UI_SCALE, UI_SIZE, READ_SIZE, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
@@ -655,6 +655,12 @@ function renderLookPage(body) {
                 <div class="stx-set-row">
                     <div class="stx-set-lab">段首缩进<small>正文段落首行自动空两格（不影响列表、代码块与状态栏）</small></div>
                     <input type="checkbox" data-check="indent" ${a.indent ? 'checked' : ''}>
+                </div>
+                <div class="stx-set-row">
+                    <div class="stx-set-lab">头像大小<small>标准小头像、大方格头像，或顶部满宽背景淡出</small></div>
+                    <div class="stx-seg-inline" data-bind="avatarSize">
+                        ${AVATAR_SIZES.map(m => `<button type="button" data-val="${m.id}" class="${a.avatarSize === m.id ? 'is-active' : ''}">${m.name}</button>`).join('')}
+                    </div>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">消息元信息与操作<small>楼层、Token 统计与操作按钮的显示方式</small></div>

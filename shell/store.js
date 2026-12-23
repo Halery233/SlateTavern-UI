@@ -66,6 +66,12 @@ export const META_MODES = [
     { id: 'hide',   name: '隐藏' },
 ];
 
+export const AVATAR_SIZES = [
+    { id: 'default', name: '标准' },
+    { id: 'large',   name: '大头像' },
+    { id: 'hero',    name: '背景淡出' },
+];
+
 const EMOJI_FALLBACK = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
 
 export const UI_FONTS = [
@@ -166,6 +172,7 @@ export function appearance() {
         scheme: SCHEMES.some(x => x.id === s.scheme) ? s.scheme : 'dark',
         accent: ACCENTS.some(x => x.id === s.accent) ? s.accent : 'auto',
         chatStyle: CHAT_STYLES.some(x => x.id === s.chatStyle) ? s.chatStyle : 'reading',
+        avatarSize: AVATAR_SIZES.some(x => x.id === s.avatarSize) ? s.avatarSize : 'default',
         meta: META_MODES.some(x => x.id === s.meta) ? s.meta : 'hover',
         wallpaper: s.wallpaper === 'show' ? 'show' : 'hide',
         indent: !!s.indent,
@@ -223,6 +230,7 @@ export function applyAppearance() {
     b.dataset.stxScheme = resolvedScheme;
     b.dataset.stxAccent = a.accent;
     b.dataset.stxChatStyle = a.chatStyle;
+    b.dataset.stxAvatar = a.avatarSize;
     b.dataset.stxMeta = a.meta;
     b.dataset.stxWallpaper = a.wallpaper;
     b.dataset.stxIndent = a.indent ? '1' : '0';
