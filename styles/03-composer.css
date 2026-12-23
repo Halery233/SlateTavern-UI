@@ -156,13 +156,15 @@ html body.stx-shell :is(#qr--bar, #qr-bar):not(:has(button, .qr--button, .menu_b
     display: none !important;
 }
 
-html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons {
+html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons,
+html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) > div:not(.qr--button):not(.menu_button) {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: flex-start !important;
     gap: 6px !important;
     width: auto !important;
+    min-width: 0 !important;
     max-width: none !important;
     flex: 0 0 auto !important;
     padding: 0 !important;
@@ -170,7 +172,8 @@ html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons {
     background: transparent !important;
     border: 0 !important;
 }
-html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons:empty {
+html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) .qr--buttons:empty,
+html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) > div:not(.qr--button):not(.menu_button):empty {
     display: none !important;
 }
 
