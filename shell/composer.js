@@ -113,8 +113,8 @@ function fitTextarea(ta) {
         return;
     }
     const phone = isPhone();
-    const minH = phone ? 32 : 30;
-    const maxH = phone ? 112 : 200;
+    const minH = phone ? 28 : 30;
+    const maxH = phone ? 128 : 200;
     const val = ta.value;
     if (!val || (val.length < 18 && !val.includes('\n'))) {
         if (ta.style.height !== `${minH}px`) ta.style.height = `${minH}px`;

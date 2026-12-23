@@ -196,6 +196,7 @@ html body.stx-shell:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .me
 
 /* Compact Large-R 2-Row Linear / Claude Composer Card (#nonQRFormItems) */
 html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
+    position: relative !important;
     display: grid !important;
     grid-template-columns: auto minmax(0, 1fr) auto !important;
     grid-template-rows: auto auto !important;
@@ -210,6 +211,24 @@ html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
     box-shadow: var(--stx-top-sheen), var(--stx-sh-md) !important;
     transition: border-color var(--stx-dur-fast) var(--stx-ease),
                 box-shadow var(--stx-dur-fast) var(--stx-ease);
+}
+
+html body.stx-shell:not(#_):not(#__) .tt-chat-input-expand-corner {
+    top: 7px !important;
+    right: 9px !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 6px !important;
+    color: var(--stx-text-3) !important;
+    opacity: 0.72 !important;
+    filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) .tt-chat-input-expand-corner:hover,
+html body.stx-shell:not(#_):not(#__) .tt-chat-input-expand-corner:focus-visible {
+    background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+    opacity: 1 !important;
+    filter: none !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #nonQRFormItems:focus-within {
@@ -230,6 +249,7 @@ html body.stx-shell:not(#_):not(#__) #send_textarea {
     padding: 4px 4px 2px !important;
     border: 0 !important;
     outline: 0 !important;
+    clip-path: none !important;
     background: transparent !important;
     color: var(--stx-text-1) !important;
     font-family: var(--stx-font) !important;
@@ -239,6 +259,9 @@ html body.stx-shell:not(#_):not(#__) #send_textarea {
     resize: none !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
+}
+html body.stx-shell:not(#_):not(#__) #send_textarea.tt-chat-input--has-expand {
+    padding-right: 28px !important;
 }
 @supports (field-sizing: content) {
     html body.stx-shell:not(#_):not(#__) #send_textarea {

@@ -358,6 +358,116 @@ html body.stx-shell:not(#_):not(#__) dialog.popup:is(.wide_dialogue_popup, .wide
 html body.stx-shell:not(#_):not(#__) dialog.popup:not(.stx-ov-popup) textarea.height100p {
     min-height: 44vh !important;
 }
+
+/* TauriTavern Fullscreen Chat Input Editor (dialog.tt-chat-input-editor) */
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor {
+    --SmartThemeBodyColor: var(--stx-text-1);
+    --SmartThemeQuoteColor: var(--stx-accent);
+    --SmartThemeBorderColor: var(--stx-border);
+    --SmartThemeChatTintColor: var(--stx-bg-surface);
+    --SmartThemeBlurTintColor: var(--stx-bg-canvas);
+    --mainFontFamily: var(--stx-font);
+    box-sizing: border-box !important;
+    margin: auto !important;
+    padding: 0 !important;
+    background: var(--stx-bg-canvas) !important;
+    color: var(--stx-text-1) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--stx-sh-lg) !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: hidden !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor::backdrop {
+    background: rgba(0, 0, 0, 0.45) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__surface {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: var(--stx-bg-canvas) !important;
+    overflow: hidden !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__header {
+    flex: 0 0 auto !important;
+    min-height: 50px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 8px 12px 8px 16px !important;
+    border-bottom: 1px solid var(--stx-border-subtle) !important;
+    background: var(--stx-bg-surface) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__title {
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: 15px !important;
+    font-weight: 620 !important;
+    opacity: 1 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__actions {
+    gap: 8px !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__button.menu_button {
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-2) !important;
+    font-size: 14px !important;
+    box-shadow: none !important;
+    filter: none !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__button.menu_button:hover {
+    background: var(--stx-bg-hover) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__button--send.menu_button {
+    border-color: transparent !important;
+    background: var(--stx-accent) !important;
+    color: var(--stx-text-on-accent) !important;
+    filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__button--send.menu_button:hover {
+    background: var(--stx-accent-hover) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__textarea,
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-codemirror-editor {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--stx-bg-canvas) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: 15px !important;
+    line-height: 1.65 !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__textarea {
+    padding: 14px 16px !important;
+}
 html body.stx-shell:not(#_):not(#__) dialog.popup:not(.stx-ov-popup):has(.popup-button-close):has(textarea) {
     padding-top: 46px !important;
 }
@@ -2864,11 +2974,10 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         top: -42px;
     }
 
-    /* Phone Composer: ultra-compact single-row capsule pill ([+][🪄] [input] [ext][➤])
-       - Hides #stx-model pill on phone (model switch remains accessible via + menu & sidebar)
-       - Concentric 22px capsule radius + 12px side/bottom inset keeps controls clear of large phone R-corners */
+    /* Phone Composer (Plan B): unified compact 2-row card — 100% full-width input on Row 1,
+       action bar ([+][🪄] ... [ext][➤]) on Row 2, matching Claude App & desktop SlateTavern. */
     html body.stx-shell:not(#_):not(#__) #form_sheld {
-        padding: 4px 12px calc(14px + env(safe-area-inset-bottom, 0px)) 12px !important;
+        padding: 4px 10px calc(12px + env(safe-area-inset-bottom, 0px)) 10px !important;
         background: linear-gradient(to bottom, transparent 0%, var(--stx-bg-canvas) 45%) !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_form {
@@ -2876,41 +2985,45 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
         grid-template-columns: auto minmax(0, 1fr) auto !important;
-        grid-template-rows: auto !important;
-        align-items: flex-end !important;
-        row-gap: 0 !important;
-        column-gap: 4px !important;
-        padding: 6px 6px !important;
-        border-radius: 22px !important;
-        min-height: 44px !important;
+        grid-template-rows: auto auto !important;
+        align-items: center !important;
+        row-gap: 4px !important;
+        column-gap: 6px !important;
+        padding: 8px 8px 6px 10px !important;
+        border-radius: 18px !important;
+        min-height: 0 !important;
     }
     html body.stx-shell:not(#_):not(#__) #leftSendForm {
         grid-column: 1 !important;
-        grid-row: 1 !important;
-        align-self: flex-end !important;
+        grid-row: 2 !important;
+        align-self: center !important;
         height: 32px !important;
         min-height: 32px !important;
         align-items: center !important;
         gap: 2px !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea {
-        grid-column: 2 !important;
+        grid-column: 1 / -1 !important;
         grid-row: 1 !important;
+        width: 100% !important;
         height: auto;
-        min-height: 32px !important;
-        max-height: 120px !important;
-        padding: 5px 6px !important;
+        min-height: 28px !important;
+        max-height: 128px !important;
+        padding: 2px 4px 2px 2px !important;
         font-size: 15px !important;
         line-height: 22px !important;
         box-sizing: border-box !important;
         overflow-y: auto !important;
     }
+    html body.stx-shell:not(#_):not(#__) #send_textarea.tt-chat-input--has-expand {
+        padding-right: 28px !important;
+    }
     html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #send_textarea {
-        height: 32px !important;
+        height: 28px !important;
         overflow-y: hidden !important;
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea::placeholder {
-        font-size: 14px !important;
+        font-size: 14.5px !important;
         line-height: 22px !important;
         white-space: nowrap !important;
         overflow: hidden !important;
@@ -2918,12 +3031,12 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell:not(#_):not(#__) #rightSendForm {
         grid-column: 3 !important;
-        grid-row: 1 !important;
-        align-self: flex-end !important;
+        grid-row: 2 !important;
+        align-self: center !important;
         height: 32px !important;
         min-height: 32px !important;
         align-items: center !important;
-        gap: 4px !important;
+        gap: 5px !important;
     }
     html body.stx-shell #stx-plus,
     html body.stx-shell #extensionsMenuButton {
@@ -4447,6 +4560,33 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: calc(100% - 24px) !important;
         padding: 16px 14px !important;
         border-radius: 14px !important;
+    }
+    /* Fix TauriTavern's mobile .tt-chat-input-editor (width was calc(100dvw - 32px) with margin: 0, leaving a 32px right gap!) */
+    html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor {
+        --tt-chat-input-editor-margin: 0px !important;
+        position: fixed !important;
+        inset: 0 !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        max-height: 100% !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__header {
+        min-height: 52px !important;
+        padding: 8px 12px 8px 16px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) dialog.tt-chat-input-editor .tt-chat-input-editor__textarea {
+        padding: 12px 14px !important;
     }
     /* Full-Screen Native Mobile Sheet for Advanced Definitions (#character_popup) */
     html body.stx-shell:not(#_):not(#__) #character_popup {
