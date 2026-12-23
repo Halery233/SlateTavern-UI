@@ -626,16 +626,7 @@ function onPanelClick(e) {
                 toast('info', nextName ? `已绑定聊天世界书「${nextName}」` : '已取消聊天世界书绑定');
             },
             onEdit: (bookName) => {
-                const sel = $id('world_editor_select');
-                if (sel && bookName) {
-                    const hit = [...sel.options].find(o => o.textContent.trim() === bookName);
-                    if (hit && sel.value !== hit.value) {
-                        sel.value = hit.value;
-                        if (window.jQuery) window.jQuery(sel).trigger('change');
-                        else sel.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                }
-                openSettings('wi');
+                openSettings('wi', { worldBook: bookName });
             },
         });
         return;

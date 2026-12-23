@@ -9,7 +9,7 @@
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
 import { promptDialog } from './dialog.js';
-import { h, guard, isPhone, closeSelect2s } from './util.js';
+import { ctx, h, guard, isPhone, closeSelect2s } from './util.js';
 
 let cleanup = null;
 let mountedWi = null;
@@ -24,6 +24,49 @@ export function isWorldPickerOpen() {
 export function closeWorldPicker() {
     pickerDim?.remove();
     pickerDim = null;
+}
+
+export function getCurrentContextWorldBook() {
+    const c = ctx();
+    if (!c) return '';
+    if (c.characterId !== undefined && !c.groupId) {
+        const ch = c.characters?.[c.characterId];
+        const primary = String(ch?.data?.extensions?.world || '').trim();
+        if (primary) return primary;
+    }
+    const chatBook = String(c.chatMetadata?.world_info || '').trim();
+    if (chatBook) return chatBook;
+    if (c.characterId !== undefined && !c.groupId) {
+        const ch = c.characters?.[c.characterId];
+        const avatar = ch?.avatar;
+        const extra = c.worldInfoSettings?.charLore?.find?.(x => x?.name === avatar)?.extraBooks;
+        if (Array.isArray(extra) && extra.length) {
+            const first = String(extra[0] || '').trim();
+            if (first) return first;
+        }
+    }
+    return '';
+}
+
+export function selectEditorWorldBook(bookName, { retry = true } = {}) {
+    const target = String(bookName || '').trim();
+    if (!target) return false;
+    const apply = () => {
+        const sel = document.getElementById('world_editor_select');
+        if (!sel) return false;
+        const hit = [...sel.options].find(o => o.value !== '' && o.textContent.trim() === target);
+        if (!hit) return false;
+        const list = document.getElementById('world_popup_entries_list');
+        if (sel.value !== hit.value || !list?.children.length) {
+            sel.value = hit.value;
+            if (window.jQuery) window.jQuery(sel).trigger('change');
+            else sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return true;
+    };
+    if (apply()) return true;
+    if (retry) setTimeout(() => apply(), 140);
+    return false;
 }
 
 export function openChatWorldPicker({ current = '', onSelect, onEdit } = {}) {

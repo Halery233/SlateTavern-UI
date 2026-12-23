@@ -466,9 +466,9 @@ export function getInspector() { return inspectorMod; }
 export function registerPalette(m) { paletteMod = m; }
 export function getPalette() { return paletteMod; }
 
-export async function openSettings(pageId = null) {
+export async function openSettings(pageId = null, opts) {
     if (!settingsMod) return;
-    await settingsMod.open(pageId);
+    await settingsMod.open(pageId, opts);
 }
 
 /** Restores `#right-nav-panel`'s `pinnedOpen` class to match ST's own lock checkbox. */

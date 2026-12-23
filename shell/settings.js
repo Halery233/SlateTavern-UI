@@ -11,7 +11,7 @@ import {
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
 import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './updater.js';
-import { closeWorldPicker } from './worldbook.js';
+import { closeWorldPicker, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
 import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
@@ -288,7 +288,7 @@ function renderNav(filterText) {
     syncUpdateIndicators();
 }
 
-export async function open(pageId = null, { dockTab = false } = {}) {
+export async function open(pageId = null, { dockTab = false, worldBook = null } = {}) {
     if (!modal) return;
     clearTimeout(closeTimer);
     closeTimer = 0;
@@ -315,7 +315,7 @@ export async function open(pageId = null, { dockTab = false } = {}) {
         // Reveal modal shell immediately so WorldInfo appears with zero frame delay
         flag.set('stx-set-open', true);
     }
-    await selectPage(target);
+    await selectPage(target, { worldBook });
     if (seq !== openSeq || !openNow) return;
     if (!wasOpen && !dockMode) {
         // Commit closed/pre-reveal layout on the newly opened drawer, then reveal frame + drawer together
@@ -356,7 +356,7 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
     }, 160);
 }
 
-export async function selectPage(pageId) {
+export async function selectPage(pageId, { worldBook = null } = {}) {
     closeSelect2s();
     closeWorldPicker();
     const pages = allPages();
@@ -391,6 +391,10 @@ export async function selectPage(pageId) {
         if (page.panel) {
             body.replaceChildren();
             await toggleDrawer(page.panel, true);
+            if (page.id === 'wi') {
+                const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? getCurrentContextWorldBook() : '');
+                if (targetBook) selectEditorWorldBook(targetBook);
+            }
         } else if (page.id === 'look') {
             renderLookPage(body);
         } else if (page.id === 'tauri') {
