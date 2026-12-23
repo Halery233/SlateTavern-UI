@@ -95,6 +95,8 @@ html body.stx-shell {
     --stx-bg-outer: #09090b;         /* Deep obsidian outer frame & rail */
     --stx-bg-nav: #0d0e11;           /* Navigation list column */
     --stx-bg-canvas: #111215;        /* Inset rounded main workspace pane */
+    --stx-bg-stage: var(--stx-bg-canvas); /* Translucent stage override when wallpaper="show" */
+    --stx-bg-nav-stage: var(--stx-bg-nav);
     --stx-bg-surface: #17181d;       /* Composer card, settings modal, cards */
     --stx-bg-card: #1e2028;          /* Distinct lifted row/accordion cards inside modals */
     --stx-bg-card-hover: #242731;
@@ -333,10 +335,22 @@ html body.stx-shell[data-stx-accent="rose"]       { --stx-accent: var(--stx-rose
 html body.stx-shell[data-stx-accent="violet"]     { --stx-accent: var(--stx-violet); }
 html body.stx-shell[data-stx-accent="slate"]      { --stx-accent: var(--stx-slate); }
 
-/* Optional Wallpaper Mode */
+/* Optional Wallpaper Mode (non-cyclic per-palette scrims; keeps modals/settings solid!) */
 html body.stx-shell[data-stx-wallpaper="show"] {
-    --stx-bg-canvas: color-mix(in srgb, var(--stx-bg-canvas) 82%, transparent);
-    --stx-bg-nav: color-mix(in srgb, var(--stx-bg-nav) 90%, transparent);
+    --stx-bg-stage: rgba(17, 18, 21, 0.56);
+    --stx-bg-nav-stage: rgba(13, 14, 17, 0.72);
+}
+html body.stx-shell[data-stx-scheme="light"][data-stx-wallpaper="show"] {
+    --stx-bg-stage: rgba(255, 255, 255, 0.64);
+    --stx-bg-nav-stage: rgba(244, 245, 248, 0.76);
+}
+html body.stx-shell[data-stx-palette="claude"][data-stx-scheme="dark"][data-stx-wallpaper="show"] {
+    --stx-bg-stage: rgba(31, 30, 27, 0.56);
+    --stx-bg-nav-stage: rgba(25, 24, 22, 0.72);
+}
+html body.stx-shell[data-stx-palette="claude"][data-stx-scheme="light"][data-stx-wallpaper="show"] {
+    --stx-bg-stage: rgba(250, 248, 244, 0.64);
+    --stx-bg-nav-stage: rgba(242, 239, 232, 0.76);
 }
 
 @media (prefers-reduced-motion: reduce) {

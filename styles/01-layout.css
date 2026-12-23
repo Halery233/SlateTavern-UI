@@ -36,6 +36,29 @@ html body.stx-shell:not([data-stx-wallpaper="show"]) #bg_custom {
     opacity: 0 !important;
     pointer-events: none !important;
 }
+/* In wallpaper mode, fill 100% viewport edge-to-edge regardless of html zoom or TauriTavern pixel --tt-window-* vars */
+html body.stx-shell[data-stx-wallpaper="show"]:not(#_):not(#__) :is(#bg1, #bg1.tt-window-background, #bg_custom) {
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    opacity: 1 !important;
+    filter: none !important;
+    background-attachment: scroll !important;
+    background-repeat: no-repeat !important;
+    background-position: center center !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+}
+html body.stx-shell[data-stx-wallpaper="show"]:not(#_):not(#__) :is(#bg1, #bg_custom):not(.contain):not(.stretch):not(.center) {
+    background-size: cover !important;
+}
 
 /* Scrollbars */
 html body.stx-shell ::-webkit-scrollbar {
@@ -320,7 +343,7 @@ html body.stx-shell #stx-sidebar {
     bottom: var(--stx-frame-gap);
     left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
     width: var(--stx-nav-w);
-    background: var(--stx-bg-nav);
+    background: var(--stx-bg-nav-stage);
     border: 1px solid var(--stx-border-strong);
     border-radius: var(--stx-r-pane);
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
@@ -723,7 +746,7 @@ html body.stx-shell #stx-header {
     right: var(--stx-frame-gap);
     height: var(--stx-header-h);
     padding: 0 14px;
-    background: var(--stx-bg-canvas);
+    background: var(--stx-bg-stage);
     border: 1px solid var(--stx-border);
     border-bottom: 1px solid var(--stx-border-subtle);
     border-radius: var(--stx-r-pane) var(--stx-r-pane) 0 0;
@@ -747,7 +770,7 @@ html body.stx-shell #sheld {
     max-height: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: var(--stx-bg-canvas) !important;
+    background: var(--stx-bg-stage) !important;
     border: 1px solid var(--stx-border) !important;
     border-top: none !important;
     border-radius: 0 0 var(--stx-r-pane) var(--stx-r-pane) !important;
@@ -890,7 +913,7 @@ html body.stx-shell #stx-welcome {
     bottom: var(--stx-frame-gap);
     left: calc(var(--stx-rail-w) + var(--stx-frame-gap));
     right: var(--stx-frame-gap);
-    background: var(--stx-bg-canvas);
+    background: var(--stx-bg-stage);
     border: 1px solid var(--stx-border);
     border-top: none;
     border-radius: 0 0 var(--stx-r-pane) var(--stx-r-pane);

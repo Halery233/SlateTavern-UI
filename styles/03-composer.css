@@ -28,6 +28,9 @@ html body.stx-shell:not(#_):not(#__) #form_sheld {
     z-index: 25 !important;
     pointer-events: none;
 }
+html body.stx-shell[data-stx-wallpaper="show"]:not(#_):not(#__) #form_sheld {
+    background: transparent !important;
+}
 
 html body.stx-shell:not(#_):not(#__) #send_form:not([style*="display: none"]) {
     display: flex !important;
