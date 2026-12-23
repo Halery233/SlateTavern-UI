@@ -1042,14 +1042,14 @@ html body.stx-shell:not(#_):not(#__) #character_popup {
     bottom: auto !important;
     transform: translate(-50%, -50%) !important;
     box-sizing: border-box !important;
-    width: min(620px, calc(100% - 32px)) !important;
+    width: min(680px, calc(100% - 32px)) !important;
     min-width: 0 !important;
     max-width: calc(100% - 32px) !important;
     height: auto !important;
     min-height: 0 !important;
-    max-height: calc(100% - 48px) !important;
+    max-height: calc(100% - 40px) !important;
     margin: 0 !important;
-    padding: 16px 18px 18px !important;
+    padding: 14px 16px 16px !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     scrollbar-width: none !important;
@@ -1064,26 +1064,32 @@ html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text {
     display: flex !important;
     align-items: baseline !important;
     gap: 8px !important;
-    margin: 0 38px 12px 0 !important;
+    margin: 0 38px 10px 2px !important;
     padding: 0 !important;
     border: none !important;
     min-width: 0;
+    flex-shrink: 0 !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text :is(h3, span) {
     margin: 0 !important;
-    font-size: 16.5px !important;
+    font-size: 16px !important;
     font-weight: 650 !important;
     color: var(--stx-text-1) !important;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text span {
+    flex-shrink: 0;
     color: var(--stx-text-3) !important;
     font-weight: 500 !important;
-    font-size: 13.5px !important;
+    font-size: 13px !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup #character_cross {
     position: absolute !important;
-    top: 13px !important;
-    right: 15px !important;
+    top: 11px !important;
+    right: 14px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1111,8 +1117,9 @@ html body.stx-shell:not(#_):not(#__) #character_popup hr {
     display: none !important;
 }
 
-/* Collapsible Accordion Section Cards inside #character_popup (all auto-collapsed by default!) */
-html body.stx-shell:not(#_):not(#__) #character_popup :is(
+/* Unified Grouped Accordion List inside #character_popup (all auto-collapsed, zero wasted card gaps) */
+html body.stx-shell:not(#_):not(#__) #character_popup > :is(
+    .inline-drawer,
     #personality_div,
     #scenario_div,
     #depth_prompt_div,
@@ -1120,14 +1127,27 @@ html body.stx-shell:not(#_):not(#__) #character_popup :is(
     #mes_example_div
 ) {
     box-sizing: border-box !important;
-    margin: 0 0 8px !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
     padding: 0 !important;
-    border-radius: 11px !important;
+    border-radius: 0 !important;
     border: 1px solid var(--stx-border) !important;
+    border-top-width: 0 !important;
     background: var(--stx-bg-card) !important;
-    box-shadow: var(--stx-top-sheen) !important;
+    box-shadow: none !important;
     text-align: left !important;
     overflow: hidden;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup > .inline-drawer.stx-adv-first,
+html body.stx-shell:not(#_):not(#__) #character_popup > #character_cross + .inline-drawer {
+    border-top-width: 1px !important;
+    border-radius: 12px 12px 0 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup > #mes_example_div {
+    border-radius: 0 0 12px 12px !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup :is(
     #personality_div,
@@ -1145,7 +1165,7 @@ html body.stx-shell:not(#_):not(#__) #character_popup :is(
     #talkativeness_div,
     #mes_example_div
 )[data-stx-adv-fold="0"] {
-    padding: 0 14px 12px !important;
+    padding: 0 12px 10px !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup :is(
     #personality_div,
@@ -1154,17 +1174,99 @@ html body.stx-shell:not(#_):not(#__) #character_popup :is(
     #talkativeness_div,
     #mes_example_div
 )[data-stx-adv-fold="0"] > .stx-adv-hd {
-    margin: 0 -14px 10px !important;
-    width: calc(100% + 28px) !important;
+    margin: 0 -12px 8px !important;
+    width: calc(100% + 24px) !important;
     border-bottom: 1px solid var(--stx-border-subtle) !important;
 }
+/* Force vertical stack on #depth_prompt_div & #mes_example_div (ST marks #depth_prompt_div as horizontal .flex-container) */
+html body.stx-shell:not(#_):not(#__) #character_popup :is(#depth_prompt_div, #mes_example_div) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #depth_prompt_div > .flex1 {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+/* Compact inline bar for @ Depth + Role + Tokens directly below Character's Note textarea */
+html body.stx-shell:not(#_):not(#__) #character_popup #depth_prompt_div[data-stx-adv-fold="0"] > div:not(.flex1):not(.stx-adv-hd) {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 8px !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+    flex: 0 0 auto !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #depth_prompt_div > div:not(.flex1):not(.stx-adv-hd) > h4 {
+    margin: 0 !important;
+    font-size: 12px !important;
+    font-weight: 520 !important;
+    color: var(--stx-text-3) !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #depth_prompt_div #depth_prompt_depth {
+    width: 58px !important;
+    min-width: 52px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 6px !important;
+    margin: 0 6px 0 0 !important;
+    text-align: center !important;
+    flex: 0 0 auto !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #depth_prompt_div #depth_prompt_role {
+    width: auto !important;
+    min-width: 78px !important;
+    max-width: 128px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    padding: 0 24px 0 8px !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #depth_prompt_div .extension_token_counter {
+    margin: 0 0 0 auto !important;
+    white-space: nowrap !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #talkativeness_div .slider_hint {
+    display: flex !important;
+    justify-content: space-between !important;
+    font-size: 11.5px !important;
+    color: var(--stx-text-3) !important;
+    margin-top: 2px !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup #mes_example_textarea {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 108px !important;
+    margin: 0 !important;
+}
+/* Hide redundant duplicate native headings & external docs '?' links inside the 5 accordion sections */
+html body.stx-shell:not(#_):not(#__) #character_popup :is(
+    #personality_div > h4,
+    #scenario_div > h4,
+    #depth_prompt_div > .flex1 > h4,
+    #talkativeness_div > h4,
+    #mes_example_div > div > h4,
+    .notes-link
+) {
+    display: none !important;
+}
+
 html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-hd {
+    box-sizing: border-box !important;
     display: flex !important;
     align-items: center !important;
     gap: 8px !important;
     width: 100% !important;
     min-height: 42px !important;
-    padding: 0 14px !important;
+    padding: 0 12px !important;
     margin: 0 !important;
     border: none !important;
     background: transparent !important;
@@ -1174,6 +1276,7 @@ html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-p
     font-weight: 560 !important;
     text-align: left !important;
     cursor: pointer;
+    user-select: none;
     transition: background var(--stx-dur-fast) var(--stx-ease);
 }
 html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-hd:hover {
@@ -1182,11 +1285,37 @@ html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-p
 html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-chev {
     color: var(--stx-text-3);
     flex-shrink: 0;
-    transition: transform var(--stx-dur-fast) var(--stx-ease);
+    transition: transform var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
 }
 html body.stx-shell:not(#_):not(#__) #character_popup [data-stx-adv-fold="0"] > .stx-adv-hd .stx-adv-chev {
-    transform: rotate(90deg);
+    transform: rotate(180deg);
     color: var(--stx-accent);
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .stx-adv-max {
+    display: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--stx-text-3) !important;
+    flex-shrink: 0 !important;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell:not(#_):not(#__) #character_popup [data-stx-adv-fold="0"] > .stx-adv-hd .stx-adv-max {
+    display: inline-flex !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .stx-adv-max:hover {
+    background: var(--stx-bg-active) !important;
+    color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(#personality_div, #scenario_div, #depth_prompt_div, #mes_example_div)[data-stx-adv-fold="0"] > .stx-adv-hd .stx-adv-meta {
+    visibility: hidden;
 }
 html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-popup) .stx-adv-title {
     flex-shrink: 0;
@@ -1207,29 +1336,23 @@ html body.stx-shell:not(#_):not(#__) :is(#character_popup, dialog.popup.stx-ov-p
     color: var(--stx-accent);
     font-weight: 520;
 }
-html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer {
-    margin: 0 0 8px !important;
-    padding: 0 !important;
-    border-radius: 11px !important;
-    border: 1px solid var(--stx-border) !important;
-    background: var(--stx-bg-card) !important;
-    box-shadow: var(--stx-top-sheen) !important;
-    overflow: hidden;
-    text-align: left !important;
-}
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer .inline-drawer {
     background: var(--stx-bg-surface) !important;
     box-shadow: none !important;
+    border-radius: 9px !important;
+    border: 1px solid var(--stx-border) !important;
+    margin: 6px 0 !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header,
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header.standoutHeader {
+    box-sizing: border-box !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     gap: 8px !important;
     min-height: 42px !important;
     margin: 0 !important;
-    padding: 8px 14px !important;
+    padding: 6px 12px !important;
     border: none !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -1237,21 +1360,34 @@ html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header.stan
     box-shadow: none !important;
     color: var(--stx-text-1) !important;
     font-size: var(--stx-ui-size) !important;
-    font-weight: 580 !important;
+    font-weight: 560 !important;
     cursor: pointer;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header:hover {
     background: var(--stx-bg-hover) !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header h4 {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 6px !important;
+    min-width: 0 !important;
     margin: 0 !important;
     color: var(--stx-text-1) !important;
     font-size: var(--stx-ui-size) !important;
-    font-weight: 580 !important;
+    font-weight: 560 !important;
+    overflow: hidden;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header h4 > span {
+    flex-shrink: 0;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-header h4 small {
     color: var(--stx-text-3) !important;
-    font-weight: 400 !important;
+    font-weight: 450 !important;
+    font-size: 11.5px !important;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-icon {
     flex: none !important;
@@ -1268,30 +1404,44 @@ html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-icon.fa-cir
     content: "\f077" !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content {
-    padding: 10px 14px 14px !important;
+    padding: 8px 12px 10px !important;
     border-top: 1px solid var(--stx-border-subtle) !important;
     background: transparent !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content > small {
+    display: block !important;
+    margin: 0 0 6px !important;
+    font-size: 11.5px !important;
+    color: var(--stx-text-3) !important;
+    line-height: 1.4 !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content .flex-container.flexnowrap {
+    gap: 8px !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content .flex-container.flexnowrap + .flex-container.flexnowrap {
+    margin-top: 8px !important;
 }
 
 /* Headings, maximize icons, token counters & form controls inside #character_popup */
 html body.stx-shell:not(#_):not(#__) #character_popup h4 {
-    margin: 0 0 6px !important;
+    margin: 4px 0 4px !important;
     color: var(--stx-text-2) !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
+    font-size: 12.5px !important;
+    font-weight: 560 !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup h5 {
-    margin: 8px 0 4px !important;
+    margin: 0 0 6px !important;
     color: var(--stx-text-3) !important;
     font-size: 12px !important;
-    font-weight: 560 !important;
+    font-weight: 450 !important;
+    line-height: 1.4 !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup h4.flex-container {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    gap: 8px !important;
-    margin: 0 0 6px !important;
+    gap: 6px !important;
+    margin: 6px 0 4px !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup h4.flex-container > span {
     flex: 1 1 auto;
@@ -1301,12 +1451,14 @@ html body.stx-shell:not(#_):not(#__) #character_popup i.editor_maximize {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 26px !important;
-    height: 26px !important;
+    width: 24px !important;
+    height: 24px !important;
     margin-left: auto !important;
-    border-radius: 7px !important;
+    border-radius: 6px !important;
     color: var(--stx-text-3) !important;
-    font-size: 13px !important;
+    font-size: 12px !important;
+    filter: none !important;
+    opacity: 1 !important;
     cursor: pointer;
     transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
 }
@@ -1315,26 +1467,38 @@ html body.stx-shell:not(#_):not(#__) #character_popup i.editor_maximize:hover {
     color: var(--stx-text-1) !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup .extension_token_counter {
+    margin: 4px 0 0 !important;
+    text-align: right !important;
     font-family: var(--stx-mono) !important;
     font-size: 11.5px !important;
+    line-height: 1.25 !important;
     color: var(--stx-text-3) !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup :is(input[type="text"], input[type="number"], input[type="url"], select, textarea, .text_pole) {
     background-color: var(--stx-bg-surface) !important;
     color: var(--stx-text-1) !important;
     border: 1px solid var(--stx-border-strong) !important;
-    border-radius: 9px !important;
+    border-radius: 8px !important;
     font-family: var(--stx-font) !important;
     font-size: var(--stx-ui-sm) !important;
     box-shadow: none !important;
 }
+html body.stx-shell:not(#_):not(#__) #character_popup textarea,
 html body.stx-shell:not(#_):not(#__) #character_popup textarea.text_pole {
-    padding: 9px 11px !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 84px !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
     line-height: 1.55 !important;
+    resize: vertical !important;
+}
+html body.stx-shell:not(#_):not(#__) #character_popup :is(#creator_textarea, #character_version_textarea) {
+    min-height: 44px !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup select {
-    min-height: 32px !important;
-    padding: 4px 10px !important;
+    min-height: 30px !important;
+    padding: 3px 10px !important;
 }
 html body.stx-shell:not(#_):not(#__) #character_popup select option {
     background-color: var(--stx-bg-elevated) !important;
@@ -2448,16 +2612,25 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         height: 30px;
     }
 
-    /* Hide scrollbars on scrollable phone containers (scoped — NO universal `*` over 10k DOM nodes!) */
+    /* Hide scrollbars on all scrollable phone containers & textareas (scoped — NO universal `*`!) */
     html body.stx-shell,
     html body.stx-shell :is(
         #chat,
+        textarea,
+        pre,
         .stx-side-list,
         .stx-set-body,
         .stx-set-nav,
         .stx-set-nav-list,
         .drawer-content,
         .scrollableInner,
+        .inline-drawer-content,
+        #right-nav-panel,
+        #form_create,
+        #stx-insp-chat,
+        .stx-insp-card-sum,
+        #character_popup,
+        #dialogue_popup,
         #select_chat_div,
         .popup-content,
         .popup-body,
@@ -2467,19 +2640,30 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         .stx-wb-picker-list,
         .stx-cw-list,
         #world_popup_entries_list,
-        #user_avatar_block
+        #user_avatar_block,
+        #completion_prompt_manager_list,
+        #completion_prompt_manager_popup
     ) {
         scrollbar-width: none !important;
     }
     html body.stx-shell::-webkit-scrollbar,
     html body.stx-shell :is(
         #chat,
+        textarea,
+        pre,
         .stx-side-list,
         .stx-set-body,
         .stx-set-nav,
         .stx-set-nav-list,
         .drawer-content,
         .scrollableInner,
+        .inline-drawer-content,
+        #right-nav-panel,
+        #form_create,
+        #stx-insp-chat,
+        .stx-insp-card-sum,
+        #character_popup,
+        #dialogue_popup,
         #select_chat_div,
         .popup-content,
         .popup-body,
@@ -2489,7 +2673,9 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         .stx-wb-picker-list,
         .stx-cw-list,
         #world_popup_entries_list,
-        #user_avatar_block
+        #user_avatar_block,
+        #completion_prompt_manager_list,
+        #completion_prompt_manager_popup
     )::-webkit-scrollbar {
         display: none !important;
         width: 0 !important;
@@ -4254,7 +4440,6 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         font-size: 13px !important;
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup,
-    html body.stx-shell:not(#_):not(#__) #character_popup,
     html body.stx-shell:not(#_):not(#__) #dialogue_popup {
         box-sizing: border-box !important;
         width: calc(100% - 20px) !important;
@@ -4262,6 +4447,73 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: calc(100% - 24px) !important;
         padding: 16px 14px !important;
         border-radius: 14px !important;
+    }
+    /* Full-Screen Native Mobile Sheet for Advanced Definitions (#character_popup) */
+    html body.stx-shell:not(#_):not(#__) #character_popup {
+        position: fixed !important;
+        inset: 0 !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        transform: none !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: var(--stx-bg-canvas) !important;
+        padding: calc(46px + env(safe-area-inset-top, 0px)) 10px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_text {
+        min-height: 28px !important;
+        align-items: baseline !important;
+        margin: 0 4px 10px 4px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #character_popup #character_cross {
+        top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+        right: 10px !important;
+        width: 34px !important;
+        height: 34px !important;
+        background: transparent !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #character_popup :is(
+        #personality_div,
+        #scenario_div,
+        #depth_prompt_div,
+        #talkativeness_div,
+        #mes_example_div
+    )[data-stx-adv-fold="0"] {
+        padding: 0 10px 10px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #character_popup :is(
+        #personality_div,
+        #scenario_div,
+        #depth_prompt_div,
+        #talkativeness_div,
+        #mes_example_div
+    )[data-stx-adv-fold="0"] > .stx-adv-hd {
+        margin: 0 -10px 8px !important;
+        width: calc(100% + 20px) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content {
+        padding: 8px 10px 10px !important;
+    }
+    /* Stack Creator's Notes + Tags to Embed vertically on mobile so textareas get 100% width */
+    html body.stx-shell:not(#_):not(#__) #character_popup .inline-drawer-content .flex-container.flexnowrap + .flex-container.flexnowrap {
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #character_popup #character_popup_ok {
+        width: 100% !important;
+        min-height: 42px !important;
+        margin: 12px 0 0 !important;
+        border-radius: 10px !important;
     }
     html body.stx-shell:not(#_):not(#__) dialog.popup:not(.stx-ov-popup):has(.popup-button-close):has(textarea) {
         padding-top: 46px !important;

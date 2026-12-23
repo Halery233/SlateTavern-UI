@@ -31,11 +31,11 @@ let ovCleanup = null;
 let pendingOverrideTs = 0;
 
 const ADV_SECTIONS = [
-    { id: 'personality_div',   title: '角色设定摘要', field: 'personality_textarea', kind: 'text' },
-    { id: 'scenario_div',      title: '情景',         field: 'scenario_textarea',    kind: 'text' },
-    { id: 'depth_prompt_div',  title: '角色备注',     field: 'depth_prompt_prompt',  kind: 'depth' },
-    { id: 'talkativeness_div', title: '发言频率',     field: 'talkativeness_slider', kind: 'slider' },
-    { id: 'mes_example_div',   title: '对话示例',     field: 'mes_example_textarea', kind: 'text' },
+    { id: 'personality_div',   title: '角色设定摘要', field: 'personality_textarea', kind: 'text',   hasMax: true },
+    { id: 'scenario_div',      title: '情景',         field: 'scenario_pole',        kind: 'text',   hasMax: true, fallbackField: 'scenario_textarea' },
+    { id: 'depth_prompt_div',  title: '角色备注',     field: 'depth_prompt_prompt',  kind: 'depth',  hasMax: true },
+    { id: 'talkativeness_div', title: '发言频率',     field: 'talkativeness_slider', kind: 'slider', hasMax: false },
+    { id: 'mes_example_div',   title: '对话示例',     field: 'mes_example_textarea', kind: 'text',   hasMax: true },
 ];
 
 const $id = id => document.getElementById(id);
@@ -653,25 +653,48 @@ function mountAdvPopup() {
     if (!popup) return;
     const headers = [];
 
+    const firstDrawer = popup.querySelector(':scope > .inline-drawer');
+    if (firstDrawer) firstDrawer.classList.add('stx-adv-first');
+
     for (const sec of ADV_SECTIONS) {
         const box = $id(sec.id);
         if (!box) continue;
-        const hd = addNode('button', 'stx-adv-hd');
-        hd.innerHTML = `${icon('chevron-right', 14, 'stx-adv-chev')}`
-            + `<span class="stx-adv-title">${sec.title}</span>`
-            + `<span class="stx-adv-meta"></span>`;
+        const hd = addNode('div', 'stx-adv-hd');
+        hd.setAttribute('role', 'button');
+        hd.tabIndex = 0;
+        hd.innerHTML = `<span class="stx-adv-title">${sec.title}</span>`
+            + `<span class="stx-adv-meta"></span>`
+            + (sec.hasMax ? `<button type="button" class="stx-adv-max" title="全屏编辑" aria-label="全屏编辑">${icon('maximize-2', 14)}</button>` : '')
+            + `${icon('chevron-down', 15, 'stx-adv-chev')}`;
         hd.setAttribute('aria-expanded', 'false');
-        const onToggle = e => {
-            e.preventDefault();
-            e.stopPropagation();
+        const toggleFold = () => {
             const folded = box.dataset.stxAdvFold !== '0';
             box.dataset.stxAdvFold = folded ? '0' : '1';
             hd.setAttribute('aria-expanded', String(folded));
         };
+        const onToggle = e => {
+            if (e.target instanceof Element && e.target.closest('.stx-adv-max')) {
+                e.preventDefault();
+                e.stopPropagation();
+                box.querySelector('i.editor_maximize')?.click();
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFold();
+        };
+        const onKey = e => {
+            if (e.target !== hd) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleFold();
+            }
+        };
         hd.addEventListener('click', onToggle);
+        hd.addEventListener('keydown', onKey);
         box.prepend(hd);
         box.dataset.stxAdvFold = '1';
-        headers.push({ sec, box, hd, onToggle });
+        headers.push({ sec, box, hd, onToggle, onKey });
     }
 
     const onInput = () => syncAdvPopup();
@@ -689,8 +712,10 @@ function mountAdvPopup() {
         popMo.disconnect();
         popup.removeEventListener('input', onInput, true);
         popup.removeEventListener('change', onInput, true);
-        for (const { box, hd, onToggle } of headers) {
+        if (firstDrawer) firstDrawer.classList.remove('stx-adv-first');
+        for (const { box, hd, onToggle, onKey } of headers) {
             hd.removeEventListener('click', onToggle);
+            hd.removeEventListener('keydown', onKey);
             delete box.dataset.stxAdvFold;
         }
         ui.advHeaders = null;
@@ -708,7 +733,7 @@ function syncAdvPopup() {
     for (const { sec, hd } of ui.advHeaders || []) {
         const meta = hd.querySelector('.stx-adv-meta');
         if (!meta) continue;
-        const field = $id(sec.field);
+        const field = $id(sec.field) || (sec.fallbackField ? $id(sec.fallbackField) : null);
         if (sec.kind === 'slider') {
             const v = parseFloat(field?.value ?? '0.5');
             const pct = Number.isFinite(v) ? Math.round(v * 100) : 50;
