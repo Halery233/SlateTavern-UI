@@ -6,7 +6,7 @@ import { openMenu } from './menu.js';
 import { confirmDialog, promptDialog } from './dialog.js';
 import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
 import {
-    ctx, h, guard, toast, fmtTime, ageDays, summary, stem, thumb, charIndex, clickSt, toDate, fmtNum,
+    ctx, h, guard, toast, fmtTime, ageDays, summary, lastSentence, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
     deleteGroupEntry, inspectCharacterWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
     modCombo, isTauri, isCompact, isPhone, uiZoom, avatarColor, initials, flag,
@@ -363,7 +363,19 @@ function enrich(list) {
             if (!ch) continue;
             e.name = ch.name;
         }
-        e.text = ST_EMPTY.has(String(e.mes ?? '').trim()) ? '' : summary(e.mes);
+        e.chatTitle = chatDisplayTitle(e.file_name, e.name);
+        e.displayName = e.chatTitle || e.name;
+        let previewRaw = ST_EMPTY.has(String(e.mes ?? '').trim()) ? '' : e.mes;
+        if (isChatActive(e) && Array.isArray(c.chat) && c.chat.length) {
+            for (let i = c.chat.length - 1; i >= 0; i--) {
+                const m = c.chat[i];
+                if (m && !m.is_system && String(m.mes || '').trim()) {
+                    previewRaw = m.mes;
+                    break;
+                }
+            }
+        }
+        e.text = previewRaw ? lastSentence(previewRaw) : '';
         e.pinned = isPinned(e);
         out.push(e);
     }
@@ -415,7 +427,7 @@ function renderChats(frag) {
         return;
     }
 
-    const filtered = recent.filter(e => matchesFilter(e.name, e.text, e.file_name));
+    const filtered = recent.filter(e => matchesFilter(e.displayName, e.name, e.text, e.file_name));
     if (!filtered.length) {
         frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的对话' : '还没有对话记录'));
         return;
@@ -425,7 +437,7 @@ function renderChats(frag) {
     const sorted = filtered.slice().sort((a, b) => {
         if (Number(b.pinned) !== Number(a.pinned)) return Number(b.pinned) - Number(a.pinned);
         if (sortMode === 'messages') return (Number(b.chat_items || 0) - Number(a.chat_items || 0)) || byLastMes(a, b);
-        if (sortMode === 'name') return String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN');
+        if (sortMode === 'name') return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''), 'zh-CN');
         return byLastMes(a, b);
     });
 
@@ -454,7 +466,7 @@ function renderChats(frag) {
 
             const body = h('div', 'stx-row-body');
             const top = h('div', 'stx-row-top');
-            top.append(h('span', 'stx-row-name', e.name));
+            top.append(h('span', 'stx-row-name', e.displayName || e.name));
             if (e.pinned) {
                 const p = h('span', 'stx-row-pin');
                 p.innerHTML = icon('pin', 11);
@@ -462,7 +474,8 @@ function renderChats(frag) {
             }
             top.append(h('span', 'stx-row-time', fmtTime(e.last_mes)));
 
-            const sub = h('div', 'stx-row-sub', e.text || (e.chat_items ? `${fmtNum(e.chat_items)} 条消息` : '空对话'));
+            const preview = e.text || (e.chat_items ? `${fmtNum(e.chat_items)} 条消息` : '空对话');
+            const sub = h('div', 'stx-row-sub', e.chatTitle ? `${e.name} · ${preview}` : preview);
             body.append(top, sub);
 
             const more = h('button', 'stx-ib stx-row-more');
@@ -748,8 +761,14 @@ function openChatContextMenu(anchor, entry) {
                     confirmText: '保存',
                 });
                 if (!next || next.trim() === stem(entry.file_name)) return;
+                const clean = next.trim();
+                const wasPinned = isPinned(entry);
                 try {
-                    await renameEntry(entry, next.trim());
+                    await renameEntry(entry, clean);
+                    if (wasPinned) {
+                        setPinned(entry, false);
+                        setPinned({ ...entry, file_name: `${clean}.jsonl` }, true);
+                    }
                     toast('success', '已重命名对话');
                     await refresh({ hold: false });
                 } catch (err) {
@@ -765,7 +784,7 @@ function openChatContextMenu(anchor, entry) {
             onSelect: async () => {
                 const ok = await confirmDialog({
                     title: '删除对话',
-                    message: `确定要删除「${entry.name}」的该聊天记录吗？删除后无法恢复。`,
+                    message: `确定要删除「${entry.displayName || entry.name}」的该聊天记录吗？删除后无法恢复。`,
                     confirmText: '删除',
                     danger: true,
                 });

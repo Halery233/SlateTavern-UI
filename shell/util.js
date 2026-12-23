@@ -182,6 +182,24 @@ export function stem(fileName) {
     return String(fileName || '').replace(/\.jsonl$/i, '');
 }
 
+const ST_DEFAULT_STAMP = /^\d{4}-\d{2}-\d{2}\s*@\d{1,2}h\s*\d{1,2}m(?:\s*\d{1,2}s)?(?:\s*\d{1,4}ms)?(?:\s*\(\d+\))?$/i;
+const ST_DEFAULT_GROUP_ID = /^(?:\d{10,16}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+/** Returns user-customized chat title if renamed, or '' when fileName is ST's auto-generated default. */
+export function chatDisplayTitle(fileName, ownerName = '') {
+    const s = stem(fileName).trim();
+    const owner = String(ownerName || '').trim();
+    if (!s || (owner && s === owner)) return '';
+    if (ST_DEFAULT_STAMP.test(s) || ST_DEFAULT_GROUP_ID.test(s)) return '';
+    if (owner) {
+        const dashMatch = s.match(/^(.+?)\s*-\s*(\d{4}-\d{2}-\d{2}\s*@\d{1,2}h\s*\d{1,2}m.*)$/i);
+        if (dashMatch && dashMatch[1].trim() === owner && ST_DEFAULT_STAMP.test(dashMatch[2].trim())) {
+            return '';
+        }
+    }
+    return s;
+}
+
 export function summary(text, max = 90) {
     const s = String(text ?? '')
         .replace(/<UpdateVariable[\s\S]*?(<\/UpdateVariable>|$)/gi, ' ')
@@ -196,6 +214,54 @@ export function summary(text, max = 90) {
         .replace(/\s+/g, ' ')
         .trim();
     return s.length > max ? s.slice(0, max) + '…' : s;
+}
+
+/** Extract the last meaningful complete sentence from a message (or ST's truncated tail snippet). */
+export function lastSentence(text, max = 90) {
+    const cleaned = String(text ?? '')
+        .replace(/<UpdateVariable[\s\S]*?(<\/UpdateVariable>|$)/gi, '\n')
+        .replace(/<thinking[\s\S]*?(<\/thinking>|$)/gi, '\n')
+        .replace(/<details[\s\S]*?(<\/details>|$)/gi, '\n')
+        .replace(/<!--[\s\S]*?(-->|$)/g, ' ')
+        .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '\n')
+        .replace(/```[\s\S]*?(```|$)/g, '\n')
+        .replace(/\[\s*\{\s*"op"\s*:[\s\S]*$/g, '\n')
+        .replace(/<(?:br\s*\/?|\/p|\/div|\/li|\/h[1-6])>/gi, '\n')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"')
+        .replace(/[*_~`#>|]+/g, '')
+        .replace(/[ \t\r]+/g, ' ');
+
+    const rawLines = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+    if (!rawLines.length) return '';
+
+    const parts = [];
+    for (const line of rawLines) {
+        const segs = line.match(/[^。！？!?]+[。！？!?]+[”’"'」』）】)）]*/g);
+        if (segs) {
+            let consumed = 0;
+            for (const seg of segs) {
+                const t = seg.trim();
+                if (t) parts.push(t);
+                consumed += seg.length;
+            }
+            const tail = line.slice(consumed).trim();
+            if (tail) parts.push(tail);
+        } else {
+            parts.push(line);
+        }
+    }
+
+    // Drop ST's leading truncated fragment ("...半截话") when a complete sentence follows
+    while (parts.length > 1 && /^(?:\.{2,}|…)/.test(parts[0])) parts.shift();
+    if (!parts.length) return '';
+
+    let out = parts[parts.length - 1].replace(/^(?:\.{2,}|…)\s*/, '').trim();
+    if (out.length < 12 && parts.length > 1) {
+        const prev = parts[parts.length - 2].replace(/^(?:\.{2,}|…)\s*/, '').trim();
+        if (prev) out = `${prev} ${out}`;
+    }
+    return out.length > max ? out.slice(0, max) + '…' : out;
 }
 
 export function thumb(type, file) {

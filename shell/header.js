@@ -5,6 +5,7 @@ import { openMenu } from './menu.js';
 import {
     ctx, h, guard, flag, fmtTime, fmtNum, clickSt, openEntry, openSettings,
     setInspector, getInspector, openPalette, modCombo, isPhone, getStBookmarks,
+    getCurrentChatId, chatDisplayTitle,
 } from './util.js';
 import { getRecent, isLoaded, byLastMes, avatarEl } from './sidebar.js';
 
@@ -169,12 +170,17 @@ export function updateTitle() {
         avItem = { avatar: ch?.avatar, name };
     }
     avBox.replaceChildren(avatarEl(avItem, 24));
-    header.querySelector('.stx-title-name').textContent = name || '未选择对话';
+    const chatTitle = chatDisplayTitle(getCurrentChatId(), name);
+    header.querySelector('.stx-title-name').textContent = chatTitle || name || '未选择对话';
 
     const world = c.chatMetadata?.world_info || charWorld(c);
     const count = Array.isArray(c.chat) ? c.chat.length : 0;
     const subEl = header.querySelector('.stx-title-sub');
-    subEl.textContent = generating ? '正在生成回复…' : `${fmtNum(count)} 条消息${world ? ` · ${world}` : ''}`;
+    const subParts = [];
+    if (chatTitle && name) subParts.push(name);
+    subParts.push(`${fmtNum(count)} 条消息`);
+    if (world) subParts.push(world);
+    subEl.textContent = generating ? '正在生成回复…' : subParts.join(' · ');
     subEl.classList.toggle('is-gen', generating);
 
     header.querySelector('[data-act="wi"]')?.classList.toggle('has-data', !!world);
@@ -205,8 +211,9 @@ export function renderWelcome() {
             card.type = 'button';
             card.dataset.idx = String(all.indexOf(e));
             const head = h('div', 'stx-wel-card-head');
-            head.append(avatarEl(e, 32), h('span', 'stx-row-name', e.name), h('span', 'stx-row-time', fmtTime(e.last_mes)));
-            card.append(head, h('div', 'stx-wel-card-text', e.text || `${fmtNum(e.chat_items || 0)} 条消息`));
+            head.append(avatarEl(e, 32), h('span', 'stx-row-name', e.displayName || e.name), h('span', 'stx-row-time', fmtTime(e.last_mes)));
+            const preview = e.text || `${fmtNum(e.chat_items || 0)} 条消息`;
+            card.append(head, h('div', 'stx-wel-card-text', e.chatTitle ? `${e.name} · ${preview}` : preview));
             frag.append(card);
         }
     }
