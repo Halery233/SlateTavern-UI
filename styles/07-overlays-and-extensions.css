@@ -2974,8 +2974,8 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         top: -42px;
     }
 
-    /* Phone Composer (Plan B): unified compact 2-row card — 100% full-width input on Row 1,
-       action bar ([+][🪄] ... [ext][➤]) on Row 2, matching Claude App & desktop SlateTavern. */
+    /* Phone Composer (Plan A): compact 44px single-row capsule when empty,
+       auto-expanding to full-width 2-row card as soon as text is entered. */
     html body.stx-shell:not(#_):not(#__) #form_sheld {
         padding: 4px 10px calc(12px + env(safe-area-inset-bottom, 0px)) 10px !important;
         background: linear-gradient(to bottom, transparent 0%, var(--stx-bg-canvas) 45%) !important;
@@ -2983,6 +2983,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #send_form {
         gap: 5px !important;
     }
+    /* Filled state: full-width 2-row card (zero wasted side pillars) */
     html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
         grid-template-columns: auto minmax(0, 1fr) auto !important;
         grid-template-rows: auto auto !important;
@@ -3018,17 +3019,6 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell:not(#_):not(#__) #send_textarea.tt-chat-input--has-expand {
         padding-right: 28px !important;
     }
-    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #send_textarea {
-        height: 28px !important;
-        overflow-y: hidden !important;
-    }
-    html body.stx-shell:not(#_):not(#__) #send_textarea::placeholder {
-        font-size: 14.5px !important;
-        line-height: 22px !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-    }
     html body.stx-shell:not(#_):not(#__) #rightSendForm {
         grid-column: 3 !important;
         grid-row: 2 !important;
@@ -3037,6 +3027,34 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         min-height: 32px !important;
         align-items: center !important;
         gap: 5px !important;
+    }
+    /* Empty state: ultra-compact single-row pill (44px) for maximum reading area */
+    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #nonQRFormItems {
+        grid-template-rows: auto !important;
+        row-gap: 0 !important;
+        column-gap: 4px !important;
+        padding: 6px !important;
+        border-radius: 22px !important;
+        min-height: 44px !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #leftSendForm {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #send_textarea {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 5px 6px !important;
+        overflow-y: hidden !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) #rightSendForm {
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #send_form:not(.stx-has-text) .tt-chat-input-expand-corner {
+        display: none !important;
     }
     html body.stx-shell #stx-plus,
     html body.stx-shell #extensionsMenuButton {
