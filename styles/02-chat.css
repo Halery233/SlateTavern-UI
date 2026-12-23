@@ -98,18 +98,25 @@ html body.stx-shell #chat > .mes .avatar img {
     border-radius: 0 !important;
 }
 
-/* Large Square Avatar Mode */
+/* Large Uncropped Avatar Mode (preserves original aspect ratio) */
 html body.stx-shell[data-stx-avatar="large"] #chat > .mes .mesAvatarWrapper {
-    margin-right: 16px !important;
+    margin-right: 18px !important;
 }
 html body.stx-shell[data-stx-avatar="large"] #chat > .mes .avatar {
-    width: 56px !important;
-    height: 56px !important;
-    min-width: 56px !important;
-    max-width: 56px !important;
-    border-radius: 11px !important;
+    width: 84px !important;
+    height: auto !important;
+    min-width: 84px !important;
+    max-width: 84px !important;
+    max-height: 156px !important;
+    border-radius: 12px !important;
     border-color: var(--stx-border-strong) !important;
     box-shadow: var(--stx-sh-sm) !important;
+}
+html body.stx-shell[data-stx-avatar="large"] #chat > .mes .avatar img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 156px !important;
+    object-fit: contain !important;
 }
 
 /* Hero Editorial Arch Fade Avatar Mode (soft arch top backdrop + centered bookplate header) */
@@ -127,13 +134,13 @@ html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:n
     box-sizing: border-box !important;
     z-index: 0 !important;
     overflow: hidden !important;
-    border-radius: 50% 50% 0 0 / 68px 68px 0 0 !important;
+    border-radius: 14px 14px 0 0 !important;
     pointer-events: none !important;
 }
 html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes[is_user="true"]:not(.smallSysMes):not(.stx-cont) .mesAvatarWrapper {
     height: 224px !important;
     padding-bottom: 64px !important;
-    border-radius: 50% 50% 0 0 / 52px 52px 0 0 !important;
+    border-radius: 14px 14px 0 0 !important;
 }
 html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .avatar {
     position: absolute !important;
@@ -225,16 +232,18 @@ html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:n
     text-shadow: 0 1px 10px var(--stx-bg-canvas) !important;
 }
 html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mes_buttons {
-    margin-left: 0 !important;
-    justify-content: center !important;
-    gap: 6px !important;
+    width: 100% !important;
+    margin-left: auto !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
 }
 html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .extraMesButtons {
-    justify-content: center !important;
+    justify-content: flex-end !important;
 }
 html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars):not(#_):not(#__) #chat > .mes:not(.smallSysMes):not(.stx-cont) .mes_edit_buttons {
-    margin: 2px auto 0 !important;
-    justify-content: center !important;
+    width: 100% !important;
+    margin: 2px 0 0 auto !important;
+    justify-content: flex-end !important;
 }
 html body.stx-shell[data-stx-avatar="hero"]:not(.hideChatAvatars) #chat > .mes:not(.smallSysMes):not(.stx-cont) .ch_name::after {
     content: "✦";

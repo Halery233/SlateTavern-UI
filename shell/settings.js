@@ -657,7 +657,7 @@ function renderLookPage(body) {
                     <input type="checkbox" data-check="indent" ${a.indent ? 'checked' : ''}>
                 </div>
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">头像大小<small>标准小头像、大方格头像，或顶部满宽背景淡出</small></div>
+                    <div class="stx-set-lab">头像大小<small>标准小头像、原比例大头像，或顶部背景淡出</small></div>
                     <div class="stx-seg-inline" data-bind="avatarSize">
                         ${AVATAR_SIZES.map(m => `<button type="button" data-val="${m.id}" class="${a.avatarSize === m.id ? 'is-active' : ''}">${m.name}</button>`).join('')}
                     </div>
