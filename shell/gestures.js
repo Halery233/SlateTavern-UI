@@ -13,8 +13,13 @@ let mounted = false;
 let origHandleBack = null;
 let wrappedHandleBack = null;
 let lastRootBackAt = 0;
+let swipeGuard = null;
 
 const NATIVE_POPUP_SELECTOR = 'dialog.popup[open], .TH-popup, #dialogue_popup[style*="display: block"], #completion_prompt_manager_popup[style*="display: block"], #character_popup[style*="display: block"], #select_chat_popup[style*="display: block"]';
+// SillyTavern's RossAscends-mods.js checks `$(e.target).closest('.last_mes') !== null`
+// (which is always truthy in jQuery), so horizontal swipes anywhere inside #sheld—including
+// scrolling the Quick Reply bar (#qr--bar) or composer—mistakenly trigger swipe-reply/greeting!
+const SWIPE_GUARD_SELECTOR = '#form_sheld, #qr--bar, #qr-bar, #send_form, #stx-header, #stx-welcome, .stx-menu, .stx-dock, pre, table';
 
 // One-time migration: older SlateTavern versions (<= 0.4.22) disabled `power_user.gestures`
 // in memory, which ST could persist to settings.json on the next save. Restore it once so
@@ -142,10 +147,32 @@ function uninstallBackHook() {
     lastRootBackAt = 0;
 }
 
+function installSwipeGuard() {
+    if (swipeGuard) return;
+    swipeGuard = e => {
+        if (!mounted) return;
+        const el = e.target instanceof Element ? e.target : e.target?.parentElement;
+        if (el?.closest?.(SWIPE_GUARD_SELECTOR)) {
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+        }
+    };
+    document.addEventListener('swiped-left', swipeGuard, true);
+    document.addEventListener('swiped-right', swipeGuard, true);
+}
+
+function uninstallSwipeGuard() {
+    if (!swipeGuard) return;
+    document.removeEventListener('swiped-left', swipeGuard, true);
+    document.removeEventListener('swiped-right', swipeGuard, true);
+    swipeGuard = null;
+}
+
 export function mount(api) {
     unmount();
     mounted = true;
     restoreNativeStGesturesOnce();
+    installSwipeGuard();
     installBackHook(api);
     if (!wrappedHandleBack && window.__TAURITAVERN_MAIN_READY__?.then) {
         window.__TAURITAVERN_MAIN_READY__.then(() => installBackHook(api)).catch(() => {});
@@ -154,5 +181,6 @@ export function mount(api) {
 
 export function unmount() {
     mounted = false;
+    uninstallSwipeGuard();
     uninstallBackHook();
 }

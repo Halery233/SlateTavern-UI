@@ -321,16 +321,32 @@ html body.stx-shell .stx-pal-foot > span {
 /* ----------------------------------------------------------------------------
    3. Native ST Dialogs, Popups, Toastr & Select2
    ---------------------------------------------------------------------------- */
-html body.stx-shell dialog.popup,
-html body.stx-shell #dialogue_popup,
-html body.stx-shell #select_chat_popup,
-html body.stx-shell #character_popup {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:not(.transparent_dialogue_popup),
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup[open]:not(.transparent_dialogue_popup),
+html body.stx-shell:not(#_):not(#__) #dialogue_popup,
+html body.stx-shell:not(#_):not(#__) #select_chat_popup,
+html body.stx-shell:not(#_):not(#__) #character_popup {
     background: var(--stx-bg-surface) !important;
+    background-color: var(--stx-bg-surface) !important;
+    background-image: none !important;
     color: var(--stx-text-1) !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup:not(.transparent_dialogue_popup),
+html body.stx-shell:not(#_):not(#__) #dialogue_popup,
+html body.stx-shell:not(#_):not(#__) #select_chat_popup,
+html body.stx-shell:not(#_):not(#__) #character_popup {
     border: 1px solid var(--stx-border-strong) !important;
     border-radius: var(--stx-r-modal) !important;
     box-shadow: var(--stx-sh-lg) !important;
     font-family: var(--stx-font) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup:not(.transparent_dialogue_popup) :is(.popup-body, .popup-content, .popup-controls) {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
@@ -515,10 +531,19 @@ html body.stx-shell:not(#_):not(#__) dialog.popup .popup-body {
 }
 html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content {
     color: var(--stx-text-1) !important;
+    text-shadow: none !important;
     font-size: var(--stx-ui-size);
     overflow-y: auto;
     scrollbar-width: none;
     padding: 2px 2px 4px;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-inputs {
+    opacity: 1 !important;
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content label.checkbox_label > small {
+    color: var(--stx-text-2) !important;
+    opacity: 1 !important;
 }
 html body.stx-shell:not(#_):not(#__) dialog.popup .popup-content::-webkit-scrollbar {
     display: none;
@@ -713,9 +738,10 @@ html body.stx-shell:not(#_):not(#__) dialog.popup label.checkbox_label > input[t
     margin-right: 0 !important;
 }
 
-html body.stx-shell dialog.popup::backdrop {
+html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup::backdrop {
     background: var(--stx-bg-backdrop) !important;
     backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
 /* Legacy #shadow_popup & #dialogue_popup */
