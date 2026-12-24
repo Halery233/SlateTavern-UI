@@ -349,7 +349,7 @@ html body.stx-shell #chat > .mes .ch_name {
     min-height: 24px;
 }
 
-html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.timestamp_icon, .fa-question, .mes_prompt, .mes_itemization) {
+html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.timestamp-icon, .timestamp_icon, .fa-question, .mes_prompt, .mes_itemization) {
     color: var(--stx-text-3) !important;
     font-size: 11px !important;
     opacity: 0.65 !important;

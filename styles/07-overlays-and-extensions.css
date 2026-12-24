@@ -3074,8 +3074,8 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         gap: 4px 6px !important;
         align-items: center !important;
     }
-    /* Mobile has no hover tooltip for ST's model icon (.timestamp_icon / '?') */
-    html body.stx-shell:not(#_):not(#__) #chat > .mes .timestamp_icon {
+    /* Mobile has no hover tooltip for ST's model icon (.timestamp-icon / '?') */
+    html body.stx-shell:not(#_):not(#__) #chat > .mes :is(.timestamp-icon, .timestamp_icon) {
         display: none !important;
     }
     html body.stx-shell #chat > .mes .ch_name > .flex-container:first-child {
@@ -5108,10 +5108,12 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
 }
 
 /* Mobile touch-drag safety: prevent Android WebView native text selection / callout
-   from hijacking long-press drag-to-reorder handles in ST & third-party extensions */
+   from hijacking long-press drag-to-reorder handles in ST & third-party extensions.
+   IMPORTANT: Never put `touch-action: none` on `.ui-sortable-handle` because jQuery UI
+   attaches `.ui-sortable-handle` to entire `<li>` rows (e.g. #completion_prompt_manager_list),
+   which blocks vertical touch scrolling in the middle of the Presets panel! */
 html body.stx-shell :is(
     .drag-handle,
-    .ui-sortable-handle,
     .sortable-handle,
     .TH-handle,
     [class*="drag-handle"],
@@ -5121,6 +5123,9 @@ html body.stx-shell :is(
     user-select: none !important;
     -webkit-touch-callout: none !important;
     touch-action: none !important;
+}
+html body.stx-shell #completion_prompt_manager_list li.completion_prompt_manager_prompt {
+    touch-action: pan-y;
 }
 html body.stx-shell [draggable="true"] {
     -webkit-user-select: none;
