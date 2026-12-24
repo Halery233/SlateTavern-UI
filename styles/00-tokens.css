@@ -12,6 +12,11 @@
     initial-value: 136px;
 }
 
+html.stx-html {
+    --stx-ui-scale: 1;
+    --stx-ui-scale-inv: 1;
+}
+
 @font-face {
     font-family: "STX Inter";
     src: url("../fonts/inter-var.woff2") format("woff2");

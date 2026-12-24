@@ -144,13 +144,21 @@ export function setUiScale(pct) {
 
 function applyUiScale(pct) {
     const rootEl = document.documentElement;
+    const prev = rootEl.style.zoom || '';
     if (pct !== 100) {
         const z = String(pct / 100);
+        const inv = String(Number((100 / pct).toFixed(6)));
         rootEl.style.zoom = z;
         rootEl.style.setProperty('--stx-ui-scale', z);
+        rootEl.style.setProperty('--stx-ui-scale-inv', inv);
+        document.body.dataset.stxZoomed = '1';
+        if (prev !== z) window.dispatchEvent(new Event('resize'));
     } else {
         rootEl.style.removeProperty('zoom');
         rootEl.style.removeProperty('--stx-ui-scale');
+        rootEl.style.removeProperty('--stx-ui-scale-inv');
+        delete document.body.dataset.stxZoomed;
+        if (prev !== '') window.dispatchEvent(new Event('resize'));
     }
 }
 
@@ -262,12 +270,13 @@ export function applyAppearance() {
 
 export function clearAppearance() {
     const b = document.body;
-    for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxMeta', 'stxWallpaper', 'stxIndent']) delete b.dataset[k];
+    for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxAvatar', 'stxMeta', 'stxWallpaper', 'stxIndent', 'stxZoomed']) delete b.dataset[k];
     for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w']) {
         b.style.removeProperty(p);
     }
     document.documentElement.style.removeProperty('zoom');
     document.documentElement.style.removeProperty('--stx-ui-scale');
+    document.documentElement.style.removeProperty('--stx-ui-scale-inv');
 }
 
 export function setAppearance(key, value) {

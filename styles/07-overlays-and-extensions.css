@@ -2147,6 +2147,21 @@ html body.stx-shell #extensions_settings #prompt_template_settings label.flex-co
 /* TavernHelper / 酒馆助手 popups keep their native z-index (10000 above 9999 backdrop),
    which is naturally above our shell modal (3002) and palette (3080). Do NOT lower it! */
 
+/* Counteract html.style.zoom on third-party body-level floating orbs & overlays
+   so plugins computing fixed coordinates from window.innerWidth / clientX
+   never get pushed off the right/bottom edge on scaled PC screens. */
+html body.stx-shell[data-stx-zoomed="1"] > :not(
+    #bg1, #bg_custom, #bg_tabs,
+    #top-bar, #top-settings-holder, #sheld, #movingDivs,
+    #shadow_popup, #dialogue_popup, #shadow_select_chat_popup, #select_chat_popup, #character_popup,
+    #toast-container, #curtain, #preloader, #loading_spinner, #loading_screen,
+    #drag_drop_overlay, #world_popup, #completion_prompt_manager_popup, #extensionsMenu,
+    [id^="stx-"], dialog, .select2-container, .zoomed_avatar, .tippy-box, [data-tippy-root],
+    script, style, link, template, noscript, svg
+) {
+    zoom: var(--stx-ui-scale-inv);
+}
+
 /* Desktop hides mobile-only Dock, mobile header icons, and Mobile Worldbook Select trigger */
 html body.stx-shell #stx-mobile-dock,
 html body.stx-shell .stx-mobile-menu-ic,
