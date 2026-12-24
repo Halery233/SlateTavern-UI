@@ -343,6 +343,7 @@ html body.stx-shell .stx-set-nav-list {
 /* Keep closed / jQuery-animating native drawers off-stage without overriding `display`
    so ST never flashes raw vanilla drawer chrome during open/close/switch transitions. */
 html body.stx-shell #top-settings-holder .drawer-content:not(.openDrawer):not(#right-nav-panel) {
+    display: none !important;
     position: fixed !important;
     left: -9999px !important;
     top: 0 !important;

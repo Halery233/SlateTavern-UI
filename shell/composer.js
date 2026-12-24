@@ -63,16 +63,20 @@ export function mount() {
         const nearBottom = () => chat.scrollHeight - chat.scrollTop - chat.clientHeight < 28;
         ro = new ResizeObserver(entries => {
             const rawH = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize || 0);
-            if (rawH > 0 && rawH === lastDockH) return;
+            if (rawH > 0 && Math.abs(rawH - lastDockH) < 2) return;
             if (roRaf) return;
             roRaf = requestAnimationFrame(() => {
                 roRaf = 0;
                 const px = Math.round(rawH || fs.getBoundingClientRect().height);
-                if (!px || px === lastDockH) return;
-                lastDockH = px;
+                if (!px || Math.abs(px - lastDockH) < 2) return;
                 const atBottom = nearBottom();
+                lastDockH = px;
                 chat.style.setProperty('--stx-dock-h', `${px}px`);
-                if (atBottom) chat.scrollTop = chat.scrollHeight;
+                if (atBottom) {
+                    requestAnimationFrame(() => {
+                        if (chat.isConnected) chat.scrollTop = chat.scrollHeight;
+                    });
+                }
             });
         });
         ro.observe(fs);

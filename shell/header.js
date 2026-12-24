@@ -194,7 +194,7 @@ function greeting() {
 }
 
 export function renderWelcome() {
-    if (!welcome) return;
+    if (!welcome || !flag.has('stx-welcome')) return;
     welcome.querySelector('.stx-wel-title').textContent = greeting();
     const grid = welcome.querySelector('.stx-wel-grid');
     const all = getRecent();

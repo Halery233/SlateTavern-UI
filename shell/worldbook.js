@@ -472,13 +472,18 @@ export function mount() {
         pickBtn.addEventListener('click', onPickClick);
         editorSelect.after(pickBtn);
 
+        let selRaf = 0;
+        const scheduleSelLabel = () => {
+            if (selRaf) return;
+            selRaf = requestAnimationFrame(() => { selRaf = 0; syncPickLabel(); });
+        };
         const $ = window.jQuery;
-        if ($) $(editorSelect).on('change.stxwb', syncPickLabel);
-        else editorSelect.addEventListener('change', syncPickLabel);
-        const selMo = new MutationObserver(syncPickLabel);
+        if ($) $(editorSelect).on('change.stxwb', scheduleSelLabel);
+        else editorSelect.addEventListener('change', scheduleSelLabel);
+        const selMo = new MutationObserver(scheduleSelLabel);
         selMo.observe(editorSelect, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
         syncPickLabel();
-        selectCtl = { pickBtn, onPickClick, syncPickLabel, selMo, $ };
+        selectCtl = { pickBtn, onPickClick, syncPickLabel: scheduleSelLabel, selMo, $ };
 
         moreBtn = guard(h('button', 'stx-wb-more', '操作'));
         moreBtn.type = 'button';
@@ -621,19 +626,24 @@ export function mount() {
         selector.classList.add('stx-wi-active-open');
         selector.prepend(btn);
         requestAnimationFrame(syncSearchLock);
+        let activeRaf = 0;
+        const scheduleActive = () => {
+            if (activeRaf) return;
+            activeRaf = requestAnimationFrame(() => { activeRaf = 0; updateActive(); });
+        };
         const $ = window.jQuery;
         if ($) {
-            $(books).on('change.stxwb input.stxwb select2:select.stxwb select2:unselect.stxwb select2:clear.stxwb', updateActive);
+            $(books).on('change.stxwb input.stxwb select2:select.stxwb select2:unselect.stxwb select2:clear.stxwb', scheduleActive);
             $(books).on('select2:open.stxwb', onS2Open);
             $(books).on('select2:close.stxwb', onS2Close);
         } else {
-            books.addEventListener('change', updateActive);
-            books.addEventListener('input', updateActive);
+            books.addEventListener('change', scheduleActive);
+            books.addEventListener('input', scheduleActive);
         }
-        const activeMo = new MutationObserver(updateActive);
+        const activeMo = new MutationObserver(scheduleActive);
         activeMo.observe(books, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
         updateActive();
-        activeCtl = { btn, toggleActive, updateActive, activeMo, onSelectorPointerDown, getSearchField, $ };
+        activeCtl = { btn, toggleActive, updateActive: scheduleActive, activeMo, onSelectorPointerDown, getSearchField, $ };
     }
 
     // 3. Per-entry Strategy Labels + Mobile Collapsed Summary Rows + Entry Overflow Menu + Collapsible Filters

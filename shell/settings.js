@@ -663,9 +663,12 @@ function renderLookPage(body) {
                     </div>
                 </div>
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">消息元信息与操作<small>楼层、Token 统计与操作按钮的显示方式</small></div>
+                    <div class="stx-set-lab">消息元信息与操作<small>${phone ? '楼层号、生成耗时与 Token 统计的显示范围' : '楼层、Token 统计与操作按钮的显示方式'}</small></div>
                     <div class="stx-seg-inline" data-bind="meta">
-                        ${META_MODES.map(m => `<button type="button" data-val="${m.id}" class="${a.meta === m.id ? 'is-active' : ''}">${m.name}</button>`).join('')}
+                        ${META_MODES.map(m => {
+                            const lbl = phone ? (m.id === 'hover' ? '仅最新条' : m.id === 'always' ? '全部显示' : m.name) : m.name;
+                            return `<button type="button" data-val="${m.id}" class="${a.meta === m.id ? 'is-active' : ''}">${lbl}</button>`;
+                        }).join('')}
                     </div>
                 </div>
             </div>
