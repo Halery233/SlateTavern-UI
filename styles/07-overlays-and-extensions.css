@@ -3587,8 +3587,33 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #completion_prompt_manager_list {
         padding: 2px !important;
     }
+    /* Mobile Presets list: hide per-row Token column & tighten left/right gaps so prompt titles get max width */
+    html body.stx-shell #completion_prompt_manager_list .prompt_manager_prompt_tokens,
+    html body.stx-shell #completion_prompt_manager_list #completion_prompt_manager_list_head > :last-child:not(:first-child) {
+        display: none !important;
+    }
     html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt {
+        display: flex !important;
+        align-items: center !important;
         padding: 7px 6px !important;
+        column-gap: 4px !important;
+        gap: 4px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt > .drag-handle {
+        flex: 0 0 20px !important;
+        width: 20px !important;
+        min-width: 20px !important;
+        padding: 0 !important;
+    }
+    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt_name {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+    }
+    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt_controls {
+        flex: 0 0 auto !important;
+        margin-left: auto !important;
+        gap: 4px !important;
+        justify-content: flex-end !important;
     }
     /* Phone Prompt Editor Modal (#completion_prompt_manager_popup):
        full-width scrollable sheet, single-column stacked fields so Name/Role/Triggers/Position
@@ -3611,8 +3636,8 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         .completion_prompt_manager_popup_entry_form_footer,
         div:has(> #completion_prompt_manager_popup_entry_form_save)
     ) {
-        margin: 12px -14px 0 !important;
-        padding: 10px 14px 14px !important;
+        margin: 8px -14px 0 !important;
+        padding: 6px 14px 8px !important;
     }
     html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form > div,
     html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form .flex-container {
