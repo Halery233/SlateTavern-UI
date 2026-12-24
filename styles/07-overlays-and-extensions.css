@@ -3676,6 +3676,44 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: 45dvh !important;
     }
 
+    /* Phone API Connection Hub (#stx-api-hub): Plan A unified card mobile polish */
+    html body.stx-shell .stx-api-hero {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 13px;
+    }
+    html body.stx-shell .stx-api-hero-actions {
+        width: 100%;
+    }
+    html body.stx-shell .stx-api-hero-actions .stx-api-btn.is-primary {
+        flex: 1 1 auto;
+    }
+    html body.stx-shell .stx-api-profiles {
+        padding: 8px 13px;
+    }
+    html body.stx-shell .stx-api-profile-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 1px;
+    }
+    html body.stx-shell .stx-api-profile-pills::-webkit-scrollbar {
+        display: none;
+    }
+    html body.stx-shell .stx-api-pill {
+        flex: 0 0 auto;
+    }
+
+    /* Mobile TauriTavern App Assistant (#AdvancedFormatting): cleaner padding & prevent header title truncation */
+    html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer {
+        padding: 8px 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    html body.stx-shell #AdvancedFormatting header,
+    html body.stx-shell #AdvancedFormatting [class*="header"] {
+        gap: 6px !important;
+    }
+
     /* Stack Appearance rows vertically on phone (keep single checkbox rows horizontal) */
     html body.stx-shell .stx-set-row {
         flex-direction: column;

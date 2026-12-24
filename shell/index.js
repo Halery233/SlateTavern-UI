@@ -19,6 +19,7 @@ import * as keys from './keys.js';
 import * as gestures from './gestures.js';
 import * as worldbook from './worldbook.js';
 import * as prompt from './prompt.js';
+import * as apiPage from './api.js';
 import * as compat from './compat.js';
 import * as fonts from './fonts.js';
 import * as mobileDock from './mobile-dock.js';
@@ -209,6 +210,7 @@ export async function enable({ appReady = false } = {}) {
         reading.mount();
         worldbook.mount();
         prompt.mount();
+        apiPage.mount();
         compat.mount();
 
         if (reading.patchTemplate() && document.querySelector('#chat > .mes')) {
@@ -243,7 +245,7 @@ export async function enable({ appReady = false } = {}) {
         for (const t of [
             E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
             E.MAIN_API_CHANGED, E.CONNECTION_PROFILE_LOADED,
-        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
+        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); apiPage.sync(); gestures.suppressStGestures(); }));
 
         for (const t of [E.SETTINGS_LOADED, E.SETTINGS_UPDATED]) {
             listen(t, safe(() => { applyAppearance(); composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
@@ -336,6 +338,7 @@ async function onReady() {
     composer.updateModel();
     worldbook.ensureMounted();
     prompt.ensureMounted();
+    apiPage.ensureMounted();
     reading.decorate();
     updateWelcome();
     await sidebar.refresh();
@@ -372,6 +375,7 @@ export function disable({ reload = true } = {}) {
     try { compat.unmount(); } catch { /* ignore */ }
     try { worldbook.unmount(); } catch { /* ignore */ }
     try { prompt.unmount(); } catch { /* ignore */ }
+    try { apiPage.unmount(); } catch { /* ignore */ }
     try { settings.unmount(); } catch { /* ignore */ }
     try { inspector.unmount(); } catch { /* ignore */ }
     try { composer.unmount(); } catch { /* ignore */ }
