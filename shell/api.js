@@ -644,11 +644,11 @@ function buildHub() {
                     <div class="stx-api-hero-sub"></div>
                 </div>
                 <div class="stx-api-hero-actions">
-                    <button type="button" class="stx-api-btn is-primary" data-act="connect">
-                        ${icon('plug', 13)}<span>连接</span>
-                    </button>
                     <button type="button" class="stx-api-btn" data-act="test">
                         ${icon('play', 12)}<span>测试</span>
+                    </button>
+                    <button type="button" class="stx-api-btn is-primary" data-act="connect">
+                        ${icon('plug', 13)}<span>连接</span>
                     </button>
                 </div>
                 <button type="button" class="stx-api-btn is-icon stx-api-mode-btn" data-act="toggle-mode" title="切换酒馆原生表单" aria-label="切换酒馆原生表单">
