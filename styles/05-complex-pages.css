@@ -1230,25 +1230,49 @@ html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion
     color: var(--stx-text-1) !important;
     font-weight: 520;
 }
-/* Crisp full-saturation theme accent on enabled prompt toggles (override ST's washed-out 0.5 opacity) */
-html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_controls,
-html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_controls > * {
+/* Hide per-row Token ("词符") column on both PC & Mobile and push controls flush right */
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list :is(li.completion_prompt_manager_list_head, li.completion_prompt_manager_prompt) .prompt_manager_prompt_tokens {
+    display: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_invisible) {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .completion_prompt_manager_prompt_name {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+}
+/* Crisp full-saturation theme accent on enabled prompt toggles (override ST's 2-ID `span span span { opacity: 0.4 }`) */
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    gap: 8px !important;
+    justify-content: flex-end !important;
     opacity: 1 !important;
     filter: none !important;
 }
-html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .fa-toggle-on {
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls span {
+    opacity: 1 !important;
+    filter: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt :is(.prompt-manager-toggle-action.fa-toggle-on, .fa-toggle-on) {
     color: var(--stx-accent) !important;
     opacity: 1 !important;
     filter: none !important;
 }
-html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .fa-toggle-off {
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt :is(.prompt-manager-toggle-action.fa-toggle-off, .fa-toggle-off) {
     color: var(--stx-text-3) !important;
-    opacity: 0.85 !important;
+    opacity: 0.72 !important;
     filter: none !important;
 }
-html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion_prompt_manager_prompt_controls :is(.fa-pencil, .fa-link-slash, .fa-magnifying-glass, .fa-ellipsis-vertical) {
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls :is(.fa-pencil, .fa-link-slash, .fa-magnifying-glass, .fa-ellipsis-vertical) {
     color: var(--stx-text-2) !important;
-    opacity: 0.85 !important;
+    opacity: 0.72 !important;
+}
+html body.stx-shell:not(#_):not(#__) #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt .prompt_manager_prompt_controls :is(.fa-pencil, .fa-link-slash, .fa-magnifying-glass, .fa-ellipsis-vertical):hover {
+    color: var(--stx-text-1) !important;
+    opacity: 1 !important;
 }
 
 /* Prompt Editor Modal (#completion_prompt_manager_popup) */
@@ -1460,11 +1484,15 @@ html body.stx-shell .stx-api-card {
     overflow: visible;
 }
 html body.stx-shell .stx-api-hero {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     padding: 14px 16px;
+}
+html body.stx-shell .stx-api-mode-btn {
+    flex-shrink: 0;
 }
 html body.stx-shell .stx-api-hero-main {
     min-width: 0;
@@ -1583,7 +1611,7 @@ html body.stx-shell .stx-api-btn[hidden] {
     display: none !important;
 }
 
-/* Integrated Profile Strip inside Master Card */
+/* Integrated Profile Selector Bar inside Master Card */
 html body.stx-shell .stx-api-profiles {
     padding: 9px 16px;
     border-top: 1px solid var(--stx-border-subtle);
@@ -1591,40 +1619,47 @@ html body.stx-shell .stx-api-profiles {
     border-radius: 0 0 calc(var(--stx-r-card) - 1px) calc(var(--stx-r-card) - 1px);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
 }
 html body.stx-shell .stx-api-profiles[hidden] {
     display: none !important;
-}
-html body.stx-shell .stx-api-profiles-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    flex: 1 1 auto;
 }
 html body.stx-shell .stx-api-profiles-title {
     font-size: 12px;
     font-weight: 560;
     color: var(--stx-text-3);
     flex-shrink: 0;
+    white-space: nowrap;
+}
+html body.stx-shell .stx-api-profile-select {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+html body.stx-shell .stx-api-profile-btn {
+    height: 30px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+    border-radius: 8px !important;
+    background: var(--stx-bg-card) !important;
 }
 html body.stx-shell .stx-api-manage-wrap {
     position: relative;
+    flex-shrink: 0;
 }
 html body.stx-shell .stx-api-manage-btn {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 26px;
-    padding: 0 9px;
-    border-radius: 7px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
     border: 1px solid var(--stx-border);
-    background: var(--stx-bg-subtle);
+    background: var(--stx-bg-card);
     color: var(--stx-text-2);
     font-size: 12px;
     font-weight: 540;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
 }
 html body.stx-shell .stx-api-manage-btn:hover {

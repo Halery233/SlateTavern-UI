@@ -3587,16 +3587,9 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #completion_prompt_manager_list {
         padding: 2px !important;
     }
-    /* Mobile Presets list: hide per-row Token column & tighten left/right gaps so prompt titles get max width */
-    html body.stx-shell #completion_prompt_manager_list .prompt_manager_prompt_tokens,
-    html body.stx-shell #completion_prompt_manager_list #completion_prompt_manager_list_head > :last-child:not(:first-child) {
-        display: none !important;
-    }
-    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt {
-        display: flex !important;
-        align-items: center !important;
+    /* Mobile Presets list: tighter row padding & control gap (token column already hidden globally) */
+    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt:not(.completion_prompt_manager_prompt_invisible) {
         padding: 7px 6px !important;
-        column-gap: 4px !important;
         gap: 4px !important;
     }
     html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt > .drag-handle {
@@ -3605,15 +3598,8 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         min-width: 20px !important;
         padding: 0 !important;
     }
-    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt_name {
-        flex: 1 1 0% !important;
-        min-width: 0 !important;
-    }
-    html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt_controls {
-        flex: 0 0 auto !important;
-        margin-left: auto !important;
+    html body.stx-shell #completion_prompt_manager_list .prompt_manager_prompt_controls {
         gap: 4px !important;
-        justify-content: flex-end !important;
     }
     /* Phone Prompt Editor Modal (#completion_prompt_manager_popup):
        full-width scrollable sheet, single-column stacked fields so Name/Role/Triggers/Position
@@ -3676,33 +3662,33 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: 45dvh !important;
     }
 
-    /* Phone API Connection Hub (#stx-api-hub): Plan A unified card mobile polish */
+    /* Phone API Connection Hub (#stx-api-hub): clean balanced 2-button row + top-right "..." icon */
     html body.stx-shell .stx-api-hero {
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
         padding: 12px 13px;
     }
+    html body.stx-shell .stx-api-hero-main {
+        padding-right: 34px;
+    }
+    html body.stx-shell .stx-api-mode-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+    }
     html body.stx-shell .stx-api-hero-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
         width: 100%;
     }
-    html body.stx-shell .stx-api-hero-actions .stx-api-btn.is-primary {
-        flex: 1 1 auto;
+    html body.stx-shell .stx-api-hero-actions .stx-api-btn {
+        width: 100%;
+        height: 34px;
     }
     html body.stx-shell .stx-api-profiles {
-        padding: 8px 13px;
-    }
-    html body.stx-shell .stx-api-profile-pills {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        scrollbar-width: none;
-        padding-bottom: 1px;
-    }
-    html body.stx-shell .stx-api-profile-pills::-webkit-scrollbar {
-        display: none;
-    }
-    html body.stx-shell .stx-api-pill {
-        flex: 0 0 auto;
+        padding: 9px 13px;
     }
 
     /* Mobile TauriTavern App Assistant (#AdvancedFormatting): cleaner padding & prevent header title truncation */

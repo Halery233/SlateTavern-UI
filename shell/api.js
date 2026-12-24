@@ -491,9 +491,9 @@ function syncEnhancedSelects() {
 function renderProfiles() {
     if (!hub) return;
     const sec = hub.querySelector('.stx-api-profiles');
-    const pillsWrap = hub.querySelector('.stx-api-profile-pills');
+    const selSlot = hub.querySelector('.stx-api-profile-select');
     const manageBtn = hub.querySelector('[data-act="manage-profiles"]');
-    if (!sec || !pillsWrap) return;
+    if (!sec || !selSlot) return;
 
     const profSel = findProfileSelect();
     if (!profSel) {
@@ -502,28 +502,12 @@ function renderProfiles() {
     }
     sec.hidden = false;
 
-    const currentVal = profSel.value;
-    const opts = Array.from(profSel.options).filter(o => o.value !== '' && !/^(<none>|none)$/i.test(o.textContent.trim()));
-    pillsWrap.replaceChildren();
-
-    if (opts.length === 0) {
-        const empty = h('span', 'stx-api-empty', '暂无保存的配置，点右侧「管理」可新建');
-        pillsWrap.append(empty);
-    } else {
-        for (const opt of opts) {
-            const isAct = opt.selected || (currentVal !== '' && opt.value === currentVal);
-            const pill = h('button', 'stx-api-pill' + (isAct ? ' is-active' : ''), opt.textContent.trim());
-            pill.type = 'button';
-            pill.title = opt.textContent.trim();
-            pill.addEventListener('click', () => {
-                if (profSel.value === opt.value) return;
-                profSel.value = opt.value;
-                triggerChange(profSel);
-                scheduleSync();
-            });
-            pillsWrap.append(pill);
-        }
-    }
+    const curOpt = profSel.selectedOptions?.[0];
+    const curLabel = (curOpt && curOpt.value !== '' && !/^(<none>|none)$/i.test(curOpt.textContent.trim()))
+        ? curOpt.textContent.trim()
+        : '未选择配置';
+    const labelEl = selSlot.querySelector('.stx-api-sel-label');
+    if (labelEl) labelEl.textContent = curLabel;
 
     // Build profile management dropdown from real native buttons
     const profRow = findProfileRow(profSel);
@@ -660,21 +644,28 @@ function buildHub() {
                     <div class="stx-api-hero-sub"></div>
                 </div>
                 <div class="stx-api-hero-actions">
-                    <button type="button" class="stx-api-btn" data-act="test">
-                        ${icon('play', 12)}<span>测试</span>
-                    </button>
                     <button type="button" class="stx-api-btn is-primary" data-act="connect">
                         ${icon('plug', 13)}<span>连接</span>
                     </button>
-                    <button type="button" class="stx-api-btn is-icon" data-act="toggle-mode" title="切换酒馆原生表单" aria-label="切换酒馆原生表单">
-                        ${icon('ellipsis', 15)}
+                    <button type="button" class="stx-api-btn" data-act="test">
+                        ${icon('play', 12)}<span>测试</span>
                     </button>
                 </div>
+                <button type="button" class="stx-api-btn is-icon stx-api-mode-btn" data-act="toggle-mode" title="切换酒馆原生表单" aria-label="切换酒馆原生表单">
+                    ${icon('ellipsis', 15)}
+                </button>
             </div>
             <div class="stx-api-profiles">
-                <div class="stx-api-profiles-left">
-                    <span class="stx-api-profiles-title">配置</span>
-                    <div class="stx-api-profile-pills"></div>
+                <span class="stx-api-profiles-title">配置</span>
+                <div class="stx-api-sel stx-api-profile-select">
+                    <button type="button" class="stx-api-sel-btn stx-api-profile-btn">
+                        <span class="stx-api-sel-label">未选择配置</span>
+                        <span class="stx-api-sel-chev">${icon('chevron-down', 13)}</span>
+                    </button>
+                    <div class="stx-api-sel-pop" hidden>
+                        <div class="stx-api-sel-search" hidden><input type="text" class="stx-api-sel-search-inp" placeholder="搜索配置..." autocomplete="off"></div>
+                        <div class="stx-api-sel-list"></div>
+                    </div>
                 </div>
                 <div class="stx-api-manage-wrap">
                     <button type="button" class="stx-api-manage-btn" data-act="manage-profiles">
@@ -687,6 +678,62 @@ function buildHub() {
     `;
 
     menuEl = el.querySelector('.stx-api-menu');
+
+    // Wire modern searchable profile selector dropdown
+    const profWrap = el.querySelector('.stx-api-profile-select');
+    const profBtn = profWrap.querySelector('.stx-api-profile-btn');
+    const profPop = profWrap.querySelector('.stx-api-sel-pop');
+    const profSearchWrap = profWrap.querySelector('.stx-api-sel-search');
+    const profSearch = profWrap.querySelector('.stx-api-sel-search-inp');
+    const profList = profWrap.querySelector('.stx-api-sel-list');
+
+    const renderProfList = (query = '') => {
+        const profSel = findProfileSelect();
+        profList.replaceChildren();
+        if (!profSel) return;
+        const opts = Array.from(profSel.options);
+        profSearchWrap.hidden = opts.length <= 8;
+        const q = query.trim().toLowerCase();
+        let shown = 0;
+        for (const opt of opts) {
+            const raw = (opt.textContent || '').trim();
+            const label = (opt.value === '' || /^(<none>|none)$/i.test(raw)) ? '未选择配置（无）' : raw;
+            if (q && !label.toLowerCase().includes(q)) continue;
+            const isAct = opt.selected || opt.value === profSel.value;
+            const item = h('button', 'stx-api-sel-opt' + (isAct ? ' is-active' : ''));
+            item.type = 'button';
+            item.innerHTML = `<span class="stx-api-sel-opt-txt"></span>${isAct ? icon('check', 13) : ''}`;
+            item.querySelector('.stx-api-sel-opt-txt').textContent = label;
+            item.addEventListener('click', e => {
+                e.stopPropagation();
+                if (profSel.value !== opt.value) {
+                    profSel.value = opt.value;
+                    triggerChange(profSel);
+                }
+                closeSelectPop();
+                scheduleSync();
+            });
+            profList.append(item);
+            shown++;
+        }
+        if (shown === 0) profList.append(h('div', 'stx-api-sel-empty', '无匹配配置'));
+    };
+
+    profBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const wasOpen = openSelectPop?.wrap === profWrap;
+        closeMenu();
+        closeSelectPop();
+        if (wasOpen) return;
+        profSearch.value = '';
+        renderProfList('');
+        profPop.hidden = false;
+        profWrap.classList.add('is-open');
+        openSelectPop = { wrap: profWrap, pop: profPop };
+        if (!profSearchWrap.hidden) setTimeout(() => profSearch.focus(), 0);
+    });
+    profSearch.addEventListener('input', () => renderProfList(profSearch.value));
+    profSearch.addEventListener('click', e => e.stopPropagation());
 
     el.querySelector('[data-act="connect"]').addEventListener('click', () => {
         const nb = findActiveConnectBtn() || findActiveLoadingBtn();
@@ -703,10 +750,12 @@ function buildHub() {
     el.querySelector('[data-act="toggle-mode"]').addEventListener('click', () => {
         mode = mode === 'modern' ? 'native' : 'modern';
         closeMenu();
+        closeSelectPop();
         sync();
     });
     el.querySelector('[data-act="manage-profiles"]').addEventListener('click', e => {
         e.stopPropagation();
+        closeSelectPop();
         menuOpen = !menuOpen;
         if (menuEl) menuEl.hidden = !menuOpen;
     });
