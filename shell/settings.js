@@ -16,7 +16,7 @@ import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.5.5';
+const SHELL_VERSION = '0.5.6';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -663,10 +663,10 @@ function renderLookPage(body) {
                     </div>
                 </div>
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">消息元信息与操作<small>${phone ? '楼层号、生成耗时与 Token 统计的显示范围' : '楼层、Token 统计与操作按钮的显示方式'}</small></div>
+                    <div class="stx-set-lab">消息元信息与操作<small>${mobile ? '楼层号、生成耗时与 Token 统计的显示范围' : '楼层、Token 统计与操作按钮的显示方式'}</small></div>
                     <div class="stx-seg-inline" data-bind="meta">
                         ${META_MODES.map(m => {
-                            const lbl = phone ? (m.id === 'hover' ? '仅最新条' : m.id === 'always' ? '全部显示' : m.name) : m.name;
+                            const lbl = mobile ? (m.id === 'hover' ? '仅最新条' : m.id === 'always' ? '全部显示' : m.name) : m.name;
                             return `<button type="button" data-val="${m.id}" class="${a.meta === m.id ? 'is-active' : ''}">${lbl}</button>`;
                         }).join('')}
                     </div>
