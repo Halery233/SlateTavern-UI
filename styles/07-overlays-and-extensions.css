@@ -3590,6 +3590,45 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #completion_prompt_manager_list .completion_prompt_manager_prompt {
         padding: 7px 6px !important;
     }
+    /* Phone Prompt Editor Modal (#completion_prompt_manager_popup):
+       full-width scrollable sheet, single-column stacked fields so Name/Role/Triggers/Position
+       never crush into 3 tiny columns and Save/Cancel footer is always reachable */
+    html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_popup {
+        top: 52px !important;
+        left: 8px !important;
+        right: 8px !important;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+        transform: none !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: none !important;
+        padding: 14px 14px 24px !important;
+        border-radius: 14px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form > div,
+    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form .flex-container {
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .stx-prompt-triggers {
+        gap: 6px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .stx-prompt-triggers label {
+        white-space: nowrap !important;
+        padding: 5px 10px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_prompt {
+        min-height: 180px !important;
+        max-height: 45dvh !important;
+    }
 
     /* Stack Appearance rows vertically on phone (keep single checkbox rows horizontal) */
     html body.stx-shell .stx-set-row {

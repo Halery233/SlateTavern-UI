@@ -82,6 +82,21 @@ function setMobileView(view) {
     document.body.dataset.stxSetMobileView = mobileView;
 }
 
+function closePromptManagerPopup() {
+    const popup = document.getElementById('completion_prompt_manager_popup');
+    if (!popup) return false;
+    const cs = getComputedStyle(popup);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    const cancelBtn = popup.querySelector('#completion_prompt_manager_popup_entry_form_close, #completion_prompt_manager_popup_close_button, .completion_prompt_manager_popup_entry_form_close, [data-i18n="Cancel"]');
+    if (cancelBtn && getComputedStyle(cancelBtn).display !== 'none') {
+        cancelBtn.click();
+    }
+    if (getComputedStyle(popup).display !== 'none') {
+        popup.style.display = 'none';
+    }
+    return true;
+}
+
 async function closeOpenDrawers(exceptPanel = null) {
     navigating = true;
     try {
@@ -179,7 +194,10 @@ export function mount() {
         getShellApi()?.refreshFooter?.();
         syncSchemeToggle();
     });
-    modal.querySelector('[data-act="back"]').addEventListener('click', () => showMobileMenu());
+    modal.querySelector('[data-act="back"]').addEventListener('click', () => {
+        if (closePromptManagerPopup()) return;
+        showMobileMenu();
+    });
     modal.querySelector('.stx-set-search input').addEventListener('input', e => renderNav(e.target.value));
     modal.querySelector('.stx-set-nav-list').addEventListener('click', e => {
         const item = e.target.closest('[data-page]');
@@ -329,6 +347,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
 }
 
 export async function close({ instant = false, keepDrawers = false } = {}) {
+    closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
     if (!openNow) return;
@@ -357,6 +376,7 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
 }
 
 export async function selectPage(pageId, { worldBook = null } = {}) {
+    closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
     const pages = allPages();

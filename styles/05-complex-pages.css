@@ -1221,13 +1221,44 @@ html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion
 
 /* Prompt Editor Modal (#completion_prompt_manager_popup) */
 html body.stx-shell #completion_prompt_manager_popup {
+    position: fixed !important;
+    top: 56px !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(780px, calc(100vw - 24px)) !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: calc(100dvh - 72px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    z-index: 3010 !important;
     background: var(--stx-bg-surface) !important;
     border: 1px solid var(--stx-border-strong) !important;
     border-radius: var(--stx-r-modal) !important;
     box-shadow: var(--stx-sh-lg) !important;
     backdrop-filter: none !important;
-    padding: 18px 22px !important;
-    max-width: min(780px, 94%) !important;
+    padding: 18px 22px 22px !important;
+    box-sizing: border-box !important;
+}
+html body.stx-shell #completion_prompt_manager_popup > div,
+html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry,
+html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer {
+    margin-top: 14px !important;
+    padding-top: 10px !important;
+    border-top: 1px solid var(--stx-border-subtle) !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
 }
 
 html body.stx-shell #completion_prompt_manager_popup .stx-prompt-native {
