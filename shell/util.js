@@ -435,6 +435,26 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
         : null;
     const isActive = !!prevAvatar && prevAvatar === avatar;
 
+    // Cancel any pending debounced character save & block ghost saves targeting this deleted avatar
+    // (e.g. from opening the card, closeCurrentChat, or updateWorldInfoList unbinding the deleted worldbook).
+    try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
+    const createBtn = document.getElementById('create_button');
+    const createForm = document.getElementById('form_create');
+    const blockGhostSave = e => {
+        const poleVal = document.getElementById('avatar_url_pole')?.value;
+        if (poleVal === avatar) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    };
+    const releaseGhostGuard = () => {
+        createBtn?.removeEventListener('click', blockGhostSave, true);
+        createForm?.removeEventListener('submit', blockGhostSave, true);
+    };
+    createBtn?.addEventListener('click', blockGhostSave, true);
+    createForm?.addEventListener('submit', blockGhostSave, true);
+    setTimeout(releaseGhostGuard, 3000);
+
     if (isActive) {
         try {
             if (typeof sc.closeCurrentChat === 'function') {
@@ -460,11 +480,15 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
     });
     if (!res.ok) {
         // Guard against duplicate/already-deleted responses where the card is already gone
-        if (res.status !== 404) throw new Error(`HTTP ${res.status}`);
+        if (res.status !== 404) {
+            releaseGhostGuard();
+            throw new Error(`HTTP ${res.status}`);
+        }
     }
 
     // From this point on, the character is deleted on the server; post-delete UI sync
     // must NEVER throw a false "删除失败" error.
+    try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
     try {
         if (typeof sc.getCharacters === 'function') await sc.getCharacters();
         else if (typeof c.getCharacters === 'function') await c.getCharacters();
@@ -497,6 +521,7 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
             toast('warning', `角色已删除，但世界书「${deleteWorld}」删除失败`);
         }
     }
+    try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
 }
 
 export async function deleteGroupEntry(groupId) {
