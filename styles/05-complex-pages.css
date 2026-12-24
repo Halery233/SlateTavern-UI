@@ -1222,15 +1222,16 @@ html body.stx-shell:not(#_):not(#__) #completion_prompt_manager_list .completion
 /* Prompt Editor Modal (#completion_prompt_manager_popup) */
 html body.stx-shell #completion_prompt_manager_popup {
     position: fixed !important;
-    top: 48px !important;
+    top: 50% !important;
     left: 50% !important;
     right: auto !important;
     bottom: auto !important;
-    transform: translateX(-50%) !important;
-    width: min(820px, calc(100vw - 24px)) !important;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    width: min(820px, calc(100vw - 32px)) !important;
     max-width: none !important;
     height: auto !important;
-    max-height: calc(100dvh - 64px) !important;
+    max-height: calc(100dvh - 48px) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch;
@@ -1239,7 +1240,7 @@ html body.stx-shell #completion_prompt_manager_popup {
     background: var(--stx-bg-surface) !important;
     border: 1px solid var(--stx-border-strong) !important;
     border-radius: var(--stx-r-modal) !important;
-    box-shadow: var(--stx-sh-lg) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24) !important;
     backdrop-filter: none !important;
     padding: 16px 20px 0 !important;
     box-sizing: border-box !important;
@@ -1289,12 +1290,20 @@ html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: flex-start !important;
-    gap: 10px 14px !important;
-    margin-bottom: 10px !important;
+    flex: 0 0 auto !important;
+    min-height: 0 !important;
+    gap: 8px 12px !important;
+    margin-bottom: 8px !important;
 }
 html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control {
     min-width: 0 !important;
+    min-height: 0 !important;
     margin: 0 !important;
+}
+/* Collapse controls that ST hides with visibility:hidden (e.g. Depth/Order when Position=Relative) so they never leave a blank hole */
+html body.stx-shell #completion_prompt_manager_popup [style*="visibility: hidden"],
+html body.stx-shell #completion_prompt_manager_popup [style*="visibility:hidden"] {
+    display: none !important;
 }
 html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) {
     flex: 1 1 260px !important;
@@ -1324,14 +1333,32 @@ html body.stx-shell #completion_prompt_manager_popup .stx-prompt-native + .selec
 html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control:has(.stx-prompt-native) .select2-container {
     display: none !important;
 }
-html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer {
+/* Keep prompt editor (native textarea & BaiBai CodeMirror) internally scrollable so the modal fits in 1 screen */
+html body.stx-shell #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_prompt {
+    min-height: 200px !important;
+    max-height: 48dvh !important;
+    overflow-y: auto !important;
+}
+html body.stx-shell #completion_prompt_manager_popup .cm-editor {
+    max-height: 48dvh !important;
+}
+html body.stx-shell #completion_prompt_manager_popup .cm-scroller {
+    max-height: 44dvh !important;
+    overflow-y: auto !important;
+}
+html body.stx-shell #completion_prompt_manager_popup :is(
+    #completion_prompt_manager_popup_entry_form_footer,
+    .completion_prompt_manager_popup_entry_form_footer,
+    div:has(> #completion_prompt_manager_popup_entry_form_save)
+) {
     position: sticky !important;
     bottom: 0 !important;
-    z-index: 6 !important;
+    z-index: 60 !important;
     background: var(--stx-bg-surface) !important;
     margin: 14px -20px 0 !important;
     padding: 10px 20px 14px !important;
     border-top: 1px solid var(--stx-border-subtle) !important;
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08) !important;
     display: flex !important;
     flex-wrap: wrap !important;
     justify-content: flex-end !important;

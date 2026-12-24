@@ -3606,7 +3606,11 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 14px 14px 0 !important;
         border-radius: 14px !important;
     }
-    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer {
+    html body.stx-shell #completion_prompt_manager_popup :is(
+        #completion_prompt_manager_popup_entry_form_footer,
+        .completion_prompt_manager_popup_entry_form_footer,
+        div:has(> #completion_prompt_manager_popup_entry_form_save)
+    ) {
         margin: 12px -14px 0 !important;
         padding: 10px 14px 14px !important;
     }
@@ -3629,6 +3633,11 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_role) {
         flex: 1 1 36% !important;
         width: auto !important;
+    }
+    /* Collapse any ST hidden control (visibility:hidden) so mobile never gets a giant blank gap under Position */
+    html body.stx-shell #completion_prompt_manager_popup [style*="visibility: hidden"],
+    html body.stx-shell #completion_prompt_manager_popup [style*="visibility:hidden"] {
+        display: none !important;
     }
     html body.stx-shell #completion_prompt_manager_popup .stx-prompt-triggers {
         gap: 6px !important;
