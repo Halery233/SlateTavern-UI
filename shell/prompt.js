@@ -48,12 +48,26 @@ export function mount() {
         items.push({ input, option, text });
     }
 
-    const hint = document.createElement('div');
-    hint.className = 'stx-prompt-trigger-hint';
-    hint.textContent = '支持多选；全部不选时适用于所有生成类型。';
-
-    select.after(group, hint);
+    select.after(group);
     select.classList.add('stx-prompt-native');
+
+    // Add a clean top-right close (×) button on #completion_prompt_manager_popup_edit header
+    let closeBtn = null;
+    const editTitle = popup.querySelector('#completion_prompt_manager_popup_edit > h3');
+    if (editTitle && !popup.querySelector('.stx-prompt-top-close')) {
+        closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'stx-prompt-top-close';
+        closeBtn.setAttribute('aria-label', '关闭');
+        closeBtn.title = '关闭';
+        closeBtn.innerHTML = '&#10005;';
+        closeBtn.addEventListener('click', () => {
+            const nativeClose = popup.querySelector('#completion_prompt_manager_popup_entry_form_close, #completion_prompt_manager_popup_close_button, .completion_prompt_manager_popup_entry_form_close');
+            if (nativeClose && getComputedStyle(nativeClose).display !== 'none') nativeClose.click();
+            if (getComputedStyle(popup).display !== 'none') popup.style.display = 'none';
+        });
+        editTitle.after(closeBtn);
+    }
 
     const sync = () => {
         for (const { input, option, text } of items) {
@@ -84,7 +98,7 @@ export function mount() {
         select.removeEventListener('change', sync);
         select.classList.remove('stx-prompt-native');
         group.remove();
-        hint.remove();
+        closeBtn?.remove();
     };
 }
 

@@ -3603,8 +3603,12 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-width: none !important;
         height: auto !important;
         max-height: none !important;
-        padding: 14px 14px 24px !important;
+        padding: 14px 14px 0 !important;
         border-radius: 14px !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer {
+        margin: 12px -14px 0 !important;
+        padding: 10px 14px 14px !important;
     }
     html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form > div,
     html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form .flex-container {
@@ -3617,6 +3621,14 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-width: 100% !important;
         min-width: 0 !important;
         margin: 0 !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) {
+        flex: 1 1 56% !important;
+        width: auto !important;
+    }
+    html body.stx-shell #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_role) {
+        flex: 1 1 36% !important;
+        width: auto !important;
     }
     html body.stx-shell #completion_prompt_manager_popup .stx-prompt-triggers {
         gap: 6px !important;
