@@ -95,7 +95,7 @@ export async function setTab(next, { silent = false } = {}) {
                 ? document.querySelector('#stx-sidebar .stx-side-list')
                 : [
                     document.querySelector('#stx-sidebar .stx-side-head'),
-                    document.querySelector('#stx-sidebar .stx-nav-filter'),
+                    document.querySelector('#stx-sidebar .stx-tag-bar'),
                     document.querySelector('#stx-sidebar .stx-side-list'),
                 ]);
         }

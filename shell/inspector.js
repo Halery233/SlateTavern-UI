@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
 import { confirmDialog } from './dialog.js';
 import { openChatWorldPicker } from './worldbook.js';
+import { getCharTags, openTagPicker, onTagsChanged } from './tags.js';
 import { local } from './store.js';
 import {
     ctx, h, guard, flag, toast, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
@@ -24,10 +25,10 @@ let ui = {};
 let resyncKey = '';
 let raf = 0;
 let charKey = '';
-let tagTimer = 0;
 let notesTimer = 0;
 let advCleanup = null;
 let ovCleanup = null;
+let unsubTags = null;
 let pendingOverrideTs = 0;
 
 const ADV_SECTIONS = [
@@ -98,7 +99,7 @@ export function mount() {
         <div class="stx-insp-hero-scrim"></div>
         <div class="stx-insp-hero-meta">
             <div class="stx-insp-hero-name"></div>
-            <button type="button" class="stx-insp-addtag" data-insp-act="addtag">+ 标签</button>
+            <div class="stx-insp-hero-tags"></div>
         </div>
     `;
     const qacts = addNode('div', 'stx-insp-qacts', 'stx-insp-qacts');
@@ -174,7 +175,15 @@ export function mount() {
     ui = { head, empty, chat, hero, qacts, desc, first, links, foot };
 
     panel.addEventListener('click', onPanelClick);
-    $id('tags_div')?.addEventListener('focusout', onTagFocusOut);
+    hero.addEventListener('wheel', e => {
+        const scroller = e.target.closest?.('.stx-insp-hero-tag-scroll');
+        if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            scroller.scrollLeft += e.deltaY;
+        }
+    }, { passive: false });
+    unsubTags = onTagsChanged(() => scheduleRender());
     mountAdvPopup();
     mountOverridePopupObserver();
 
@@ -192,19 +201,19 @@ export function mount() {
 }
 
 export function unmount() {
-    clearTimeout(tagTimer);
     clearTimeout(notesTimer);
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     observers.forEach(o => o.disconnect());
     observers = [];
+    unsubTags?.();
+    unsubTags = null;
     advCleanup?.();
     advCleanup = null;
     ovCleanup?.();
     ovCleanup = null;
     pendingOverrideTs = 0;
     panel?.removeEventListener('click', onPanelClick);
-    $id('tags_div')?.removeEventListener('focusout', onTagFocusOut);
     closeMenu();
     registerInspector(null);
     nodes.forEach(n => n.remove());
@@ -320,6 +329,36 @@ function renderChar(c) {
     const nameEl = ui.hero.querySelector('.stx-insp-hero-name');
     nameEl.textContent = ch.name || '未命名角色';
     nameEl.title = ch.name || '';
+
+    // Hero overlay tags (single-line horizontal scroll + compact '+' button)
+    const heroTagsEl = ui.hero.querySelector('.stx-insp-hero-tags');
+    if (heroTagsEl) {
+        const cTags = getCharTags(ch.avatar);
+        const tFrag = document.createDocumentFragment();
+        if (cTags.length) {
+            const scroller = h('div', 'stx-insp-hero-tag-scroll');
+            for (const t of cTags) {
+                const chip = h('button', 'stx-insp-hero-tag', t.name);
+                chip.type = 'button';
+                chip.dataset.inspAct = 'addtag';
+                chip.title = '点击管理标签';
+                scroller.append(chip);
+            }
+            const addBtn = h('button', 'stx-insp-addtag is-compact');
+            addBtn.type = 'button';
+            addBtn.dataset.inspAct = 'addtag';
+            addBtn.title = '管理标签';
+            addBtn.setAttribute('aria-label', '管理标签');
+            addBtn.innerHTML = icon('plus', 12);
+            tFrag.append(scroller, addBtn);
+        } else {
+            const addBtn = h('button', 'stx-insp-addtag', '+ 标签');
+            addBtn.type = 'button';
+            addBtn.dataset.inspAct = 'addtag';
+            tFrag.append(addBtn);
+        }
+        heroTagsEl.replaceChildren(tFrag);
+    }
 
     // Favorite state
     const favBtn = $id('favorite_button');
@@ -558,16 +597,6 @@ function toggleNotes() {
     render();
 }
 
-function onTagFocusOut() {
-    clearTimeout(tagTimer);
-    tagTimer = setTimeout(() => {
-        if (!panel) return;
-        if ($id('tags_div')?.contains(document.activeElement)) return;
-        if (document.querySelector('.ui-autocomplete:not([style*="display: none"])')?.offsetParent) return;
-        delete panel.dataset.stxTagging;
-    }, 240);
-}
-
 function onPanelClick(e) {
     const btn = e.target.closest('[data-insp-act]');
     if (!btn || btn.disabled) return;
@@ -581,8 +610,15 @@ function onPanelClick(e) {
     if (act === 'world') { openSettings('wi'); return; }
     if (act === 'more') { openMoreMenu(btn); return; }
     if (act === 'addtag') {
-        panel.dataset.stxTagging = '1';
-        requestAnimationFrame(() => $id('tagInput')?.focus());
+        const c = ctx();
+        const ch = !c.groupId ? c.characters?.[c.characterId] : null;
+        if (ch?.avatar) {
+            openTagPicker({
+                avatar: ch.avatar,
+                charName: ch.name || '未命名角色',
+                onChange: () => scheduleRender(),
+            });
+        }
         return;
     }
     if (act === 'toggle-card') {

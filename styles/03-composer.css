@@ -399,6 +399,8 @@ html body.stx-shell:not(#_):not(#__) :is(#leftSendForm, #rightSendForm) > :not(#
 html body.stx-shell:not(#_):not(#__) #send_but,
 html body.stx-shell:not(#_):not(#__) #mes_stop {
     box-sizing: border-box !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: 28px !important;
     height: 28px !important;
     min-width: 28px !important;
@@ -419,10 +421,14 @@ html body.stx-shell:not(#_):not(#__) #mes_stop {
                 color var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
 }
-html body.stx-shell:not(#_):not(#__) #send_but::before,
-html body.stx-shell:not(#_):not(#__) #mes_stop::before {
+html body.stx-shell:not(#_):not(#__) #send_but::before {
     display: block !important;
     line-height: inherit !important;
+}
+html body.stx-shell:not(#_):not(#__) #mes_stop > :is(i, svg, .fa-solid) {
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #send_but {

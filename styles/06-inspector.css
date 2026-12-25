@@ -349,58 +349,76 @@ html body.stx-shell .stx-insp-hero-name {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-html body.stx-shell .stx-insp-addtag {
+html body.stx-shell .stx-insp-hero-tags {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-width: 0;
+}
+html body.stx-shell .stx-insp-hero-tag-scroll {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    max-width: calc(100% - 28px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+html body.stx-shell .stx-insp-hero-tag-scroll::-webkit-scrollbar {
+    display: none;
+}
+html body.stx-shell .stx-insp-hero-tag {
     height: 22px;
     padding: 0 9px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(20, 20, 24, 0.62);
-    color: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(16, 16, 20, 0.68);
+    color: rgba(255, 255, 255, 0.94);
     font-family: inherit;
     font-size: 11.5px;
     font-weight: 520;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     transition: background var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease);
 }
+html body.stx-shell .stx-insp-hero-tag:hover {
+    background: rgba(32, 32, 38, 0.88);
+    border-color: rgba(255, 255, 255, 0.42);
+}
+html body.stx-shell .stx-insp-addtag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(16, 16, 20, 0.66);
+    color: rgba(255, 255, 255, 0.9);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 520;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-insp-addtag.is-compact {
+    width: 22px;
+    padding: 0;
+}
 html body.stx-shell .stx-insp-addtag:hover {
-    background: rgba(34, 34, 40, 0.85);
-    border-color: rgba(255, 255, 255, 0.38);
+    background: rgba(34, 34, 40, 0.88);
+    border-color: rgba(255, 255, 255, 0.42);
 }
 
-/* Native Tags Box: compact inline chips right below hero (input shown only when tagging) */
+/* Native Tags Box hidden in stylized char inspector — replaced by Hero overlay chips + Tag Picker Sheet */
 html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tags_div {
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    background: transparent !important;
-}
-html body.stx-shell #right-nav-panel[data-stx-insp="char"]:not([data-stx-tagging]) #tags_div:not(:has(.tag)) {
     display: none !important;
-}
-html body.stx-shell #right-nav-panel[data-stx-insp="char"]:not([data-stx-tagging]) #tags_div :is(.tag_controls, #tagInput, .tag_input_block, label, .flex-container:has(> #tagInput)) {
-    display: none !important;
-}
-html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tags_div .tags_view {
-    display: none !important;
-}
-html body.stx-shell #right-nav-panel[data-stx-insp="char"][data-stx-tagging] #tags_div > .tag_controls {
-    display: flex !important;
-    gap: 6px !important;
-    margin-top: 6px !important;
-}
-html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tagList {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 5px !important;
-    margin: 0 !important;
-}
-html body.stx-shell #right-nav-panel[data-stx-insp="char"] #tagList .tag {
-    font-size: 11.5px !important;
-    padding: 2px 8px !important;
-    border-radius: 999px !important;
-    border: 1px solid var(--stx-border) !important;
-    background: var(--stx-bg-surface) !important;
-    color: var(--stx-text-2) !important;
 }
 
 /* 4-Button Quick Action Bar (收藏 / 新对话 / 世界书 / 更多) */

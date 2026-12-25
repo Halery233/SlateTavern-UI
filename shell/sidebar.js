@@ -5,17 +5,18 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import { confirmDialog, promptDialog } from './dialog.js';
 import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
+import { getCharTags, getAllTagsWithCounts, openTagPicker, onTagsChanged, closeTagPicker } from './tags.js';
 import {
-    ctx, h, guard, toast, fmtTime, ageDays, summary, lastSentence, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
+    ctx, h, guard, toast, fmtTime, ageDays, summary, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
     deleteGroupEntry, inspectCharacterWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
     modCombo, isTauri, isCompact, isPhone, uiZoom, avatarColor, initials, flag,
 } from './util.js';
 
 const SECTIONS = {
-    chats:  { title: '对话', filterPh: '筛选最近对话…' },
-    chars:  { title: '角色', filterPh: '筛选角色卡…' },
-    groups: { title: '群组', filterPh: '筛选群组…' },
+    chats:  { title: '对话' },
+    chars:  { title: '角色' },
+    groups: { title: '群组' },
 };
 
 const SORTS_BY_SEG = {
@@ -44,9 +45,14 @@ let loaded = false;
 let loadFailed = false;
 let mouseIn = false;
 let pending = null;
-let filterText = '';
 let dirty = false;
 let openingChat = false;
+let selectedTagIds = new Set();
+let filterFavOnly = false;
+let filterUntaggedOnly = false;
+let unsubTags = null;
+let tagFitRo = null;
+let tagFitRaf = 0;
 
 export const getRecent = () => recent;
 export const isLoaded = () => loaded;
@@ -118,15 +124,12 @@ export function mount(shell, api) {
                 <button type="button" class="stx-ib" data-act="new" aria-label="新建" title="新建对话 / 角色 / 群组" aria-haspopup="menu">${icon('square-pen', 15)}</button>
             </div>
         </div>
-        <div class="stx-nav-filter">
-            ${icon('search', 13)}
-            <input type="text" placeholder="搜索对话、角色、群组…" autocomplete="off" spellcheck="false">
-        </div>
         <div class="stx-seg-capsule" role="tablist" aria-label="导航分类">
             <button type="button" role="tab" data-seg="chats">对话</button>
             <button type="button" role="tab" data-seg="chars">角色</button>
             <button type="button" role="tab" data-seg="groups">群组</button>
         </div>
+        <div class="stx-tag-bar" role="toolbar" aria-label="标签筛选"></div>
         <div class="stx-side-list"></div>
         <div class="stx-side-foot">
             <button type="button" class="stx-conn" data-act="conn" title="API 连接设置">
@@ -184,12 +187,6 @@ export function mount(shell, api) {
         else if (act === 'retry') refresh({ hold: false });
     });
 
-    const filterInput = root.querySelector('.stx-nav-filter input');
-    filterInput.addEventListener('input', () => {
-        filterText = filterInput.value.trim().toLowerCase();
-        render();
-    });
-
     const list = root.querySelector('.stx-side-list');
     list.addEventListener('click', onListClick);
     list.addEventListener('contextmenu', onListContext);
@@ -200,11 +197,54 @@ export function mount(shell, api) {
         if (pending) { const p = pending; pending = null; applyData(p); }
     });
 
+    const tagBar = root.querySelector('.stx-tag-bar');
+    tagBar.addEventListener('click', e => {
+        const chip = e.target.closest('button[data-tag-filter]');
+        if (!chip) return;
+        const kind = chip.dataset.tagFilter;
+        if (kind === 'all') {
+            selectedTagIds.clear();
+            filterFavOnly = false;
+            filterUntaggedOnly = false;
+        } else if (kind === 'fav') {
+            filterFavOnly = !filterFavOnly;
+        } else if (kind === 'untagged') {
+            filterUntaggedOnly = !filterUntaggedOnly;
+            if (filterUntaggedOnly) selectedTagIds.clear();
+        } else if (kind === 'tag') {
+            const id = chip.dataset.tagId;
+            if (!id) return;
+            filterUntaggedOnly = false;
+            if (selectedTagIds.has(id)) selectedTagIds.delete(id);
+            else selectedTagIds.add(id);
+        }
+        render(true);
+    });
+    tagBar.addEventListener('wheel', e => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && tagBar.scrollWidth > tagBar.clientWidth) {
+            e.preventDefault();
+            tagBar.scrollLeft += e.deltaY;
+        }
+    }, { passive: false });
+
+    unsubTags = onTagsChanged(() => { if (root) render(true); });
+    if ('ResizeObserver' in window) {
+        tagFitRo = new ResizeObserver(() => scheduleFitRowTags());
+        tagFitRo.observe(list);
+    }
+
     setSegment(local.get('seg', 'chats'), true);
     updateFooter();
 }
 
 export function unmount() {
+    if (tagFitRaf) cancelAnimationFrame(tagFitRaf);
+    tagFitRaf = 0;
+    tagFitRo?.disconnect();
+    tagFitRo = null;
+    unsubTags?.();
+    unsubTags = null;
+    closeTagPicker();
     mobileDim?.remove();
     rail?.remove();
     root?.remove();
@@ -212,7 +252,9 @@ export function unmount() {
     recent = [];
     loaded = loadFailed = mouseIn = false;
     pending = null;
-    filterText = '';
+    selectedTagIds.clear();
+    filterFavOnly = false;
+    filterUntaggedOnly = false;
     dirty = false;
     openingChat = false;
 }
@@ -250,12 +292,6 @@ export function setSegment(seg, silent = false) {
     const changed = root.dataset.segment !== seg;
     root.dataset.segment = seg;
     root.querySelector('.stx-side-heading').textContent = SECTIONS[seg].title;
-    const inp = root.querySelector('.stx-nav-filter input');
-    if (inp) {
-        inp.placeholder = SECTIONS[seg].filterPh;
-        inp.value = '';
-        filterText = '';
-    }
     for (const b of root.querySelectorAll('.stx-seg-capsule button[data-seg]')) {
         const active = b.dataset.seg === seg;
         b.classList.toggle('is-active', active);
@@ -365,17 +401,7 @@ function enrich(list) {
         }
         e.chatTitle = chatDisplayTitle(e.file_name, e.name);
         e.displayName = e.chatTitle || e.name;
-        let previewRaw = ST_EMPTY.has(String(e.mes ?? '').trim()) ? '' : e.mes;
-        if (isChatActive(e) && Array.isArray(c.chat) && c.chat.length) {
-            for (let i = c.chat.length - 1; i >= 0; i--) {
-                const m = c.chat[i];
-                if (m && !m.is_system && String(m.mes || '').trim()) {
-                    previewRaw = m.mes;
-                    break;
-                }
-            }
-        }
-        e.text = previewRaw ? lastSentence(previewRaw) : '';
+        e.text = ST_EMPTY.has(String(e.mes ?? '').trim()) ? '' : summary(e.mes);
         e.pinned = isPinned(e);
         out.push(e);
     }
@@ -394,6 +420,51 @@ export function flushIfDirty() {
     if (dirty && root) render(true);
 }
 
+function renderTagFilterBar() {
+    const bar = root?.querySelector('.stx-tag-bar');
+    if (!bar) return;
+    const isChars = (root.dataset.segment || 'chats') === 'chars';
+    bar.hidden = !isChars;
+    if (!isChars) return;
+
+    const used = getAllTagsWithCounts().filter(x => x.count > 0);
+    // Drop stale tag IDs that no longer exist
+    const validIds = new Set(used.map(x => String(x.tag.id)));
+    for (const id of [...selectedTagIds]) {
+        if (!validIds.has(id)) selectedTagIds.delete(id);
+    }
+
+    const hasFilter = filterFavOnly || filterUntaggedOnly || selectedTagIds.size > 0;
+    const frag = document.createDocumentFragment();
+
+    const makeChip = (label, filterKind, active, extra = {}) => {
+        const b = h('button', `stx-tag-chip${active ? ' is-active' : ''}`);
+        b.type = 'button';
+        b.dataset.tagFilter = filterKind;
+        if (extra.tagId) b.dataset.tagId = extra.tagId;
+        b.setAttribute('aria-pressed', String(!!active));
+        if (extra.html) b.innerHTML = extra.html;
+        else b.textContent = label;
+        return b;
+    };
+
+    frag.append(makeChip('全部', 'all', !hasFilter));
+    frag.append(makeChip('', 'fav', filterFavOnly, {
+        html: `${icon('star-fill', 11, 'stx-tag-chip-star')}<span>收藏</span>`,
+    }));
+
+    for (const { tag: t } of used) {
+        const id = String(t.id);
+        frag.append(makeChip(t.name, 'tag', selectedTagIds.has(id), { tagId: id }));
+    }
+
+    if (used.length > 0) {
+        frag.append(makeChip('无标签', 'untagged', filterUntaggedOnly));
+    }
+
+    bar.replaceChildren(frag);
+}
+
 export function render(force = false) {
     if (!root) return;
     // Skip rebuilding hidden mobile Hub list while inside a chat; flush lazily on return
@@ -402,6 +473,7 @@ export function render(force = false) {
         return;
     }
     dirty = false;
+    renderTagFilterBar();
     const listEl = root.querySelector('.stx-side-list');
     const seg = root.dataset.segment || 'chats';
     const frag = document.createDocumentFragment();
@@ -411,11 +483,54 @@ export function render(force = false) {
     else renderGroups(frag);
 
     listEl.replaceChildren(frag);
+    if (seg === 'chars') scheduleFitRowTags();
 }
 
-function matchesFilter(...texts) {
-    if (!filterText) return true;
-    return texts.some(t => String(t || '').toLowerCase().includes(filterText));
+function scheduleFitRowTags() {
+    if (tagFitRaf || !root) return;
+    tagFitRaf = requestAnimationFrame(() => {
+        tagFitRaf = 0;
+        fitRowTags();
+    });
+}
+
+function fitRowTags() {
+    if (!root || (root.dataset.segment || 'chats') !== 'chars') return;
+    const rows = root.querySelectorAll('.stx-row-tags');
+    if (!rows.length) return;
+    const gap = 4;
+    for (const row of rows) {
+        const avail = row.clientWidth;
+        if (!avail) continue;
+        // Remove previous overflow badge & restore all chips before measuring
+        row.querySelector('.stx-row-tag.is-more')?.remove();
+        const chips = [...row.children];
+        for (const ch of chips) ch.hidden = false;
+        if (row.scrollWidth <= avail + 1) continue;
+
+        const widths = chips.map(ch => ch.offsetWidth);
+        const total = chips.length;
+        // Reserve ~30px for the "+N" pill
+        const moreReserve = 30;
+        let used = 0;
+        let shown = 0;
+        for (let i = 0; i < total; i++) {
+            const w = widths[i];
+            const remaining = total - (i + 1);
+            const need = used + (shown > 0 ? gap : 0) + w + (remaining > 0 ? gap + moreReserve : 0);
+            if (need <= avail || shown === 0) {
+                used += (shown > 0 ? gap : 0) + w;
+                shown++;
+            } else {
+                break;
+            }
+        }
+        const hiddenCount = total - shown;
+        if (hiddenCount > 0) {
+            for (let i = shown; i < total; i++) chips[i].hidden = true;
+            row.append(h('span', 'stx-row-tag is-more', `+${hiddenCount}`));
+        }
+    }
 }
 
 function renderChats(frag) {
@@ -427,14 +542,13 @@ function renderChats(frag) {
         return;
     }
 
-    const filtered = recent.filter(e => matchesFilter(e.displayName, e.name, e.text, e.file_name));
-    if (!filtered.length) {
-        frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的对话' : '还没有对话记录'));
+    if (!recent.length) {
+        frag.append(h('div', 'stx-empty-note', '还没有对话记录'));
         return;
     }
 
     const sortMode = getSegSort('chats');
-    const sorted = filtered.slice().sort((a, b) => {
+    const sorted = recent.slice().sort((a, b) => {
         if (Number(b.pinned) !== Number(a.pinned)) return Number(b.pinned) - Number(a.pinned);
         if (sortMode === 'messages') return (Number(b.chat_items || 0) - Number(a.chat_items || 0)) || byLastMes(a, b);
         if (sortMode === 'name') return String(a.displayName || a.name || '').localeCompare(String(b.displayName || b.name || ''), 'zh-CN');
@@ -492,13 +606,30 @@ function renderChats(frag) {
 
 function renderChars(frag) {
     const c = ctx();
+    const hasTagFilter = filterFavOnly || filterUntaggedOnly || selectedTagIds.size > 0;
     const chars = (c.characters || [])
-        .map((ch, idx) => ({ ch, idx }))
-        .filter(x => x.ch && matchesFilter(x.ch.name, x.ch.data?.creator_notes, x.ch.description));
-    const phoneGroups = isPhone() ? (c.groups || []).filter(g => g && matchesFilter(g.name)) : [];
+        .map((ch, idx) => {
+            if (!ch) return null;
+            const tags = getCharTags(ch.avatar);
+            const isFav = ch.fav === true || ch.fav === 'true';
+            return { ch, idx, tags, isFav };
+        })
+        .filter(x => {
+            if (!x) return false;
+            if (filterFavOnly && !x.isFav) return false;
+            if (filterUntaggedOnly && x.tags.length > 0) return false;
+            if (selectedTagIds.size > 0) {
+                const idSet = new Set(x.tags.map(t => String(t.id)));
+                for (const reqId of selectedTagIds) {
+                    if (!idSet.has(reqId)) return false;
+                }
+            }
+            return true;
+        });
+    const phoneGroups = (isPhone() && !hasTagFilter) ? (c.groups || []).filter(Boolean) : [];
 
     if (!chars.length && !phoneGroups.length) {
-        frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的角色' : '还没有角色卡'));
+        frag.append(h('div', 'stx-empty-note', hasTagFilter ? '没有匹配的角色' : '还没有角色卡'));
         return;
     }
 
@@ -512,29 +643,41 @@ function renderChars(frag) {
     chars.sort((a, b) => {
         if (sortMode === 'newest') return (Number(b.ch.date_added || 0) - Number(a.ch.date_added || 0));
         if (sortMode === 'oldest') return (Number(a.ch.date_added || 0) - Number(b.ch.date_added || 0));
-        const fa = a.ch.fav === true || a.ch.fav === 'true' ? 1 : 0;
-        const fb = b.ch.fav === true || b.ch.fav === 'true' ? 1 : 0;
+        const fa = a.isFav ? 1 : 0;
+        const fb = b.isFav ? 1 : 0;
         if (fa !== fb) return fb - fa;
         return String(a.ch.name || '').localeCompare(String(b.ch.name || ''), 'zh-CN');
     });
 
-    for (const { ch, idx } of chars) {
+    for (const { ch, idx, tags, isFav } of chars) {
         const row = h('div', 'stx-row');
         if (!c.groupId && c.characterId !== undefined && c.characterId !== null && String(c.characterId) === String(idx)) row.classList.add('is-active');
         row.dataset.kind = 'char';
         row.dataset.idx = String(idx);
         row.tabIndex = 0;
 
+        const avWrap = h('div', 'stx-av-wrap');
+        avWrap.append(avatarEl({ avatar: ch.avatar, name: ch.name }, 32));
+        if (isFav) {
+            const fav = h('span', 'stx-av-fav');
+            fav.title = '已收藏';
+            fav.innerHTML = icon('star-fill', 9);
+            avWrap.append(fav);
+        }
+
         const body = h('div', 'stx-row-body');
         const top = h('div', 'stx-row-top');
         top.append(h('span', 'stx-row-name', ch.name || '未命名角色'));
-        if (ch.fav === true || ch.fav === 'true') {
-            const st = h('span', 'stx-row-star');
-            st.innerHTML = icon('star', 11);
-            top.append(st);
+        body.append(top);
+
+        if (tags.length) {
+            const tagRow = h('div', 'stx-row-tags');
+            tagRow.title = tags.map(t => t.name).join(' · ');
+            for (const t of tags) {
+                tagRow.append(h('span', 'stx-row-tag', t.name));
+            }
+            body.append(tagRow);
         }
-        const desc = ch.data?.creator_notes || ch.description || '';
-        body.append(top, h('div', 'stx-row-sub', summary(desc, 48) || '点击开始对话'));
 
         const more = h('button', 'stx-ib stx-row-more');
         more.type = 'button';
@@ -542,16 +685,16 @@ function renderChars(frag) {
         more.title = '角色操作';
         more.innerHTML = icon('ellipsis', 14);
 
-        row.append(avatarEl({ avatar: ch.avatar, name: ch.name }, 32), body, more);
+        row.append(avWrap, body, more);
         frag.append(row);
     }
 }
 
 function renderGroups(frag, inline = false) {
     const c = ctx();
-    const groups = (c.groups || []).filter(g => g && matchesFilter(g.name));
+    const groups = (c.groups || []).filter(Boolean);
     if (!groups.length) {
-        if (!inline) frag.append(h('div', 'stx-empty-note', filterText ? '没有匹配的群组' : '还没有群组'));
+        if (!inline) frag.append(h('div', 'stx-empty-note', '还没有群组'));
         return;
     }
     const sortMode = getSegSort('groups');
@@ -645,6 +788,11 @@ function openCharContextMenu(anchor, idx) {
     if (!ch) return;
     const align = anchor instanceof Element ? 'end' : 'start';
     openMenu(anchor, [
+        {
+            label: '管理标签…',
+            icon: 'tag',
+            onSelect: () => openTagPicker({ avatar: ch.avatar, charName: ch.name || '未命名角色' }),
+        },
         {
             label: '打开并编辑角色',
             icon: 'pencil',

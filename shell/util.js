@@ -11,6 +11,7 @@ let stScript = null;
 let stGroups = null;
 let stBookmarks = null;
 let stWorldInfo = null;
+let stTags = null;
 
 export async function loadStCore() {
     if (!stScript) {
@@ -25,13 +26,17 @@ export async function loadStCore() {
     if (!stWorldInfo) {
         try { stWorldInfo = await import('../../../../world-info.js'); } catch { stWorldInfo = {}; }
     }
-    return { stScript, stGroups, stBookmarks, stWorldInfo };
+    if (!stTags) {
+        try { stTags = await import('../../../../tags.js'); } catch { stTags = {}; }
+    }
+    return { stScript, stGroups, stBookmarks, stWorldInfo, stTags };
 }
 
 export const getStScript = () => stScript || {};
 export const getStGroups = () => stGroups || {};
 export const getStBookmarks = () => stBookmarks || {};
 export const getStWorldInfo = () => stWorldInfo || {};
+export const getStTags = () => stTags || {};
 
 export const INSP_ID = 'right-nav-panel';
 
@@ -425,6 +430,40 @@ export async function deleteWorldbookEntry(name) {
     return true;
 }
 
+const deletedAvatars = new Map(); // avatar -> expireTs
+let ajaxGuardInstalled = false;
+
+function ensureDeletedAvatarAjaxGuard() {
+    if (ajaxGuardInstalled || !window.jQuery?.ajaxPrefilter) return;
+    ajaxGuardInstalled = true;
+    window.jQuery.ajaxPrefilter((options, _orig, jqXHR) => {
+        if (!deletedAvatars.size) return;
+        const url = String(options?.url || '');
+        if (!url.includes('/api/characters/edit')) return;
+        const now = Date.now();
+        for (const [k, exp] of deletedAvatars) {
+            if (exp <= now) deletedAvatars.delete(k);
+        }
+        if (!deletedAvatars.size) return;
+        let av = '';
+        if (options.data instanceof FormData) {
+            av = String(options.data.get('avatar_url') || '');
+        } else if (typeof options.data === 'string') {
+            for (const k of deletedAvatars.keys()) {
+                if (options.data.includes(k)) { av = k; break; }
+            }
+        }
+        if (!av || deletedAvatars.has(av)) {
+            // Silently swallow ghost save for a just-deleted card (or cleared #avatar_url_pole)
+            // so neither backend 404 nor ST's "Error saving character (webp)" error toast fires.
+            options.error = () => {};
+            options.success = () => {};
+            options.complete = () => {};
+            jqXHR.abort();
+        }
+    });
+}
+
 export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteWorld = '' } = {}) {
     if (!avatar) throw new Error('无效的角色头像标识');
     const c = ctx();
@@ -435,14 +474,25 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
         : null;
     const isActive = !!prevAvatar && prevAvatar === avatar;
 
-    // Cancel any pending debounced character save & block ghost saves targeting this deleted avatar
-    // (e.g. from opening the card, closeCurrentChat, or updateWorldInfoList unbinding the deleted worldbook).
+    // Register avatar in ghost-save guard BEFORE deleting (ST's debounce() has no .cancel(),
+    // and jQuery $.ajax / .trigger('click') bypasses native capture listeners).
+    ensureDeletedAvatarAjaxGuard();
+    deletedAvatars.set(avatar, Date.now() + 6000);
     try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
+
+    const pole = document.getElementById('avatar_url_pole');
+    const panelEl = document.getElementById(INSP_ID);
+    const hadPole = pole && pole.value === avatar;
+    if (hadPole) {
+        pole.value = '';
+        if (panelEl?.dataset?.menuType === 'character_edit') panelEl.dataset.menuType = 'characters';
+    }
+
     const createBtn = document.getElementById('create_button');
     const createForm = document.getElementById('form_create');
     const blockGhostSave = e => {
         const poleVal = document.getElementById('avatar_url_pole')?.value;
-        if (poleVal === avatar) {
+        if (poleVal === avatar || (!poleVal && hadPole)) {
             e.preventDefault();
             e.stopImmediatePropagation();
         }
@@ -453,7 +503,7 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
     };
     createBtn?.addEventListener('click', blockGhostSave, true);
     createForm?.addEventListener('submit', blockGhostSave, true);
-    setTimeout(releaseGhostGuard, 3000);
+    setTimeout(releaseGhostGuard, 6000);
 
     if (isActive) {
         try {
@@ -481,6 +531,8 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
     if (!res.ok) {
         // Guard against duplicate/already-deleted responses where the card is already gone
         if (res.status !== 404) {
+            deletedAvatars.delete(avatar);
+            if (hadPole && pole) pole.value = avatar;
             releaseGhostGuard();
             throw new Error(`HTTP ${res.status}`);
         }
