@@ -2709,12 +2709,13 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
 /* Phone Layout (≤ 640px): Native 4-Tab Bottom Capsule Dock Hub + Full-Width Chat Stage */
 @media (max-width: 640px) {
     html body.stx-shell {
-        --stx-header-h: 48px;
+        --stx-safe-top: env(safe-area-inset-top, 0px);
+        --stx-header-h: calc(48px + var(--stx-safe-top));
         --stx-nav-w: 100%;
         --stx-insp-w: 100%;
         --stx-set-nav-w: 0px;
-        --stx-set-head-h: 52px;
-        --stx-hub-head-h: 58px;
+        --stx-set-head-h: calc(52px + var(--stx-safe-top));
+        --stx-hub-head-h: calc(58px + var(--stx-safe-top));
     }
 
     /* Hide PC rail, dim backdrop & desktop welcome screen on phone (replaced by full-screen Dock Hub) */
@@ -2747,7 +2748,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell #stx-sidebar .stx-side-head {
         height: var(--stx-hub-head-h);
-        padding: 10px 16px 6px;
+        padding: calc(10px + var(--stx-safe-top)) 16px 6px;
         align-items: center;
     }
     html body.stx-shell #stx-sidebar .stx-side-heading {
@@ -2866,7 +2867,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         top: 0 !important;
         left: 0 !important;
         right: 0 !important;
-        padding: 0 8px !important;
+        padding: var(--stx-safe-top) 8px 0 !important;
         gap: 6px !important;
         border-top: none !important;
     }
@@ -2924,7 +2925,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         height: auto;
         flex-wrap: wrap;
         justify-content: flex-end;
-        padding: 6px 10px 10px;
+        padding: calc(6px + var(--stx-safe-top)) 10px 10px;
         gap: 8px;
     }
     html body.stx-shell #stx-insp-head > [data-insp-act="close"] {
@@ -3559,7 +3560,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell[data-stx-set-dock] .stx-set-nav-mobile-head,
     html body.stx-shell[data-stx-set-dock] .stx-set-head {
         height: var(--stx-hub-head-h) !important;
-        padding: 10px 16px 6px !important;
+        padding: calc(10px + var(--stx-safe-top)) 16px 6px !important;
         background: var(--stx-bg-canvas) !important;
         border-bottom: none !important;
     }
@@ -3607,7 +3608,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         align-items: center;
         justify-content: space-between;
         height: var(--stx-set-head-h);
-        padding: 0 14px 0 18px;
+        padding: var(--stx-safe-top) 14px 0 18px;
         border-bottom: 1px solid var(--stx-border);
         background: var(--stx-bg-surface);
         flex-shrink: 0;
@@ -3720,7 +3721,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell .stx-set-head {
         height: var(--stx-set-head-h);
-        padding: 0 8px;
+        padding: var(--stx-safe-top) 8px 0;
         gap: 8px;
         justify-content: space-between;
     }
@@ -3873,20 +3874,21 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         max-height: 45dvh !important;
     }
 
-    /* Phone API Connection Hub (#stx-api-hub): clean balanced 2-button row + top-right "..." icon */
+    /* Phone API Connection Hub (#stx-api-hub): compact single-line title + balanced 2-button row */
     html body.stx-shell .stx-api-hero {
         flex-direction: column;
         align-items: stretch;
-        gap: 10px;
-        padding: 12px 13px;
+        gap: 9px;
+        padding: 10px 12px;
     }
     html body.stx-shell .stx-api-hero-main {
         padding-right: 34px;
+        min-height: 26px;
     }
     html body.stx-shell .stx-api-mode-btn {
         position: absolute;
-        top: 10px;
-        right: 10px;
+        top: 7px;
+        right: 8px;
     }
     html body.stx-shell .stx-api-hero-actions {
         display: grid;

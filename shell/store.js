@@ -230,6 +230,23 @@ const THEME_COLOR = {
     'claude-light': '#eae6dd',
 };
 
+let origViewportContent = null;
+
+function syncViewportCover(enable) {
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (!vp) return;
+    if (enable) {
+        const cur = vp.getAttribute('content') || '';
+        if (!/viewport-fit\s*=\s*cover/i.test(cur)) {
+            if (origViewportContent === null) origViewportContent = cur;
+            vp.setAttribute('content', cur ? `${cur}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
+        }
+    } else if (origViewportContent !== null) {
+        vp.setAttribute('content', origViewportContent);
+        origViewportContent = null;
+    }
+}
+
 export function applyAppearance() {
     const a = appearance();
     const b = document.body;
@@ -263,8 +280,10 @@ export function applyAppearance() {
     const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
     if (meta && tc && meta.content !== tc) meta.content = tc;
     if (tc) {
+        document.documentElement.style.backgroundColor = tc;
         try { localStorage.setItem('stx_boot_bg', tc); } catch { /* ignore */ }
     }
+    syncViewportCover(true);
     return { ...a, resolvedScheme };
 }
 
@@ -277,6 +296,8 @@ export function clearAppearance() {
     document.documentElement.style.removeProperty('zoom');
     document.documentElement.style.removeProperty('--stx-ui-scale');
     document.documentElement.style.removeProperty('--stx-ui-scale-inv');
+    document.documentElement.style.removeProperty('background-color');
+    syncViewportCover(false);
 }
 
 export function setAppearance(key, value) {

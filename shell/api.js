@@ -547,16 +547,10 @@ function renderHero() {
         modelEl.title = meta.model;
     }
 
-    const subEl = hub.querySelector('.stx-api-hero-sub');
-    if (subEl) {
-        subEl.replaceChildren();
-        const stWord = h('span', 'stx-api-state-word' + (st.online ? ' is-online' : ''), st.text);
-        subEl.append(stWord);
-        const parts = [meta.provider];
-        if (meta.apiType && meta.apiType !== meta.provider) parts.push(meta.apiType);
-        for (const p of parts) {
-            subEl.append(h('span', 'stx-api-sep', '·'), h('span', 'stx-api-sub-item', p));
-        }
+    const stWord = hub.querySelector('.stx-api-state-word');
+    if (stWord) {
+        stWord.textContent = st.text;
+        stWord.classList.toggle('is-online', st.online);
     }
 
     const connectBtn = hub.querySelector('[data-act="connect"]');
@@ -640,8 +634,8 @@ function buildHub() {
                     <div class="stx-api-hero-title">
                         <span class="stx-api-dot"></span>
                         <span class="stx-api-hero-model">未选择模型</span>
+                        <span class="stx-api-state-word"></span>
                     </div>
-                    <div class="stx-api-hero-sub"></div>
                 </div>
                 <div class="stx-api-hero-actions">
                     <button type="button" class="stx-api-btn" data-act="test">

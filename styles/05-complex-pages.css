@@ -1489,7 +1489,7 @@ html body.stx-shell .stx-api-hero {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 14px 16px;
+    padding: 12px 14px;
 }
 html body.stx-shell .stx-api-mode-btn {
     flex-shrink: 0;
@@ -1498,14 +1498,14 @@ html body.stx-shell .stx-api-hero-main {
     min-width: 0;
     flex: 1 1 auto;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
 }
 html body.stx-shell .stx-api-hero-title {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
     min-width: 0;
+    width: 100%;
 }
 html body.stx-shell .stx-api-dot {
     width: 8px;
@@ -1527,32 +1527,20 @@ html body.stx-shell .stx-api-hero-model {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-html body.stx-shell .stx-api-hero-sub {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px;
-    padding-left: 17px;
-    font-size: 12px;
-    color: var(--stx-text-3);
-    line-height: 1.4;
+    min-width: 0;
 }
 html body.stx-shell .stx-api-state-word {
-    color: var(--stx-text-2) !important;
+    color: var(--stx-text-3) !important;
+    font-size: 12px;
     font-weight: 560 !important;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 html body.stx-shell .stx-api-state-word.is-online {
     color: #16a34a !important;
 }
 html body.stx-shell[data-stx-scheme="dark"] .stx-api-state-word.is-online {
     color: #4ade80 !important;
-}
-html body.stx-shell .stx-api-sep {
-    opacity: 0.45;
-}
-html body.stx-shell .stx-api-sub-item {
-    color: var(--stx-text-2) !important;
 }
 html body.stx-shell .stx-api-hero-actions {
     display: flex;
