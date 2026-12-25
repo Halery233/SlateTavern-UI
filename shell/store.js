@@ -229,8 +229,15 @@ const THEME_COLOR = {
     'claude-dark': '#141312',
     'claude-light': '#eae6dd',
 };
+const PHONE_THEME_COLOR = {
+    'linear-dark': '#111215',
+    'linear-light': '#ffffff',
+    'claude-dark': '#1c1b19',
+    'claude-light': '#faf9f5',
+};
 
 let origViewportContent = null;
+let createdThemeMeta = null;
 
 function syncViewportCover(enable) {
     const vp = document.querySelector('meta[name="viewport"]');
@@ -276,11 +283,19 @@ export function applyAppearance() {
     b.style.setProperty('--stx-nav-w', `${getNavWidth()}px`);
     applyUiScale(a.uiScale);
 
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
-    if (meta && tc && meta.content !== tc) meta.content = tc;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    const isNarrow = window.matchMedia?.('(max-width: 640px)').matches;
+    const tc = (isNarrow ? PHONE_THEME_COLOR : THEME_COLOR)[`${a.palette}-${resolvedScheme}`];
     if (tc) {
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.name = 'theme-color';
+            document.head.append(meta);
+            createdThemeMeta = meta;
+        }
+        if (meta.content !== tc) meta.content = tc;
         document.documentElement.style.backgroundColor = tc;
+        document.documentElement.style.colorScheme = resolvedScheme;
         try { localStorage.setItem('stx_boot_bg', tc); } catch { /* ignore */ }
     }
     syncViewportCover(true);
@@ -297,6 +312,9 @@ export function clearAppearance() {
     document.documentElement.style.removeProperty('--stx-ui-scale');
     document.documentElement.style.removeProperty('--stx-ui-scale-inv');
     document.documentElement.style.removeProperty('background-color');
+    document.documentElement.style.removeProperty('color-scheme');
+    createdThemeMeta?.remove();
+    createdThemeMeta = null;
     syncViewportCover(false);
 }
 
