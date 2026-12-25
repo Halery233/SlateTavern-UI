@@ -1,9 +1,11 @@
-// SlateTavern UI · Character Tags Bridge & Modern Tag Picker Sheet.
+// SlateTavern UI · Character Tags Bridge, Modern Tag Picker & Global Tag Manager.
 // 100% compatible with SillyTavern native `tags` & `tag_map` (`tags.js` / `ctx()`).
-// Replaces ST's legacy jQuery UI autocomplete dropdown with a clean bottom-sheet / modal
-// that never pops the mobile keyboard unexpectedly and never drifts on scroll.
+// - Reliably adds / removes character tags regardless of ST version differences.
+// - Includes a built-in Global Tag Manager mode to create, rename, or permanently
+//   delete tags across all characters.
 
 import { icon } from './icons.js';
+import { confirmDialog, promptDialog } from './dialog.js';
 import { ctx, h, guard, toast, getStTags } from './util.js';
 
 const listeners = new Set();
@@ -30,7 +32,7 @@ export function onTagsChanged(fn) {
     return () => listeners.delete(fn);
 }
 
-function emitTagsChanged(avatar) {
+function emitTagsChanged(avatar = '') {
     for (const fn of listeners) {
         try { fn(avatar); } catch { /* ignore */ }
     }
@@ -80,48 +82,38 @@ export function getAllTagsWithCounts() {
         .sort((a, b) => (b.count - a.count) || String(a.tag.name).localeCompare(String(b.tag.name), 'zh-CN'));
 }
 
-function syncNativeTags(avatar) {
+function syncNativeTags(avatar = '') {
     const mod = getStTags();
-    try { mod.printTagsList?.(avatar); } catch { /* ignore */ }
+    try { if (avatar) mod.printTagsList?.(avatar); } catch { /* ignore */ }
+    try { mod.printTagList?.(); } catch { /* ignore */ }
     try { ctx().saveSettingsDebounced?.(); } catch { /* ignore */ }
     emitTagsChanged(avatar);
 }
 
 export function bindTagToChar(avatar, tagObj) {
     if (!avatar || !tagObj) return false;
-    const mod = getStTags();
     const map = rawTagMap();
     const cur = Array.isArray(map[avatar]) ? map[avatar] : (map[avatar] = []);
-    if (cur.some(id => String(id) === String(tagObj.id))) return false;
-    if (typeof mod.addTagToMap === 'function') {
-        try {
-            mod.addTagToMap(avatar, tagObj);
-        } catch {
-            cur.push(tagObj.id);
-        }
-    } else {
-        cur.push(tagObj.id);
-    }
+    const targetId = String(tagObj.id);
+    if (cur.some(id => String(id) === targetId)) return false;
+    cur.push(tagObj.id);
     syncNativeTags(avatar);
     return true;
 }
 
 export function unbindTagFromChar(avatar, tagObj) {
     if (!avatar || !tagObj) return false;
-    const mod = getStTags();
     const map = rawTagMap();
     const cur = Array.isArray(map[avatar]) ? map[avatar] : [];
-    const idx = cur.findIndex(id => String(id) === String(tagObj.id));
-    if (idx < 0) return false;
-    if (typeof mod.removeTagFromMap === 'function') {
-        try {
-            mod.removeTagFromMap(avatar, tagObj);
-        } catch {
-            cur.splice(idx, 1);
+    const targetId = String(tagObj.id);
+    let removed = false;
+    for (let i = cur.length - 1; i >= 0; i--) {
+        if (String(cur[i]) === targetId) {
+            cur.splice(i, 1);
+            removed = true;
         }
-    } else {
-        cur.splice(idx, 1);
     }
+    if (!removed) return false;
     syncNativeTags(avatar);
     return true;
 }
@@ -134,15 +126,12 @@ export function toggleTagOnChar(avatar, tagObj) {
     return has ? !unbindTagFromChar(avatar, tagObj) : bindTagToChar(avatar, tagObj);
 }
 
-export function createAndBindTag(avatar, rawName) {
+export function createTag(rawName) {
     const name = String(rawName || '').trim();
-    if (!avatar || !name) return null;
+    if (!name) return null;
     const lower = name.toLowerCase();
     const existing = rawTags().find(t => String(t?.name || '').trim().toLowerCase() === lower);
-    if (existing) {
-        bindTagToChar(avatar, existing);
-        return existing;
-    }
+    if (existing) return existing;
 
     const mod = getStTags();
     let created = null;
@@ -161,8 +150,55 @@ export function createAndBindTag(avatar, rawName) {
         };
         list.push(created);
     }
-    bindTagToChar(avatar, created);
+    syncNativeTags();
     return created;
+}
+
+export function createAndBindTag(avatar, rawName) {
+    const tag = createTag(rawName);
+    if (!tag) return null;
+    if (avatar) bindTagToChar(avatar, tag);
+    return tag;
+}
+
+export function renameTag(tagObj, rawName) {
+    const next = String(rawName || '').trim();
+    if (!tagObj || !next) return false;
+    const lower = next.toLowerCase();
+    const conflict = rawTags().find(t => t && String(t.id) !== String(tagObj.id) && String(t.name || '').trim().toLowerCase() === lower);
+    if (conflict) {
+        toast('warning', `标签「${conflict.name}」已存在`);
+        return false;
+    }
+    tagObj.name = next;
+    syncNativeTags();
+    return true;
+}
+
+export function deleteTagGlobally(tagObj) {
+    if (!tagObj) return false;
+    const targetId = String(tagObj.id);
+    const list = rawTags();
+    let removed = false;
+    for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i] && String(list[i].id) === targetId) {
+            list.splice(i, 1);
+            removed = true;
+        }
+    }
+    const map = rawTagMap();
+    for (const key of Object.keys(map)) {
+        const arr = map[key];
+        if (!Array.isArray(arr)) continue;
+        for (let i = arr.length - 1; i >= 0; i--) {
+            if (String(arr[i]) === targetId) arr.splice(i, 1);
+        }
+    }
+    if (!removed) return false;
+    const c = ctx();
+    const activeAvatar = !c.groupId ? c.characters?.[c.characterId]?.avatar : '';
+    syncNativeTags(activeAvatar || '');
+    return true;
 }
 
 export function closeTagPicker() {
@@ -172,10 +208,18 @@ export function closeTagPicker() {
     pickerDim = null;
 }
 
-/** Modern mobile bottom-sheet / PC centered modal for managing a character's tags. */
-export function openTagPicker({ avatar, charName = '', onChange } = {}) {
+/** Open global tag manager directly (no specific character required). */
+export function openTagManager({ onChange } = {}) {
+    openTagPicker({ avatar: '', charName: '', manageOnly: true, onChange });
+}
+
+/** Modern mobile bottom-sheet / PC centered modal for character tagging & global tag management. */
+export function openTagPicker({ avatar = '', charName = '', manageOnly = false, onChange } = {}) {
     closeTagPicker();
-    if (!avatar) return;
+    if (!avatar && !manageOnly) return;
+
+    let manageMode = !!manageOnly || !avatar;
+    let query = '';
 
     const dim = guard(h('div', 'stx-tag-picker-dim'));
     dim.id = 'stx-tag-picker-dim';
@@ -187,18 +231,26 @@ export function openTagPicker({ avatar, charName = '', onChange } = {}) {
 
     const head = h('div', 'stx-tp-head');
     const titleBox = h('div', 'stx-tp-title-box');
-    titleBox.append(h('span', 'stx-tp-title', '管理标签'));
-    if (charName) titleBox.append(h('span', 'stx-tp-sub', charName));
+    const titleEl = h('span', 'stx-tp-title', manageMode ? '管理全部标签' : '管理标签');
+    const subEl = h('span', 'stx-tp-sub', manageMode ? '重命名或彻底删除已有标签' : (charName || ''));
+    titleBox.append(titleEl, subEl);
+
+    const headActs = h('div', 'stx-tp-head-acts');
+    const modeBtn = h('button', 'stx-tp-ghost', manageMode ? '返回' : '管理全部');
+    modeBtn.type = 'button';
+    modeBtn.hidden = !!manageOnly || !avatar;
+
     const doneBtn = h('button', 'stx-tp-done', '完成');
     doneBtn.type = 'button';
     doneBtn.addEventListener('click', closeTagPicker);
-    head.append(titleBox, doneBtn);
+    headActs.append(modeBtn, doneBtn);
+    head.append(titleBox, headActs);
 
     const searchWrap = h('div', 'stx-tp-search-wrap');
     searchWrap.innerHTML = icon('search', 14);
     const search = h('input', 'stx-tp-search');
     search.type = 'text';
-    search.placeholder = '筛选或输入新标签名…';
+    search.placeholder = manageMode ? '筛选或新建标签…' : '筛选或输入新标签名…';
     search.autocomplete = 'off';
     search.spellcheck = false;
     searchWrap.append(search);
@@ -209,31 +261,110 @@ export function openTagPicker({ avatar, charName = '', onChange } = {}) {
 
     const body = h('div', 'stx-tp-body');
 
-    let query = '';
-
     const notify = () => {
         try { onChange?.(); } catch { /* ignore */ }
     };
 
+    const syncHeader = () => {
+        titleEl.textContent = manageMode ? '管理全部标签' : '管理标签';
+        subEl.textContent = manageMode ? '重命名或彻底删除已有标签' : (charName || '');
+        subEl.hidden = !subEl.textContent;
+        modeBtn.textContent = manageMode ? '返回选择' : '管理全部';
+        search.placeholder = manageMode ? '筛选或新建标签…' : '筛选或输入新标签名…';
+    };
+
     const renderBody = () => {
+        syncHeader();
         const q = query.trim();
         const ql = q.toLowerCase();
-        const assigned = getCharTags(avatar);
-        const assignedIds = new Set(assigned.map(t => String(t.id)));
         const all = getAllTagsWithCounts();
 
         const exactExists = q && all.some(x => String(x.tag.name).trim().toLowerCase() === ql);
         if (q && !exactExists) {
             createRow.hidden = false;
-            createRow.innerHTML = `${icon('plus', 14)}<span>新建并添加「<b></b>」</span>`;
+            createRow.innerHTML = `${icon('plus', 14)}<span>${manageMode ? '新建标签' : '新建并添加'}「<b></b>」</span>`;
             createRow.querySelector('b').textContent = q;
         } else {
             createRow.hidden = true;
         }
 
+        const filtered = ql
+            ? all.filter(x => String(x.tag.name).toLowerCase().includes(ql))
+            : all;
+
         const frag = document.createDocumentFragment();
 
-        // 1. Assigned tags section
+        if (manageMode) {
+            const sec = h('div', 'stx-tp-sec');
+            sec.append(h('div', 'stx-tp-sec-label', ql ? `匹配标签 (${filtered.length})` : `全部标签 (${all.length})`));
+            if (filtered.length) {
+                const list = h('div', 'stx-tp-mgr-list');
+                for (const { tag: t, count } of filtered) {
+                    const row = h('div', 'stx-tp-mgr-row');
+                    const info = h('div', 'stx-tp-mgr-info');
+                    info.append(
+                        h('span', 'stx-tp-mgr-name', t.name),
+                        h('span', 'stx-tp-mgr-cnt', count > 0 ? `${count} 个角色` : '未使用'),
+                    );
+
+                    const acts = h('div', 'stx-tp-mgr-acts');
+                    const renBtn = h('button', 'stx-ib stx-tp-mgr-btn');
+                    renBtn.type = 'button';
+                    renBtn.title = '重命名标签';
+                    renBtn.innerHTML = icon('pencil', 14);
+                    renBtn.addEventListener('click', async () => {
+                        const next = await promptDialog({
+                            title: '重命名标签',
+                            defaultValue: t.name,
+                            placeholder: '输入新的标签名称',
+                            confirmText: '保存',
+                        });
+                        if (!next || next.trim() === t.name) return;
+                        if (renameTag(t, next)) {
+                            toast('success', `已重命名为「${t.name}」`);
+                            renderBody();
+                            notify();
+                        }
+                    });
+
+                    const delBtn = h('button', 'stx-ib stx-tp-mgr-btn is-danger');
+                    delBtn.type = 'button';
+                    delBtn.title = '彻底删除标签';
+                    delBtn.innerHTML = icon('trash', 14);
+                    delBtn.addEventListener('click', async () => {
+                        const ok = await confirmDialog({
+                            title: '删除标签',
+                            message: count > 0
+                                ? `确定要彻底删除标签「${t.name}」吗？它将同时从 ${count} 个角色上移除。`
+                                : `确定要彻底删除标签「${t.name}」吗？`,
+                            confirmText: '删除',
+                            danger: true,
+                        });
+                        if (!ok) return;
+                        if (deleteTagGlobally(t)) {
+                            toast('info', `已删除标签「${t.name}」`);
+                            renderBody();
+                            notify();
+                        }
+                    });
+
+                    acts.append(renBtn, delBtn);
+                    row.append(info, acts);
+                    list.append(row);
+                }
+                sec.append(list);
+            } else {
+                sec.append(h('div', 'stx-tp-empty', q ? '没有匹配的标签' : '还没有任何标签'));
+            }
+            frag.append(sec);
+            body.replaceChildren(frag);
+            return;
+        }
+
+        // Character Tag Picker mode
+        const assigned = getCharTags(avatar);
+        const assignedIds = new Set(assigned.map(t => String(t.id)));
+
         const assignedSec = h('div', 'stx-tp-sec');
         assignedSec.append(h('div', 'stx-tp-sec-label', `已添加 (${assigned.length})`));
         if (assigned.length) {
@@ -256,11 +387,6 @@ export function openTagPicker({ avatar, charName = '', onChange } = {}) {
             assignedSec.append(h('div', 'stx-tp-empty', '暂未添加标签，点下方标签即可添加'));
         }
         frag.append(assignedSec);
-
-        // 2. All existing tags section
-        const filtered = ql
-            ? all.filter(x => String(x.tag.name).toLowerCase().includes(ql))
-            : all;
 
         const allSec = h('div', 'stx-tp-sec');
         allSec.append(h('div', 'stx-tp-sec-label', ql ? `匹配标签 (${filtered.length})` : `全部标签 (${all.length})`));
@@ -291,19 +417,25 @@ export function openTagPicker({ avatar, charName = '', onChange } = {}) {
         body.replaceChildren(frag);
     };
 
-    createRow.addEventListener('click', () => {
+    modeBtn.addEventListener('click', () => {
+        manageMode = !manageMode;
+        renderBody();
+    });
+
+    const handleCreate = () => {
         const name = query.trim();
         if (!name) return;
-        const created = createAndBindTag(avatar, name);
+        const created = manageMode ? createTag(name) : createAndBindTag(avatar, name);
         if (created) {
-            toast('success', `已添加标签「${created.name}」`);
+            toast('success', manageMode ? `已新建标签「${created.name}」` : `已添加标签「${created.name}」`);
             query = '';
             search.value = '';
             renderBody();
             notify();
         }
-    });
+    };
 
+    createRow.addEventListener('click', handleCreate);
     search.addEventListener('input', () => {
         query = search.value;
         renderBody();
@@ -311,15 +443,7 @@ export function openTagPicker({ avatar, charName = '', onChange } = {}) {
     search.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            const q = query.trim();
-            if (!q) return;
-            const created = createAndBindTag(avatar, q);
-            if (created) {
-                query = '';
-                search.value = '';
-                renderBody();
-                notify();
-            }
+            handleCreate();
         }
     });
 

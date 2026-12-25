@@ -11,7 +11,8 @@ import {
 import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
 import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './updater.js';
-import { closeWorldPicker, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
+import { closeWorldPicker, ensureMounted as ensureWorldMounted, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
+import { ensureMounted as ensurePromptMounted } from './prompt.js';
 import { ensureMounted as ensureApiMounted } from './api.js';
 import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
@@ -413,8 +414,11 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
             body.replaceChildren();
             await toggleDrawer(page.panel, true);
             if (page.id === 'wi') {
+                ensureWorldMounted();
                 const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? getCurrentContextWorldBook() : '');
                 if (targetBook) selectEditorWorldBook(targetBook);
+            } else if (page.id === 'ai') {
+                ensurePromptMounted();
             } else if (page.id === 'api') {
                 ensureApiMounted();
             }

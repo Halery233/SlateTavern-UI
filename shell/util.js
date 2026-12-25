@@ -14,21 +14,23 @@ let stWorldInfo = null;
 let stTags = null;
 
 export async function loadStCore() {
+    const tasks = [];
     if (!stScript) {
-        try { stScript = await import('../../../../../script.js'); } catch (e) { console.warn('[SlateTavern] script.js import fallback', e); stScript = {}; }
+        tasks.push(import('../../../../../script.js').then(m => { stScript = m; }).catch(e => { console.warn('[SlateTavern] script.js import fallback', e); stScript = {}; }));
     }
     if (!stGroups) {
-        try { stGroups = await import('../../../../group-chats.js'); } catch { stGroups = {}; }
+        tasks.push(import('../../../../group-chats.js').then(m => { stGroups = m; }).catch(() => { stGroups = {}; }));
     }
     if (!stBookmarks) {
-        try { stBookmarks = await import('../../../../bookmarks.js'); } catch { stBookmarks = {}; }
+        tasks.push(import('../../../../bookmarks.js').then(m => { stBookmarks = m; }).catch(() => { stBookmarks = {}; }));
     }
     if (!stWorldInfo) {
-        try { stWorldInfo = await import('../../../../world-info.js'); } catch { stWorldInfo = {}; }
+        tasks.push(import('../../../../world-info.js').then(m => { stWorldInfo = m; }).catch(() => { stWorldInfo = {}; }));
     }
     if (!stTags) {
-        try { stTags = await import('../../../../tags.js'); } catch { stTags = {}; }
+        tasks.push(import('../../../../tags.js').then(m => { stTags = m; }).catch(() => { stTags = {}; }));
     }
+    if (tasks.length) await Promise.all(tasks);
     return { stScript, stGroups, stBookmarks, stWorldInfo, stTags };
 }
 

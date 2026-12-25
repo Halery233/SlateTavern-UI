@@ -152,6 +152,7 @@ function watchDrawers() {
             } else if (el.id) {
                 if (el.id === 'WorldInfo' && nowOpen) worldbook.ensureMounted();
                 if (el.id === 'left-nav-panel' && nowOpen) prompt.ensureMounted();
+                if (el.id === 'rm_api_block' && nowOpen) { apiPage.ensureMounted(); apiPage.sync(); }
                 getSettings()?.syncDrawerState?.(el.id, nowOpen);
             }
         }
@@ -208,10 +209,12 @@ export async function enable({ appReady = false } = {}) {
         keys.mount(api);
         gestures.mount(api);
         reading.mount();
-        worldbook.mount();
-        prompt.mount();
-        apiPage.mount();
         compat.mount();
+        // Lazy-mount heavy Settings subpage enhancers (WorldInfo / Presets / API Hub)
+        // only when their drawer actually opens so mobile cold boot stays snappy.
+        if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) worldbook.ensureMounted();
+        if (document.getElementById('left-nav-panel')?.classList.contains('openDrawer')) prompt.ensureMounted();
+        if (document.getElementById('rm_api_block')?.classList.contains('openDrawer')) apiPage.ensureMounted();
 
         if (reading.patchTemplate() && document.querySelector('#chat > .mes')) {
             const c = ctx();
@@ -331,14 +334,10 @@ async function onReady() {
     if (!on || readyDone) return;
     readyDone = true;
     await importStPinsOnce();
-    applyAppearance();
     gestures.suppressStGestures();
     sidebar.updateFooter();
     header.updateTitle();
     composer.updateModel();
-    worldbook.ensureMounted();
-    prompt.ensureMounted();
-    apiPage.ensureMounted();
     reading.decorate();
     updateWelcome();
     await sidebar.refresh();

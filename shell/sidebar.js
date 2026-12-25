@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import { confirmDialog, promptDialog } from './dialog.js';
 import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
-import { getCharTags, getAllTagsWithCounts, openTagPicker, onTagsChanged, closeTagPicker } from './tags.js';
+import { getCharTags, getAllTagsWithCounts, openTagPicker, openTagManager, onTagsChanged, closeTagPicker } from './tags.js';
 import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
@@ -335,10 +335,8 @@ function openSortMenu(anchor) {
 }
 
 function openNewMenu(anchor) {
-    const c = ctx();
-    const inChat = c.characterId !== undefined || !!c.groupId;
     openMenu(anchor, [
-        { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => { if (isCompact()) flag.set('stx-side-collapsed', true); clickSt('#option_start_new_chat'); } },
+        { label: '管理标签', icon: 'tag', onSelect: () => openTagManager() },
         { separator: true },
         { label: '新建角色', icon: 'user-plus', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_create'); } },
         { label: '导入角色卡', icon: 'file-input', onSelect: () => { if (isCompact()) flag.set('stx-side-collapsed', true); clickSt('#character_import_button'); } },
