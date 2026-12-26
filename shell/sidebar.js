@@ -54,6 +54,11 @@ let filterUntaggedOnly = false;
 let unsubTags = null;
 let tagFitRo = null;
 let tagFitRaf = 0;
+let batchKind = ''; // '' | 'chats' | 'chars'
+let batchSelected = new Set();
+let batchDeleting = false;
+
+const chatBatchKey = e => `${e.group ? `g:${e.group}` : `c:${e.avatar || ''}`}::${e.file_name || ''}`;
 
 export const getRecent = () => recent;
 export const isLoaded = () => loaded;
@@ -131,6 +136,16 @@ export function mount(shell, api) {
             <button type="button" role="tab" data-seg="groups">群组</button>
         </div>
         <div class="stx-tag-bar" role="toolbar" aria-label="标签筛选"></div>
+        <div class="stx-batch-bar" hidden>
+            <div class="stx-batch-left">
+                <button type="button" class="stx-batch-link" data-batch-act="all">全选</button>
+                <span class="stx-batch-count">已选 0 项</span>
+            </div>
+            <div class="stx-batch-right">
+                <button type="button" class="stx-batch-link" data-batch-act="cancel">取消</button>
+                <button type="button" class="stx-batch-del" data-batch-act="delete" disabled>删除</button>
+            </div>
+        </div>
         <div class="stx-side-list"></div>
         <div class="stx-side-foot">
             <button type="button" class="stx-conn" data-act="conn" title="API 连接设置">
@@ -176,6 +191,14 @@ export function mount(shell, api) {
         if (segBtn) {
             setSegment(segBtn.dataset.seg);
             root.dispatchEvent(new CustomEvent('stx-seg-change', { bubbles: true, detail: segBtn.dataset.seg }));
+            return;
+        }
+        const batchBtn = e.target.closest('button[data-batch-act]');
+        if (batchBtn) {
+            const ba = batchBtn.dataset.batchAct;
+            if (ba === 'cancel') exitBatchMode();
+            else if (ba === 'all') toggleBatchSelectAll();
+            else if (ba === 'delete') runBatchDelete();
             return;
         }
         const actBtn = e.target.closest('[data-act]');
@@ -259,6 +282,9 @@ export function unmount() {
     dirty = false;
     recentDirty = false;
     openingChat = false;
+    batchKind = '';
+    batchSelected.clear();
+    batchDeleting = false;
 }
 
 /** Populate discovered third-party topbar extension buttons onto the far-left Icon Rail */
@@ -292,6 +318,7 @@ export function setSegment(seg, silent = false) {
     if (!root) return;
     if (!SECTIONS[seg]) seg = 'chats';
     const changed = root.dataset.segment !== seg;
+    if (changed && batchKind) exitBatchMode(false);
     root.dataset.segment = seg;
     root.querySelector('.stx-side-heading').textContent = SECTIONS[seg].title;
     for (const b of root.querySelectorAll('.stx-seg-capsule button[data-seg]')) {
@@ -337,13 +364,197 @@ function openSortMenu(anchor) {
 }
 
 function openNewMenu(anchor) {
-    openMenu(anchor, [
+    const seg = root?.dataset.segment || 'chats';
+    const items = [
         { label: '管理标签', icon: 'tag', onSelect: () => openTagManager() },
+    ];
+    if (seg === 'chats' || seg === 'chars') {
+        if (batchKind === seg) {
+            items.push({ label: '退出批量删除', icon: 'x', onSelect: () => exitBatchMode() });
+        } else {
+            items.push({
+                label: seg === 'chats' ? '批量删除对话…' : '批量删除角色…',
+                icon: 'trash',
+                danger: true,
+                onSelect: () => enterBatchMode(seg),
+            });
+        }
+    }
+    items.push(
         { separator: true },
         { label: '新建角色', icon: 'user-plus', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_create'); } },
         { label: '导入角色卡', icon: 'file-input', onSelect: () => { if (isCompact()) flag.set('stx-side-collapsed', true); clickSt('#character_import_button'); } },
         { label: '新建群组', icon: 'users', onSelect: async () => { if (isCompact()) flag.set('stx-side-collapsed', true); await setInspector(true); clickSt('#rm_button_group_chats'); } },
-    ], { align: 'start' });
+    );
+    openMenu(anchor, items, { align: 'start' });
+}
+
+function enterBatchMode(kind) {
+    if (!root || (kind !== 'chats' && kind !== 'chars')) return;
+    batchKind = kind;
+    batchSelected.clear();
+    root.dataset.batch = kind;
+    render(true);
+}
+
+function exitBatchMode(shouldRender = true) {
+    batchKind = '';
+    batchSelected.clear();
+    if (root) delete root.dataset.batch;
+    syncBatchBar();
+    if (shouldRender && root) render(true);
+}
+
+function getVisibleBatchKeys() {
+    if (!root || !batchKind) return [];
+    return [...root.querySelectorAll(`.stx-side-list .stx-row[data-batch-key]`)]
+        .map(el => el.dataset.batchKey)
+        .filter(Boolean);
+}
+
+function syncBatchBar() {
+    const bar = root?.querySelector('.stx-batch-bar');
+    if (!bar) return;
+    const on = !!batchKind;
+    bar.hidden = !on;
+    if (!on) return;
+    const visKeys = getVisibleBatchKeys();
+    const count = batchSelected.size;
+    const allSel = visKeys.length > 0 && visKeys.every(k => batchSelected.has(k));
+    const allBtn = bar.querySelector('[data-batch-act="all"]');
+    const cntEl = bar.querySelector('.stx-batch-count');
+    const delBtn = bar.querySelector('[data-batch-act="delete"]');
+    if (allBtn) allBtn.textContent = allSel ? '取消全选' : '全选';
+    if (cntEl) cntEl.textContent = `已选 ${count} 项`;
+    if (delBtn) {
+        delBtn.disabled = batchDeleting || count === 0;
+        delBtn.textContent = batchDeleting ? '删除中…' : (count > 0 ? `删除 (${count})` : '删除');
+    }
+}
+
+function toggleBatchSelectAll() {
+    const visKeys = getVisibleBatchKeys();
+    if (!visKeys.length) return;
+    const allSel = visKeys.every(k => batchSelected.has(k));
+    if (allSel) {
+        for (const k of visKeys) batchSelected.delete(k);
+    } else {
+        for (const k of visKeys) batchSelected.add(k);
+    }
+    render(true);
+}
+
+async function runBatchDelete() {
+    if (batchDeleting || !batchKind || !batchSelected.size) return;
+    const kind = batchKind;
+    const keys = [...batchSelected];
+
+    if (kind === 'chats') {
+        const targets = recent.filter(e => batchSelected.has(chatBatchKey(e)));
+        if (!targets.length) { exitBatchMode(); return; }
+        const ok = await confirmDialog({
+            title: '批量删除对话',
+            message: `确定要删除选中的 ${targets.length} 条对话记录吗？删除后无法恢复。`,
+            confirmText: `删除 (${targets.length})`,
+            danger: true,
+        });
+        if (!ok) return;
+        batchDeleting = true;
+        syncBatchBar();
+        let done = 0;
+        let fail = 0;
+        try {
+            for (const entry of targets) {
+                try {
+                    await deleteEntry(entry);
+                    done++;
+                } catch (err) {
+                    console.warn('[SlateTavern] batch delete chat failed:', entry.file_name, err);
+                    fail++;
+                }
+            }
+        } finally {
+            batchDeleting = false;
+            exitBatchMode(false);
+            toast(fail ? 'warning' : 'info', fail
+                ? `已删除 ${done} 条对话，${fail} 条失败`
+                : `已删除 ${done} 条对话`);
+            await refresh({ hold: false, force: true });
+        }
+        return;
+    }
+
+    if (kind === 'chars') {
+        const c = ctx();
+        const allChars = (c.characters || []).filter(Boolean);
+        const delSet = new Set(keys);
+        const targets = allChars.filter(ch => delSet.has(ch.avatar));
+        if (!targets.length) { exitBatchMode(); return; }
+
+        // Only offer deleting worldbooks that are NOT used by any remaining (non-deleted) character
+        const keptWorlds = new Set(
+            allChars
+                .filter(ch => !delSet.has(ch.avatar))
+                .map(ch => String(ch.data?.extensions?.world || '').trim())
+                .filter(Boolean),
+        );
+        const exclusiveWorlds = new Set();
+        for (const ch of targets) {
+            const info = inspectCharacterWorld(ch);
+            if (info.world && !keptWorlds.has(info.world)) exclusiveWorlds.add(info.world);
+        }
+
+        const checkboxes = [
+            { id: 'chats', label: '同时删除这些角色的所有聊天记录', checked: true },
+        ];
+        if (exclusiveWorlds.size > 0) {
+            checkboxes.push({
+                id: 'world',
+                label: `同时删除独享的绑定世界书（共 ${exclusiveWorlds.size} 本）`,
+                checked: true,
+            });
+        }
+
+        const res = await confirmDialog({
+            title: '批量删除角色卡',
+            message: `确定要删除选中的 ${targets.length} 张角色卡吗？此操作无法撤销。`,
+            confirmText: `删除 (${targets.length})`,
+            danger: true,
+            checkboxes,
+        });
+        if (!res.confirmed) return;
+
+        const deleteChats = !!res.checks?.chats;
+        const deleteWorlds = !!res.checks?.world;
+        const deletedWorlds = new Set();
+        batchDeleting = true;
+        syncBatchBar();
+        let done = 0;
+        let fail = 0;
+        try {
+            for (const ch of targets) {
+                const w = String(ch.data?.extensions?.world || '').trim();
+                const delW = deleteWorlds && w && exclusiveWorlds.has(w) && !deletedWorlds.has(w) ? w : '';
+                try {
+                    await deleteCharacterEntry(ch.avatar, { deleteChats, deleteWorld: delW });
+                    if (delW) deletedWorlds.add(delW);
+                    done++;
+                } catch (err) {
+                    console.warn('[SlateTavern] batch delete char failed:', ch.avatar, err);
+                    fail++;
+                }
+            }
+        } finally {
+            batchDeleting = false;
+            exitBatchMode(false);
+            const wNote = deletedWorlds.size ? `及 ${deletedWorlds.size} 本世界书` : '';
+            toast(fail ? 'warning' : 'info', fail
+                ? `已删除 ${done} 张角色卡${wNote}，${fail} 张失败`
+                : `已删除 ${done} 张角色卡${wNote}`);
+            try { render(true); } catch { /* non-fatal */ }
+            refresh({ hold: false, force: true }).catch(() => {});
+        }
+    }
 }
 
 export async function refresh({ hold = true, force = false } = {}) {
@@ -492,6 +703,7 @@ export function render(force = false) {
     else renderGroups(frag);
 
     listEl.replaceChildren(frag);
+    syncBatchBar();
     if (seg === 'chars') scheduleFitRowTags();
 }
 
@@ -590,9 +802,14 @@ function renderChats(frag) {
         for (const e of items) {
             const idx = recent.indexOf(e);
             const row = h('div', 'stx-row');
-            if (isChatActive(e)) row.classList.add('is-active');
+            const bKey = chatBatchKey(e);
+            const inBatch = batchKind === 'chats';
+            const checked = inBatch && batchSelected.has(bKey);
+            if (!inBatch && isChatActive(e)) row.classList.add('is-active');
+            if (checked) row.classList.add('is-batch-selected');
             row.dataset.kind = 'chat';
             row.dataset.idx = String(idx);
+            if (inBatch) row.dataset.batchKey = bKey;
             row.tabIndex = 0;
 
             const body = h('div', 'stx-row-body');
@@ -615,6 +832,11 @@ function renderChats(frag) {
             more.title = '对话操作';
             more.innerHTML = icon('ellipsis', 14);
 
+            if (inBatch) {
+                const ck = h('span', `stx-row-check${checked ? ' is-checked' : ''}`);
+                if (checked) ck.innerHTML = icon('check', 12);
+                row.append(ck);
+            }
             row.append(avatarEl(e, 32), body, more);
             frag.append(row);
         }
@@ -669,9 +891,13 @@ function renderChars(frag) {
 
     for (const { ch, idx, tags, isFav } of chars) {
         const row = h('div', 'stx-row');
-        if (!c.groupId && c.characterId !== undefined && c.characterId !== null && String(c.characterId) === String(idx)) row.classList.add('is-active');
+        const inBatch = batchKind === 'chars';
+        const checked = inBatch && batchSelected.has(ch.avatar);
+        if (!inBatch && !c.groupId && c.characterId !== undefined && c.characterId !== null && String(c.characterId) === String(idx)) row.classList.add('is-active');
+        if (checked) row.classList.add('is-batch-selected');
         row.dataset.kind = 'char';
         row.dataset.idx = String(idx);
+        if (inBatch) row.dataset.batchKey = ch.avatar;
         row.tabIndex = 0;
 
         const avWrap = h('div', 'stx-av-wrap');
@@ -703,6 +929,11 @@ function renderChars(frag) {
         more.title = '角色操作';
         more.innerHTML = icon('ellipsis', 14);
 
+        if (inBatch) {
+            const ck = h('span', `stx-row-check${checked ? ' is-checked' : ''}`);
+            if (checked) ck.innerHTML = icon('check', 12);
+            row.append(ck);
+        }
         row.append(avWrap, body, more);
         frag.append(row);
     }
@@ -748,6 +979,20 @@ async function onListClick(e) {
     const more = e.target.closest('[data-row-more]');
     const row = e.target.closest('.stx-row');
     if (!row) return;
+    if (batchKind && row.dataset.batchKey) {
+        const key = row.dataset.batchKey;
+        const next = !batchSelected.has(key);
+        if (next) batchSelected.add(key);
+        else batchSelected.delete(key);
+        row.classList.toggle('is-batch-selected', next);
+        const ck = row.querySelector('.stx-row-check');
+        if (ck) {
+            ck.classList.toggle('is-checked', next);
+            ck.innerHTML = next ? icon('check', 12) : '';
+        }
+        syncBatchBar();
+        return;
+    }
     if (more) {
         e.stopPropagation();
         if (row.dataset.kind === 'chat') {

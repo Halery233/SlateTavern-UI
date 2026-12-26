@@ -2868,6 +2868,20 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 0 12px;
         font-size: 12.5px;
     }
+    html body.stx-shell #stx-sidebar .stx-batch-bar {
+        margin: 0 16px 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+    }
+    html body.stx-shell #stx-sidebar .stx-batch-del {
+        height: 30px;
+        padding: 0 13px;
+        font-size: 13px;
+    }
+    html body.stx-shell #stx-sidebar .stx-row-check {
+        width: 20px;
+        height: 20px;
+    }
     /* Phone uses the bottom Capsule Dock instead of the top horizontal segment bar */
     html body.stx-shell #stx-sidebar .stx-seg-capsule {
         display: none !important;

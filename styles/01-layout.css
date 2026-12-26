@@ -681,6 +681,94 @@ html body.stx-shell .stx-row.is-active .stx-av-fav {
     border-color: var(--stx-bg-active);
 }
 
+/* Batch Delete Toolbar & Row Selection Checkboxes */
+html body.stx-shell .stx-batch-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 10px 8px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-card);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-batch-bar[hidden] {
+    display: none;
+}
+html body.stx-shell .stx-batch-left,
+html body.stx-shell .stx-batch-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+html body.stx-shell .stx-batch-count {
+    font-size: 12px;
+    color: var(--stx-text-3);
+    white-space: nowrap;
+}
+html body.stx-shell .stx-batch-link {
+    border: none;
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 540;
+    padding: 3px 4px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+html body.stx-shell .stx-batch-link:hover {
+    color: var(--stx-text-1);
+    background: var(--stx-bg-hover);
+}
+html body.stx-shell .stx-batch-del {
+    height: 26px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 7px;
+    background: var(--stx-danger);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 580;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-batch-del:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+html body.stx-shell #stx-sidebar[data-batch] .stx-row-more {
+    display: none !important;
+}
+html body.stx-shell .stx-row.is-batch-selected {
+    background: var(--stx-accent-soft);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-row-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1.5px solid var(--stx-border-strong);
+    background: var(--stx-bg-subtle);
+    color: var(--stx-text-on-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background var(--stx-dur-fast) var(--stx-ease),
+                border-color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-row-check.is-checked {
+    background: var(--stx-accent);
+    border-color: var(--stx-accent);
+}
+
 /* PC uses right-click context menu directly (zero wasted right gap); touch devices show subtle … button */
 html body.stx-shell .stx-row-more {
     display: none;
