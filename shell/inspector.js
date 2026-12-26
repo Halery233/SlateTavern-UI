@@ -13,8 +13,8 @@ import { getCharTags, openTagPicker, onTagsChanged } from './tags.js';
 import { local } from './store.js';
 import {
     ctx, h, guard, flag, toast, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
-    registerInspector, fmtNum, toDate, getCurrentChatId, isFloatingOpen, getStGroups,
-    inspectCharacterWorld, deleteCharacterEntry,
+    registerInspector, fmtNum, toDate, getCurrentChatId, isFloatingOpen, getStGroups, getStWorldInfo,
+    inspectCharacterWorld, deleteCharacterEntry, deleteWorldbookEntry,
 } from './util.js';
 
 let panel = null;
@@ -1216,6 +1216,67 @@ function enhanceCharWorldPopup(dlg) {
     root.prepend(uiBox);
 }
 
+function enhanceWorldUpdatePopup(dlg) {
+    if (!dlg || dlg.dataset.stxWiUpdMounted === '1') return;
+    const content = dlg.querySelector('.popup-content');
+    const controls = dlg.querySelector('.popup-controls');
+    if (!content || !controls) return;
+
+    const codes = [...content.querySelectorAll('code')].map(el => el.textContent.trim()).filter(Boolean);
+    if (codes.length < 2) return;
+    const [oldBook, newBook] = codes;
+    if (!oldBook || !newBook || oldBook === newBook) return;
+
+    const headText = (content.querySelector('h3, h4, .popup-header')?.textContent || '').trim();
+    const worldNames = getStWorldInfo().world_names;
+    const isKnownBook = Array.isArray(worldNames) && worldNames.includes(oldBook);
+    if (!isKnownBook && !/更新世界书|update\s*(?:world|lorebook)|world\s*info/i.test(headText)) return;
+
+    const btns = [...controls.querySelectorAll('.menu_button, button')];
+    const useNewBtn = btns.find(b => /改用新版|use\s*new|新版|switch/i.test(b.textContent || ''))
+        || btns.find(b => b.classList.contains('popup-button-ok') && !/保留|keep|cancel|取消/i.test(b.textContent || ''));
+    if (!useNewBtn) return;
+
+    dlg.dataset.stxWiUpdMounted = '1';
+
+    const c = ctx();
+    const curAvatar = !c.groupId ? c.characters?.[c.characterId]?.avatar : '';
+    const shared = (c.characters || []).some(other =>
+        other && other.avatar !== curAvatar && String(other.data?.extensions?.world || '').trim() === oldBook,
+    );
+
+    const row = h('label', 'stx-wi-upd-del');
+    const cb = h('input');
+    cb.type = 'checkbox';
+    cb.checked = !shared;
+    const txt = h('span', '', shared
+        ? `改用新版时同时删除旧世界书「${oldBook}」（其他角色也在使用）`
+        : `改用新版时同时删除旧世界书「${oldBook}」`);
+    row.append(cb, txt);
+    content.append(row);
+
+    useNewBtn.addEventListener('click', () => {
+        if (!cb.checked) return;
+        const avatarAtClick = curAvatar;
+        setTimeout(async () => {
+            try {
+                const nowCtx = ctx();
+                const ch = avatarAtClick
+                    ? (nowCtx.characters || []).find(x => x?.avatar === avatarAtClick)
+                    : nowCtx.characters?.[nowCtx.characterId];
+                const boundNow = String(ch?.data?.extensions?.world || '').trim();
+                // Safety check: only delete oldBook if the card actually switched away from it
+                if (boundNow && boundNow === oldBook) return;
+                await deleteWorldbookEntry(oldBook);
+                toast('info', `已同时删除旧世界书「${oldBook}」`);
+            } catch (err) {
+                console.warn('[SlateTavern] failed to delete old worldbook after card update:', err);
+                toast('warning', `新版已应用，但旧世界书「${oldBook}」删除失败`);
+            }
+        }, 650);
+    }, { once: true });
+}
+
 function enhancePopupTags(dlg) {
     if (!dlg) return;
     if (dlg.querySelector('#extension_branch_name')) {
@@ -1232,6 +1293,7 @@ function enhancePopupTags(dlg) {
     if (dlg.querySelector('#qr--modalEditor')) {
         dlg.classList.add('stx-qr-popup');
     }
+    enhanceWorldUpdatePopup(dlg);
 }
 
 function scanOverridePopups() {
