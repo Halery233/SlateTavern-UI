@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import { confirmDialog, promptDialog } from './dialog.js';
 import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
-import { getCharTags, getAllTagsWithCounts, openTagPicker, openTagManager, onTagsChanged, closeTagPicker } from './tags.js';
+import { buildTagIndex, getCharTags, getAllTagsWithCounts, openTagPicker, openTagManager, onTagsChanged, closeTagPicker } from './tags.js';
 import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
@@ -46,6 +46,7 @@ let loadFailed = false;
 let mouseIn = false;
 let pending = null;
 let dirty = false;
+let recentDirty = false;
 let openingChat = false;
 let selectedTagIds = new Set();
 let filterFavOnly = false;
@@ -256,6 +257,7 @@ export function unmount() {
     filterFavOnly = false;
     filterUntaggedOnly = false;
     dirty = false;
+    recentDirty = false;
     openingChat = false;
 }
 
@@ -344,8 +346,15 @@ function openNewMenu(anchor) {
     ], { align: 'start' });
 }
 
-export async function refresh({ hold = true } = {}) {
+export async function refresh({ hold = true, force = false } = {}) {
     if (!root) return;
+    // Skip background /api/chats/recent network fetches while phone user is reading inside a chat;
+    // flush automatically when returning to the mobile Hub.
+    if (!force && loaded && isPhone() && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
+        recentDirty = true;
+        return;
+    }
+    recentDirty = false;
     const seq = ++loadSeq;
     let next;
     try {
@@ -415,7 +424,9 @@ function isChatActive(e) {
 }
 
 export function flushIfDirty() {
-    if (dirty && root) render(true);
+    if (!root) return;
+    if (dirty) render(true);
+    if (recentDirty) refresh({ hold: false, force: true }).catch(() => {});
 }
 
 function renderTagFilterBar() {
@@ -494,22 +505,27 @@ function scheduleFitRowTags() {
 
 function fitRowTags() {
     if (!root || (root.dataset.segment || 'chats') !== 'chars') return;
-    const rows = root.querySelectorAll('.stx-row-tags');
+    const rows = [...root.querySelectorAll('.stx-row-tags')];
     if (!rows.length) return;
     const gap = 4;
+    const moreReserve = 30;
+
+    // Pass 1 (Write-only): reset previous "+N" badges & unhide all chips
+    const rowData = [];
     for (const row of rows) {
-        const avail = row.clientWidth;
-        if (!avail) continue;
-        // Remove previous overflow badge & restore all chips before measuring
         row.querySelector('.stx-row-tag.is-more')?.remove();
         const chips = [...row.children];
         for (const ch of chips) ch.hidden = false;
-        if (row.scrollWidth <= avail + 1) continue;
+        rowData.push({ row, chips });
+    }
 
+    // Pass 2 (Read-only): single batched layout read across all rows (zero thrashing!)
+    const plans = [];
+    for (const { row, chips } of rowData) {
+        const avail = row.clientWidth;
+        if (!avail || row.scrollWidth <= avail + 1) continue;
         const widths = chips.map(ch => ch.offsetWidth);
         const total = chips.length;
-        // Reserve ~30px for the "+N" pill
-        const moreReserve = 30;
         let used = 0;
         let shown = 0;
         for (let i = 0; i < total; i++) {
@@ -524,10 +540,13 @@ function fitRowTags() {
             }
         }
         const hiddenCount = total - shown;
-        if (hiddenCount > 0) {
-            for (let i = shown; i < total; i++) chips[i].hidden = true;
-            row.append(h('span', 'stx-row-tag is-more', `+${hiddenCount}`));
-        }
+        if (hiddenCount > 0) plans.push({ row, chips, shown, hiddenCount });
+    }
+
+    // Pass 3 (Write-only): hide overflowing chips & append "+N" pills
+    for (const { row, chips, shown, hiddenCount } of plans) {
+        for (let i = shown; i < chips.length; i++) chips[i].hidden = true;
+        row.append(h('span', 'stx-row-tag is-more', `+${hiddenCount}`));
     }
 }
 
@@ -604,11 +623,12 @@ function renderChats(frag) {
 
 function renderChars(frag) {
     const c = ctx();
+    const tagIndex = buildTagIndex();
     const hasTagFilter = filterFavOnly || filterUntaggedOnly || selectedTagIds.size > 0;
     const chars = (c.characters || [])
         .map((ch, idx) => {
             if (!ch) return null;
-            const tags = getCharTags(ch.avatar);
+            const tags = getCharTags(ch.avatar, tagIndex);
             const isFav = ch.fav === true || ch.fav === 'true';
             return { ch, idx, tags, isFav };
         })

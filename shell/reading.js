@@ -85,6 +85,7 @@ export function decorate() {
     const now = new Date();
     let prevKey = null;
     let prevSpeaker = null;
+    let prevEl = null;
 
     for (const el of chatEl.children) {
         if (!el.classList.contains('mes')) continue;
@@ -104,18 +105,15 @@ export function decorate() {
         const who = speakerKey(m);
         const cont = !newDay && who !== null && who === prevSpeaker && !m?.is_system;
         el.classList.toggle('stx-cont', cont);
+        if (prevEl) prevEl.classList.toggle('stx-before-cont', cont);
 
         syncSwipeState(el, m);
 
         prevKey = key;
         prevSpeaker = who;
+        prevEl = el;
     }
-
-    for (const el of chatEl.children) {
-        if (!el.classList.contains('mes')) continue;
-        const next = el.nextElementSibling;
-        el.classList.toggle('stx-before-cont', !!next && next.classList.contains('stx-cont'));
-    }
+    if (prevEl) prevEl.classList.remove('stx-before-cont');
 
     fitCardFrames();
     scheduleJumpUpdate();
@@ -153,12 +151,10 @@ function fitFrame(frame, force = false) {
 }
 
 export function fitCardFrames() {
-    document.querySelectorAll('#chat iframe').forEach(frame => {
+    document.querySelectorAll('#chat iframe:not([data-stx-fit])').forEach(frame => {
+        frame.dataset.stxFit = '1';
         fitFrame(frame);
-        if (!frame.dataset.stxFit) {
-            frame.dataset.stxFit = '1';
-            frame.addEventListener('load', () => fitFrame(frame, true));
-        }
+        frame.addEventListener('load', () => fitFrame(frame, true));
     });
 }
 
@@ -203,13 +199,19 @@ export function scheduleJumpUpdate() {
 // and guards `#dialogue_del_mes_ok` so stale `this_del_mes` can never delete unchecked messages.
 function isDeleteModeActive() {
     const bar = document.getElementById('dialogue_del_mes');
-    if (!bar) return false;
+    if (!bar || bar.style.display === 'none') return false;
     return getComputedStyle(bar).display !== 'none';
 }
 
 function onDeleteModeClick(e) {
     const t = e.target;
     if (!(t instanceof Element)) return;
+
+    // Fast path: skip style lookups on all clicks outside #chat and delete confirmation bar
+    if (!t.closest('#chat, #dialogue_del_mes')) {
+        delCleared = false;
+        return;
+    }
 
     if (t.closest('#dialogue_del_mes_cancel')) {
         delCleared = false;

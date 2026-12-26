@@ -1268,8 +1268,10 @@ function mountOverridePopupObserver() {
         for (const r of recs) {
             for (const n of r.addedNodes) {
                 if (!(n instanceof HTMLElement)) continue;
-                if (n.matches('dialog.popup')) scheduleEnhancePopup(n);
-                else if (n.querySelector) {
+                if (n.id?.startsWith('stx-')) continue;
+                if (n.tagName === 'DIALOG' && n.classList.contains('popup')) {
+                    scheduleEnhancePopup(n);
+                } else if (n.childElementCount > 0) {
                     for (const dlg of n.querySelectorAll('dialog.popup')) scheduleEnhancePopup(dlg);
                 }
             }

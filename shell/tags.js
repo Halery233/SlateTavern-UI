@@ -38,15 +38,21 @@ function emitTagsChanged(avatar = '') {
     }
 }
 
-/** Return resolved tag objects for a character avatar (or group id). */
-export function getCharTags(avatar) {
-    if (!avatar) return [];
-    const ids = rawTagMap()[avatar];
-    if (!Array.isArray(ids) || !ids.length) return [];
+/** Build a reusable id -> tag lookup map for batch rendering (avoids O(N*M) maps). */
+export function buildTagIndex() {
     const byId = new Map();
     for (const t of rawTags()) {
         if (t && t.id != null) byId.set(String(t.id), t);
     }
+    return byId;
+}
+
+/** Return resolved tag objects for a character avatar (or group id). */
+export function getCharTags(avatar, tagIndex = null) {
+    if (!avatar) return [];
+    const ids = rawTagMap()[avatar];
+    if (!Array.isArray(ids) || !ids.length) return [];
+    const byId = tagIndex || buildTagIndex();
     const out = [];
     const seen = new Set();
     for (const id of ids) {

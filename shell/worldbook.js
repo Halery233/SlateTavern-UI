@@ -690,6 +690,12 @@ export function mount() {
             const controls = header?.querySelector('.world_entry_thin_controls');
             if (!toggle || !controls) continue;
 
+            const isOpen = toggle.classList.contains('up');
+            header.classList.toggle('stx-wi-open', isOpen);
+            header.classList.toggle('stx-wi-closed', !isOpen);
+            header.classList.add('stx-wi-has-sum');
+            entry.classList.toggle('stx-wi-entry-open', isOpen);
+
             let sum = summaries.get(entry);
             if (!sum) {
                 const btn = guard(h('button', 'stx-wi-summary'));
@@ -1068,6 +1074,11 @@ export function mount() {
             for (const lb of s.labels || []) lb.remove();
         }
         summaries.clear();
+        for (const entry of list.querySelectorAll('.world_entry')) {
+            entry.classList.remove('stx-wi-entry-open');
+            const hEl = entry.querySelector('.inline-drawer-header');
+            hEl?.classList.remove('stx-wi-open', 'stx-wi-closed', 'stx-wi-has-sum');
+        }
         for (const fc of filterCtls.values()) {
             fc.toggleBtn.removeEventListener('click', fc.onToggle);
             fc.toggleBtn.remove();

@@ -178,8 +178,7 @@ function watchQr(form) {
             if (cur.hidden || cur.style.display === 'none' || cur.style.visibility === 'hidden' || cur.classList.contains('displayNone')) {
                 return true;
             }
-            const cs = getComputedStyle(cur);
-            if (cs.display === 'none' || cs.visibility === 'hidden') return true;
+            if (cur.offsetParent === null && cur.style.position !== 'fixed') return true;
         }
         return false;
     };
