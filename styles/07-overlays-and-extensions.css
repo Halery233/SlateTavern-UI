@@ -4628,11 +4628,10 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
 
     /* Collapsed Mobile Entry: single clean tappable row (Title · Status Badge · Chevron).
        Uses O(1) .stx-wi-closed / .stx-wi-open / .stx-wi-has-sum classes synced by worldbook.js
-       instead of 28 per-entry :has() selectors, plus content-visibility:auto virtualization
-       so 100-300+ entry character worldbooks scroll effortlessly on mobile & desktop. */
+       instead of 28 per-entry :has() selectors; uses contain: layout style (NOT content-visibility:auto
+       which causes scrollHeight jumps & erratic scroll acceleration on mobile). */
     html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry:not(.stx-wi-entry-open) {
-        content-visibility: auto;
-        contain-intrinsic-size: auto 48px;
+        contain: layout style;
     }
     html body.stx-shell:not(#_):not(#__) #WorldInfo.stx-wb-enhanced #world_popup_entries_list .world_entry > .wi-card-entry > .inline-drawer > .inline-drawer-header.stx-wi-closed.stx-wi-has-sum {
         padding: 0 !important;
