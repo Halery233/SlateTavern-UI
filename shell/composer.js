@@ -105,6 +105,7 @@ export function unmount() {
     plusBtn?.remove();
     plusBtn = null;
     document.getElementById('send_form')?.classList.remove('stx-has-text');
+    document.querySelectorAll('#qr--bar, #qr-bar').forEach(b => b.removeAttribute('data-stx-qr-empty'));
     document.getElementById('send_textarea')?.style.removeProperty('height');
     document.getElementById('chat')?.style.removeProperty('--stx-dock-h');
 }
@@ -178,7 +179,11 @@ function watchQr(form) {
             if (cur.hidden || cur.style.display === 'none' || cur.style.visibility === 'hidden' || cur.classList.contains('displayNone')) {
                 return true;
             }
-            if (cur.offsetParent === null && cur.style.position !== 'fixed') return true;
+            // Use getComputedStyle (NOT offsetParent!) because offsetParent is always null
+            // for every descendant while #qr--bar itself has [data-stx-qr-empty] display:none,
+            // which deadlocked the bar into staying permanently hidden once empty.
+            const cs = getComputedStyle(cur);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return true;
         }
         return false;
     };
