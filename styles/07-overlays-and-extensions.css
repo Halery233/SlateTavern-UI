@@ -3151,11 +3151,6 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         padding: 4px 0 calc(var(--stx-dock-h, 64px) + 12px) !important;
         box-sizing: border-box !important;
     }
-    /* Skip off-screen layout/paint for older chat history on phone (keep latest 3 messages live for streaming & iframes) */
-    html body.stx-shell #chat > .mes:not(.last_mes):not(:nth-last-child(-n+3)) {
-        content-visibility: auto;
-        contain-intrinsic-size: auto 180px;
-    }
     html body.stx-shell:not(#_):not(#__) #chat > .mes {
         display: flex !important;
         flex-direction: column !important;

@@ -844,12 +844,6 @@ html body.stx-shell iframe.xiaobaix-iframe {
     color-scheme: light !important;
 }
 
-/* Avoid duplicate 小白X wrapper when TavernHelper already renders the block */
-html body.stx-shell .xiaobaix-iframe-wrapper:has(~ .TH-render),
-html body.stx-shell .TH-render > .xiaobaix-iframe-wrapper:has(~ iframe) {
-    display: none !important;
-}
-
 /* Jump-to-latest Button — compact circular ↓ docked bottom-right above composer
    (ChatGPT / Claude / Linear style: never blocks the center of reading text, no cutout halo) */
 html body.stx-shell #stx-jump-latest {

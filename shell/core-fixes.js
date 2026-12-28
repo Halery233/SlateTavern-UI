@@ -150,12 +150,14 @@ function adopt(sheet) {
     rewriteRules(sheet);
     if (!present.size) return;
     if (!watchHas) {
-        // Only observe direct children of body & #movingDivs (where popups/overlays mount) —
-        // NEVER subtree:true across all 10k nodes in #chat / #WorldInfo / #rm_extensions_block!
+        // Observe direct children of body, #movingDivs & #chat (where popups/overlays/messages mount) —
+        // NEVER subtree:true across all 10k nodes in #WorldInfo / #rm_extensions_block!
         watchHas = new MutationObserver(() => scheduleSyncHas());
         watchHas.observe(document.body, { childList: true });
         const mov = document.getElementById('movingDivs');
         if (mov) watchHas.observe(mov, { childList: true });
+        const chat = document.getElementById('chat');
+        if (chat) watchHas.observe(chat, { childList: true });
     }
     syncHas();
 }
