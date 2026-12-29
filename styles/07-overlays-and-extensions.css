@@ -4019,6 +4019,12 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer {
         padding: 8px 12px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
     }
+    html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer:has(.ttia-advanced) {
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        padding: 0 0 env(safe-area-inset-bottom, 0px) !important;
+    }
     html body.stx-shell #AdvancedFormatting header,
     html body.stx-shell #AdvancedFormatting [class*="header"] {
         gap: 6px !important;
@@ -4031,7 +4037,8 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         gap: 10px;
         padding: 12px 13px;
     }
-    html body.stx-shell .stx-set-row:has(> input[type="checkbox"]) {
+    html body.stx-shell .stx-set-row:has(> input[type="checkbox"]),
+    html body.stx-shell .stx-set-row[data-color-row] {
         flex-direction: row;
         align-items: center;
     }

@@ -2155,8 +2155,26 @@ html body.stx-shell #AdvancedFormatting .flex-container.flexNoGap {
 }
 
 /* TauriTavern In-App Assistant inside #AdvancedFormatting:
-   prevent global #AdvancedFormatting textarea:focus ring from drawing an ugly double box inside the assistant composer,
-   and hide the assistant's redundant close (×) button that conflicts with our Settings frame */
+   1. Restore full-height flex-column layout when assistant view is active (.ttia-advanced present)
+      so the assistant fills the entire Settings pane and pins its composer to the bottom;
+      switching to native Advanced Formatting (.ttia-advanced absent) restores normal scrolling.
+   2. Prevent global #AdvancedFormatting textarea:focus ring from drawing an ugly double box inside the assistant composer,
+      and hide the assistant's redundant close (×) button that conflicts with our Settings frame. */
+html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer:has(.ttia-advanced) {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+}
+html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer:has(.ttia-advanced) > :has(.ttia-advanced) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
 html body.stx-shell:not(#_):not(#__) #AdvancedFormatting textarea:not(.text_pole),
 html body.stx-shell:not(#_):not(#__) #AdvancedFormatting textarea:not(.text_pole):focus {
     border: 0 !important;

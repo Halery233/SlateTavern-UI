@@ -4,7 +4,7 @@
 
 import { icon } from './icons.js';
 import {
-    appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale,
+    appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale, normalizeHexColor,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, AVATAR_SIZES, META_MODES, UI_FONTS, READ_FONTS,
     UI_SCALE, UI_SIZE, READ_SIZE, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
@@ -14,11 +14,12 @@ import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './
 import { closeWorldPicker, ensureMounted as ensureWorldMounted, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
 import { ensureMounted as ensurePromptMounted } from './prompt.js';
 import { ensureMounted as ensureApiMounted } from './api.js';
+import { openColorPicker, closeColorPicker } from './color-picker.js';
 import {
-    h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, isCompact, isPhone, toast, registerSettings, getShellApi,
+    h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, hasInAppAssistant, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.5.6';
+const SHELL_VERSION = '0.5.7';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -44,9 +45,13 @@ let closeTimer = 0;
 let switchTimer = 0;
 let unsubUpdate = null;
 let extraDrawerPages = []; // Discovered third-party drawers inside #top-settings-holder
+let lastAssistantDetected = null;
 
 function allPages() {
-    const pages = [...BASE_PAGES];
+    const hasAssistant = hasInAppAssistant();
+    const pages = BASE_PAGES.map(p => (p.id === 'fmt' && hasAssistant
+        ? { ...p, name: '应用助手', icon: 'sparkles', lead: '应用内 AI 助手 · 可切换提示词与高级格式。' }
+        : p));
     if (isTauri()) {
         pages.splice(pages.length - 1, 0, {
             id: 'tauri',
@@ -261,6 +266,7 @@ function syncSchemeToggle() {
 }
 
 export function unmount() {
+    closeColorPicker();
     clearTimeout(closeTimer);
     clearTimeout(switchTimer);
     closeTimer = 0;
@@ -282,6 +288,7 @@ export function unmount() {
 
 function renderNav(filterText) {
     if (!modal) return;
+    lastAssistantDetected = hasInAppAssistant();
     const q = String(filterText || '').trim().toLowerCase();
     const listEl = modal.querySelector('.stx-set-nav-list');
     const frag = document.createDocumentFragment();
@@ -317,6 +324,9 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
     openNow = true;
     dockMode = !!(dockTab && isPhone());
     flag.set('stx-set-dock', dockMode);
+    if (hasInAppAssistant() !== lastAssistantDetected) {
+        renderNav(modal.querySelector('.stx-set-search input')?.value || '');
+    }
     syncSchemeToggle();
 
     if (isPhone() && !pageId) {
@@ -349,6 +359,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
 }
 
 export async function close({ instant = false, keepDrawers = false } = {}) {
+    closeColorPicker();
     closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
@@ -378,6 +389,7 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
 }
 
 export async function selectPage(pageId, { worldBook = null } = {}) {
+    closeColorPicker();
     closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
@@ -520,6 +532,43 @@ function renderCustomFontControls(slot, textKey, currentId, customName) {
 
 function renderLookPage(body) {
     const a = appearance();
+    const readCssHex = (varName, fallback) => {
+        const raw = getComputedStyle(document.body).getPropertyValue(varName).trim();
+        const hex = normalizeHexColor(raw);
+        if (hex) return hex;
+        const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(raw);
+        if (m) {
+            const toHex = n => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0');
+            return `#${toHex(m[1])}${toHex(m[2])}${toHex(m[3])}`;
+        }
+        return fallback;
+    };
+    const isLightNow = document.body.dataset.stxScheme === 'light';
+    const COLOR_FIELDS = [
+        { key: 'readTextColor', label: '聊天正文',   desc: '聊天消息正文文字颜色',       varName: '--stx-read-color', fallback: isLightNow ? '#14161c' : '#ededf0' },
+        { key: 'quoteColor',    label: '引号对话',   desc: '聊天中双引号 / 对白文字颜色', varName: '--stx-quote',      fallback: isLightNow ? '#1d4ed8' : '#8ec8ff' },
+        { key: 'emColor',       label: '斜体与动作', desc: '聊天中斜体 / 动作心理描写颜色', varName: '--stx-italic',     fallback: isLightNow ? '#464c5c' : '#b4b9c8' },
+    ];
+    const hasCustomColors = COLOR_FIELDS.some(f => !!a[f.key]);
+    const colorRowHtml = f => {
+        const val = a[f.key] || '';
+        const preview = val || readCssHex(f.varName, f.fallback);
+        return `
+            <div class="stx-set-row" data-color-row="${f.key}">
+                <div class="stx-set-lab">${f.label}<small>${f.desc}</small></div>
+                <div class="stx-color-ctl">
+                    <button type="button" class="stx-color-pill${val ? ' is-custom' : ''}" data-color-open="${f.key}" title="点击选择颜色">
+                        <span class="stx-color-dot" style="background:${preview}"></span>
+                        <span class="stx-color-label">${val || '默认'}</span>
+                    </button>
+                    <button type="button" class="stx-color-reset" data-color-reset="${f.key}" title="恢复默认"${val ? '' : ' hidden'}>${icon('x', 13)}</button>
+                </div>
+            </div>
+        `;
+    };
+    const isCustomAccent = a.accent === 'custom' && !!a.accentCustom;
+    const accentFallback = readCssHex('--stx-accent', a.palette === 'claude' ? '#d97757' : '#5e6ad2');
+
     const navW = getNavWidth();
     const mobile = isPhone();
     body.innerHTML = `
@@ -561,9 +610,10 @@ function renderLookPage(body) {
                     </div>
                 </div>
                 <div class="stx-set-row">
-                    <div class="stx-set-lab">强调色<small>按钮与选中高亮色</small></div>
+                    <div class="stx-set-lab">强调色<small>按钮与选中高亮色，末尾可自定义取色</small></div>
                     <div class="stx-swatches" data-bind="accent">
                         ${ACCENTS.map(c => `<button type="button" class="stx-swatch ${a.accent === c.id ? 'is-active' : ''}" data-val="${c.id}" title="${c.name}" style="background:${c.color}"></button>`).join('')}
+                        <button type="button" class="stx-swatch stx-swatch-custom ${isCustomAccent ? 'is-active' : ''}" data-accent-custom title="${isCustomAccent ? `自定义强调色 (${a.accentCustom})` : '自定义强调色'}" style="${isCustomAccent ? `background:${a.accentCustom}` : ''}">${icon('palette', 12)}</button>
                     </div>
                 </div>
                 <div class="stx-set-row">
@@ -629,6 +679,16 @@ function renderLookPage(body) {
                     </div>
                 </div>
                 `}
+            </div>
+        </div>
+
+        <div class="stx-set-section">
+            <div class="stx-set-section-head">
+                <div class="stx-set-section-title">聊天文字颜色</div>
+                <button type="button" class="stx-color-reset-all" data-color-reset-all${hasCustomColors ? '' : ' hidden'}>全部还原跟随主题</button>
+            </div>
+            <div class="stx-card-group">
+                ${COLOR_FIELDS.map(colorRowHtml).join('')}
             </div>
         </div>
 
@@ -731,7 +791,14 @@ function renderLookPage(body) {
             getShellApi()?.refreshFooter?.();
             if (key === 'palette' || key === 'scheme') renderLookPage(body);
             else {
-                for (const b of group.querySelectorAll('[data-val]')) b.classList.toggle('is-active', b === btn);
+                for (const b of group.querySelectorAll('[data-val], [data-accent-custom]')) b.classList.toggle('is-active', b === btn);
+                if (key === 'accent') {
+                    const customBtn = group.querySelector('[data-accent-custom]');
+                    if (customBtn) {
+                        customBtn.style.background = '';
+                        customBtn.title = '自定义强调色';
+                    }
+                }
             }
         });
     });
@@ -743,6 +810,91 @@ function renderLookPage(body) {
     });
     const indentCb = body.querySelector('[data-check="indent"]');
     indentCb?.addEventListener('change', () => setAppearance('indent', indentCb.checked));
+
+    const customAccentBtn = body.querySelector('[data-accent-custom]');
+    customAccentBtn?.addEventListener('click', e => {
+        e.stopPropagation();
+        const cur = appearance();
+        const swatchGroup = customAccentBtn.closest('.stx-swatches');
+        openColorPicker(customAccentBtn, {
+            title: '自定义强调色',
+            value: cur.accent === 'custom' ? cur.accentCustom : '',
+            fallback: accentFallback,
+            presets: ['#5e6ad2', '#d97757', '#3b82f6', '#10b981', '#e5a00d', '#e5484d', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#8a8f98'],
+            allowReset: true,
+            onChange: hex => {
+                setAppearance('accentCustom', hex);
+                setAppearance('accent', 'custom');
+                customAccentBtn.style.background = hex;
+                customAccentBtn.title = `自定义强调色 (${hex})`;
+                for (const b of swatchGroup?.querySelectorAll('[data-val], [data-accent-custom]') || []) {
+                    b.classList.toggle('is-active', b === customAccentBtn);
+                }
+            },
+            onReset: () => {
+                setAppearance('accent', 'auto');
+                customAccentBtn.style.background = '';
+                customAccentBtn.title = '自定义强调色';
+                for (const b of swatchGroup?.querySelectorAll('[data-val], [data-accent-custom]') || []) {
+                    b.classList.toggle('is-active', b.dataset.val === 'auto');
+                }
+            },
+        });
+    });
+
+    const resetAllColorsBtn = body.querySelector('[data-color-reset-all]');
+    const syncColorRows = () => {
+        const cur = appearance();
+        let anyCustom = false;
+        for (const f of COLOR_FIELDS) {
+            const val = cur[f.key] || '';
+            if (val) anyCustom = true;
+            const row = body.querySelector(`[data-color-row="${f.key}"]`);
+            if (!row) continue;
+            const preview = val || readCssHex(f.varName, f.fallback);
+            const pill = row.querySelector('[data-color-open]');
+            const dot = row.querySelector('.stx-color-dot');
+            const lbl = row.querySelector('.stx-color-label');
+            const rst = row.querySelector('[data-color-reset]');
+            if (pill) pill.classList.toggle('is-custom', !!val);
+            if (dot) dot.style.background = preview;
+            if (lbl) lbl.textContent = val || '默认';
+            if (rst) rst.hidden = !val;
+        }
+        if (resetAllColorsBtn) resetAllColorsBtn.hidden = !anyCustom;
+    };
+    body.querySelectorAll('[data-color-open]').forEach(btn => {
+        const key = btn.dataset.colorOpen;
+        const field = COLOR_FIELDS.find(f => f.key === key);
+        if (!field) return;
+        btn.addEventListener('click', () => {
+            const cur = appearance();
+            openColorPicker(btn, {
+                title: field.label,
+                value: cur[key] || '',
+                fallback: readCssHex(field.varName, field.fallback),
+                allowReset: true,
+                onChange: hex => {
+                    setAppearance(key, hex);
+                    syncColorRows();
+                },
+                onReset: () => {
+                    setAppearance(key, '');
+                    syncColorRows();
+                },
+            });
+        });
+    });
+    body.querySelectorAll('[data-color-reset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            setAppearance(btn.dataset.colorReset, '');
+            syncColorRows();
+        });
+    });
+    resetAllColorsBtn?.addEventListener('click', () => {
+        for (const f of COLOR_FIELDS) setAppearance(f.key, '');
+        syncColorRows();
+    });
 
     body.querySelectorAll('[data-select]').forEach(sel => {
         const key = sel.dataset.select;

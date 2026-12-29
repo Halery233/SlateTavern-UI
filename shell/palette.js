@@ -4,7 +4,7 @@
 import { icon } from './icons.js';
 import {
     ctx, h, guard, openEntry, openCharacter, openGroup, openSettings,
-    setInspector, clickSt, registerPalette,
+    setInspector, clickSt, registerPalette, hasInAppAssistant,
 } from './util.js';
 import { getRecent } from './sidebar.js';
 
@@ -123,7 +123,11 @@ function buildItems(query) {
     }
 
     for (const cmd of QUICK_COMMANDS) {
-        if (match(cmd.label) || match(cmd.group)) out.push(cmd);
+        const label = cmd.label === '提示词与格式' && hasInAppAssistant()
+            ? '应用助手 / 提示词与格式'
+            : cmd.label;
+        const ic = cmd.label === '提示词与格式' && hasInAppAssistant() ? 'sparkles' : cmd.icon;
+        if (match(label) || match(cmd.group)) out.push({ ...cmd, label, icon: ic });
     }
 
     return out.slice(0, 30);

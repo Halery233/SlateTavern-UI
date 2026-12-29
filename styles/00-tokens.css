@@ -144,6 +144,7 @@ html body.stx-shell {
     --stx-danger-soft: color-mix(in srgb, var(--stx-danger) 14%, transparent);
     --stx-quote: #8ec8ff;
     --stx-italic: #b4b9c8;
+    --stx-read-color: var(--stx-text-1);
 
     --stx-accent: var(--stx-palette-accent);
     --stx-accent-hover: color-mix(in srgb, var(--stx-accent) 84%, white);

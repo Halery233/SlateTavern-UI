@@ -627,6 +627,17 @@ html body.stx-shell .stx-swatch:hover { transform: scale(1.1); }
 html body.stx-shell .stx-swatch.is-active {
     box-shadow: 0 0 0 2px var(--stx-bg-surface), 0 0 0 4px var(--stx-text-1);
 }
+html body.stx-shell .stx-swatch-custom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(from 0deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+    color: #ffffff;
+}
+html body.stx-shell .stx-swatch-custom svg {
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.55));
+    pointer-events: none;
+}
 
 html body.stx-shell .stx-scale-ctl {
     display: flex;
@@ -706,6 +717,285 @@ html body.stx-shell .stx-input {
 html body.stx-shell .stx-select:focus,
 html body.stx-shell .stx-input:focus {
     border-color: var(--stx-accent-border);
+}
+
+/* Custom Color Pills & Solid-Surface HSV Color Picker Popover */
+html body.stx-shell .stx-set-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+html body.stx-shell .stx-set-section-head .stx-set-section-title {
+    margin-bottom: 0;
+}
+html body.stx-shell .stx-color-reset-all {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: var(--stx-r-pill);
+    border: 1px solid var(--stx-border-strong);
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-xs);
+    cursor: pointer;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-color-reset-all:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-color-reset-all[hidden] {
+    display: none !important;
+}
+html body.stx-shell .stx-color-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-color-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px 0 7px;
+    border-radius: var(--stx-r-ctl);
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-2);
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-sm);
+    font-weight: 400;
+    cursor: pointer;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease), background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-color-pill:hover {
+    border-color: var(--stx-accent-border);
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-color-pill.is-custom {
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-color-pill.is-custom .stx-color-label {
+    font-family: var(--stx-mono);
+    font-size: var(--stx-ui-xs);
+    letter-spacing: 0.01em;
+}
+html body.stx-shell .stx-color-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    flex-shrink: 0;
+    pointer-events: none;
+}
+html body.stx-shell .stx-color-label {
+    white-space: nowrap;
+    line-height: 1;
+}
+html body.stx-shell .stx-color-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--stx-text-3);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-color-reset:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-color-reset[hidden] {
+    display: none !important;
+}
+
+/* Custom HSV Color Picker Popover */
+html body.stx-shell #stx-color-picker-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 3140;
+    background: transparent;
+}
+html body.stx-shell #stx-color-picker-dim.is-mobile {
+    background: var(--stx-bg-backdrop);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+html body.stx-shell .stx-cp-pop {
+    position: fixed;
+    width: 256px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-elevated);
+    color: var(--stx-text-1);
+    box-shadow: var(--stx-top-sheen), var(--stx-sh-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    user-select: none;
+    -webkit-user-select: none;
+}
+html body.stx-shell #stx-color-picker-dim.is-mobile .stx-cp-pop {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: min(300px, calc(100vw - 32px));
+    padding: 14px;
+}
+html body.stx-shell .stx-cp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+html body.stx-shell .stx-cp-title {
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-sm);
+    font-weight: 600;
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-cp-reset {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--stx-r-pill);
+    border: 1px solid var(--stx-border-strong);
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: var(--stx-font);
+    font-size: 11px;
+    cursor: pointer;
+}
+html body.stx-shell .stx-cp-reset:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell .stx-cp-sv {
+    position: relative;
+    width: 100%;
+    height: 146px;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+}
+html body.stx-shell .stx-cp-sv-white {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+}
+html body.stx-shell .stx-cp-sv-black {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #000000, rgba(0, 0, 0, 0));
+}
+html body.stx-shell .stx-cp-sv-thumb {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 5px rgba(0, 0, 0, 0.4);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+html body.stx-shell .stx-cp-hue {
+    position: relative;
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+    cursor: pointer;
+    touch-action: none;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+}
+html body.stx-shell .stx-cp-hue-thumb {
+    position: absolute;
+    top: 50%;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.35);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+html body.stx-shell .stx-cp-presets {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 7px;
+    padding: 2px 0;
+}
+html body.stx-shell .stx-cp-dot {
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 24px;
+    justify-self: center;
+    border-radius: 6px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    padding: 0;
+    cursor: pointer;
+    transition: transform var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell .stx-cp-dot:hover {
+    transform: scale(1.12);
+}
+html body.stx-shell .stx-cp-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+html body.stx-shell .stx-cp-preview {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-cp-hex {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--stx-border-strong);
+    background: var(--stx-bg-surface);
+    color: var(--stx-text-1);
+    font-family: var(--stx-mono);
+    font-size: 12px;
+    outline: none;
+}
+html body.stx-shell .stx-cp-hex:focus {
+    border-color: var(--stx-accent-border);
+}
+html body.stx-shell .stx-cp-done {
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: var(--stx-accent);
+    color: var(--stx-text-on-accent);
+    font-family: var(--stx-font);
+    font-size: 12px;
+    font-weight: 560;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+html body.stx-shell .stx-cp-done:hover {
+    background: var(--stx-accent-hover);
 }
 
 /* ----------------------------------------------------------------------------

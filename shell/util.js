@@ -76,6 +76,21 @@ export function isTauri() {
     return !!(window.__TAURITAVERN__ || window.__TAURI_RUNNING__ || window.__TAURI__);
 }
 
+export function hasInAppAssistant() {
+    const panel = document.getElementById(SET_PANELS.fmt);
+    if (panel?.querySelector('[class*="ttia-"]')) return true;
+    if (!isTauri()) return false;
+    const disabled = ctx().extensionSettings?.disabledExtensions;
+    if (Array.isArray(disabled) && disabled.some(id => /(?:^|\/)in-app-(?:agent|assistant)$/i.test(String(id || '')))) {
+        return false;
+    }
+    const btn = document.getElementById('advanced-formatting-button');
+    if (btn && (btn.querySelector('[class*="ttia-"]') || /助手|assistant/i.test(btn.getAttribute('title') || ''))) {
+        return true;
+    }
+    return false;
+}
+
 export function isCompact() {
     return window.matchMedia('(max-width: 960px)').matches;
 }

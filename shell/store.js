@@ -169,16 +169,34 @@ function getLocalAppearance(key, legacyVal) {
     return saved !== null ? saved : legacyVal;
 }
 
+export function normalizeHexColor(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const m6 = /^#?([0-9a-f]{6})$/i.exec(s);
+    if (m6) return `#${m6[1].toLowerCase()}`;
+    const m3 = /^#?([0-9a-f]{3})$/i.exec(s);
+    if (m3) {
+        const [r, g, b] = m3[1].toLowerCase();
+        return `#${r}${r}${g}${g}${b}${b}`;
+    }
+    return '';
+}
+
 export function appearance() {
     const s = ctx().extensionSettings?.slateTavern || {};
     const uiFontRaw = getLocalAppearance('uiFont', s.uiFont);
     const uiFontCustomRaw = getLocalAppearance('uiFontCustom', s.uiFontCustom);
     const readFontRaw = getLocalAppearance('readFont', s.readFont);
     const readFontCustomRaw = getLocalAppearance('readFontCustom', s.readFontCustom);
+    const accentCustom = normalizeHexColor(s.accentCustom);
+    const accent = s.accent === 'custom' && accentCustom
+        ? 'custom'
+        : (ACCENTS.some(x => x.id === s.accent) ? s.accent : 'auto');
     return {
         palette: PALETTES.some(x => x.id === s.palette) ? s.palette : 'linear',
         scheme: SCHEMES.some(x => x.id === s.scheme) ? s.scheme : 'dark',
-        accent: ACCENTS.some(x => x.id === s.accent) ? s.accent : 'auto',
+        accent,
+        accentCustom,
         chatStyle: CHAT_STYLES.some(x => x.id === s.chatStyle) ? s.chatStyle : 'reading',
         avatarSize: AVATAR_SIZES.some(x => x.id === s.avatarSize) ? s.avatarSize : 'default',
         meta: META_MODES.some(x => x.id === s.meta) ? s.meta : 'hover',
@@ -196,6 +214,9 @@ export function appearance() {
         uiFontCustom: typeof uiFontCustomRaw === 'string' ? uiFontCustomRaw : '',
         readFont: READ_FONTS.some(x => x.id === readFontRaw) ? readFontRaw : 'anthropic',
         readFontCustom: typeof readFontCustomRaw === 'string' ? readFontCustomRaw : '',
+        readTextColor: normalizeHexColor(s.readTextColor),
+        quoteColor: normalizeHexColor(s.quoteColor),
+        emColor: normalizeHexColor(s.emColor),
     };
 }
 
@@ -257,6 +278,14 @@ export function applyAppearance() {
     b.style.setProperty('--stx-read-width', `${a.readWidth}px`);
     b.style.setProperty('--stx-mobile-pad', `${a.mobileMargin}px`);
     b.style.setProperty('--stx-nav-w', `${getNavWidth()}px`);
+    const setOptColor = (prop, val) => {
+        if (val) b.style.setProperty(prop, val);
+        else b.style.removeProperty(prop);
+    };
+    setOptColor('--stx-accent', a.accent === 'custom' ? a.accentCustom : '');
+    setOptColor('--stx-read-color', a.readTextColor);
+    setOptColor('--stx-quote', a.quoteColor);
+    setOptColor('--stx-italic', a.emColor);
     applyUiScale(a.uiScale);
 
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -271,7 +300,7 @@ export function applyAppearance() {
 export function clearAppearance() {
     const b = document.body;
     for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxAvatar', 'stxMeta', 'stxWallpaper', 'stxIndent', 'stxZoomed']) delete b.dataset[k];
-    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w']) {
+    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w', '--stx-accent', '--stx-read-color', '--stx-quote', '--stx-italic']) {
         b.style.removeProperty(p);
     }
     document.documentElement.style.removeProperty('zoom');
