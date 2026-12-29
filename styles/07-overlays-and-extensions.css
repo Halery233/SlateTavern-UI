@@ -4030,6 +4030,44 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         gap: 6px !important;
     }
 
+    /* Mobile User Settings Organizer: edge-to-edge cards, compact toolbar & 40px+ touch targets */
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-toolbar {
+        top: -12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 6px 0 8px;
+        background: var(--stx-bg-canvas);
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search-wrap {
+        max-width: 100%;
+        flex: none;
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-tabs {
+        width: 100%;
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content > div {
+        padding: 12px 13px !important;
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="ChatMessageHandlingToggles"],
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="STscriptToggles"],
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-Customization,
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="themeElements"],
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is(div, section):not(#user-settings-block-content):not(.inline-drawer-content):has(> .checkbox_label + .checkbox_label) {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .checkbox_label {
+        min-height: 42px;
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-theme-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-banner-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
     /* Stack Appearance rows vertically on phone (keep single checkbox rows horizontal) */
     html body.stx-shell .stx-set-row {
         flex-direction: column;

@@ -366,14 +366,14 @@ html body.stx-shell[data-stx-set-switching]:not(#_):not(#__) #top-settings-holde
 html body.stx-shell #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
     position: fixed !important;
     inset: auto !important;
-    top: calc(var(--stx-set-top) + var(--stx-set-head-h)) !important;
-    left: calc(var(--stx-set-left) + var(--stx-set-nav-w)) !important;
-    width: calc(var(--stx-set-w) - var(--stx-set-nav-w)) !important;
+    top: calc(var(--stx-set-top) + var(--stx-set-head-h) + 1px) !important;
+    left: calc(var(--stx-set-left) + var(--stx-set-nav-w) + 1px) !important;
+    width: calc(var(--stx-set-w) - var(--stx-set-nav-w) - 2px) !important;
     min-width: 0 !important;
-    max-width: calc(var(--stx-set-w) - var(--stx-set-nav-w)) !important;
-    height: calc(var(--stx-set-h) - var(--stx-set-head-h)) !important;
+    max-width: calc(var(--stx-set-w) - var(--stx-set-nav-w) - 2px) !important;
+    height: calc(var(--stx-set-h) - var(--stx-set-head-h) - 2px) !important;
     min-height: 0 !important;
-    max-height: calc(var(--stx-set-h) - var(--stx-set-head-h)) !important;
+    max-height: calc(var(--stx-set-h) - var(--stx-set-head-h) - 2px) !important;
     margin: 0 !important;
     padding: 18px 20px 32px !important;
     display: block !important;
@@ -1321,6 +1321,122 @@ html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_che
 html body.stx-shell:not(#_):not(#__) #chat > .mes input[type="checkbox"].del_checkbox::after {
     display: none !important;
     content: none !important;
+}
+
+/* Unified Modern Capsule Toggle Switches across Settings & Drawers
+   (intentionally excludes #rm_extensions_block, confirmation dialogs & chat .del_checkbox;
+   #WorldInfo & #PersonaManagement already have dedicated toggle rules in 05-complex-pages.css) */
+html body.stx-shell:not(#_):not(#__):not(#___) :is(
+    #stx-settings,
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #PersonaManagement,
+    #Backgrounds,
+    #right-nav-panel,
+    #character_popup,
+    #completion_prompt_manager_popup
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([hidden]) {
+    position: relative !important;
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+    box-sizing: border-box !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background-color: var(--stx-bg-subtle) !important;
+    background-image: none !important;
+    cursor: pointer !important;
+    transition: background-color 160ms var(--stx-ease), border-color 160ms var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) :is(
+    #stx-settings,
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #PersonaManagement,
+    #Backgrounds,
+    #right-nav-panel,
+    #character_popup,
+    #completion_prompt_manager_popup
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([hidden])::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 2px !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    background: var(--stx-text-2) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translate(0, -50%) !important;
+    transition: transform 160ms var(--stx-ease), background-color 160ms var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) :is(
+    #stx-settings,
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #PersonaManagement,
+    #Backgrounds,
+    #right-nav-panel,
+    #character_popup,
+    #completion_prompt_manager_popup
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([hidden]):checked {
+    background-color: var(--stx-accent) !important;
+    border-color: var(--stx-accent) !important;
+    background-image: none !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) :is(
+    #stx-settings,
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #PersonaManagement,
+    #Backgrounds,
+    #right-nav-panel,
+    #character_popup,
+    #completion_prompt_manager_popup
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([hidden]):checked::after {
+    transform: translate(16px, -50%) !important;
+    background: #ffffff !important;
+}
+/* Light-mode off-state capsule switch: soft neutral track + crisp white thumb (never dark-charcoal ball) */
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) :is(
+    #stx-settings,
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #PersonaManagement,
+    #Backgrounds,
+    #right-nav-panel,
+    #character_popup,
+    #completion_prompt_manager_popup
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([hidden]):not(:checked) {
+    background-color: color-mix(in srgb, var(--stx-text-3) 26%, var(--stx-bg-subtle)) !important;
+    border-color: color-mix(in srgb, var(--stx-text-3) 18%, transparent) !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) :is(
+    #stx-settings,
+    #rm_api_block,
+    #left-nav-panel,
+    #AdvancedFormatting,
+    #PersonaManagement,
+    #Backgrounds,
+    #right-nav-panel,
+    #character_popup,
+    #completion_prompt_manager_popup
+) input[type="checkbox"]:not(.toggle-switch):not([role="switch"]):not([class*="switch"]):not([hidden]):not(:checked)::after {
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* Crisp Hairline Range Sliders (replaces ST thick black bars & brightness(0.75) dulling!) */

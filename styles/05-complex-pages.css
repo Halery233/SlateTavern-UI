@@ -55,7 +55,7 @@ html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.c
     font-size: inherit !important;
     color: inherit !important;
 }
-html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"] {
+html body.stx-shell:not(#_):not(#__) #WorldInfo label.checkbox_label > input[type="checkbox"] {
     order: 99 !important;
     position: relative !important;
     flex: none !important;
@@ -71,7 +71,7 @@ html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.c
     transition: background-color var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease) !important;
 }
-html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"]::before {
+html body.stx-shell:not(#_):not(#__) #WorldInfo label.checkbox_label > input[type="checkbox"]::before {
     display: block !important;
     content: "" !important;
     position: absolute !important;
@@ -87,14 +87,22 @@ html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.c
     transition: transform var(--stx-dur-fast) var(--stx-ease),
                 background-color var(--stx-dur-fast) var(--stx-ease) !important;
 }
-html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"]:checked {
+html body.stx-shell:not(#_):not(#__) #WorldInfo label.checkbox_label > input[type="checkbox"]:checked {
     background-color: var(--stx-accent) !important;
     border-color: var(--stx-accent) !important;
     background-image: none !important;
 }
-html body.stx-shell:not(#_):not(#__) :is(#WorldInfo, #PersonaManagement) label.checkbox_label > input[type="checkbox"]:checked::before {
+html body.stx-shell:not(#_):not(#__) #WorldInfo label.checkbox_label > input[type="checkbox"]:checked::before {
     background: #ffffff !important;
     transform: translateX(16px) !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #WorldInfo label.checkbox_label > input[type="checkbox"]:not(:checked) {
+    background-color: color-mix(in srgb, var(--stx-text-3) 26%, var(--stx-bg-subtle)) !important;
+    border-color: color-mix(in srgb, var(--stx-text-3) 18%, transparent) !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #WorldInfo label.checkbox_label > input[type="checkbox"]:not(:checked)::before {
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* Top Global Block: stacked vertically inside a clean elevated surface card */
@@ -2191,6 +2199,502 @@ html body.stx-shell #user-settings-block .user-settings-block-column {
     min-width: 240px;
 }
 
+/* ============================================================================
+   Modernized User Settings Organizer (#user-settings-block[data-stx-us-mounted])
+   Turns ST's sprawling 3-column legacy form into a calm, searchable single-column
+   Linear × Claude card layout (100% non-destructive, zero native DOM moves).
+   ============================================================================ */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] > .flex-container {
+    max-width: 780px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+    box-sizing: border-box !important;
+}
+
+/* Hide redundant native "User Settings" <h3> (already shown in our Settings modal header) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="userSettingsRowOne"] h3 {
+    display: none !important;
+}
+
+/* Move low-frequency Language & Version row to the bottom (only shown in 角色与杂项 / 全部) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="userSettingsRowOne"] {
+    order: 99 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 16px !important;
+    border-radius: var(--stx-r-card);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border);
+    box-sizing: border-box !important;
+    gap: 10px !important;
+    flex-wrap: wrap;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="chat"] [name="userSettingsRowOne"],
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="theme"] [name="userSettingsRowOne"] {
+    display: none !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-language-block {
+    align-items: center !important;
+    gap: 10px !important;
+    flex: 1 1 220px;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-language-block select {
+    max-width: 280px;
+}
+/* Hide redundant TauriTavern button (already in Settings left nav) & legacy search box (replaced by our sticky search) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #tauritavern_settings_button,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([id*="settings-search" i], [id*="settings_search" i], [name="UserSettingsRowTwo"] :is(textarea, input[type="search"], input[type="text"], .text_pole, [id*="search" i])),
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :has(> #tauritavern_settings_button) > :is(textarea, input[type="search"], input[type="text"], .text_pole) {
+    display: none !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="UserSettingsRowTwo"]:empty,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="UserSettingsRowTwo"]:not(:has(#account_controls > :not(#tauritavern_settings_button))),
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :has(> #tauritavern_settings_button):not(#user-settings-block-content):not([name="userSettingsRowOne"]):not(:has(> :not(#tauritavern_settings_button):not(textarea):not(input):not(.text_pole))),
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #account_controls:empty {
+    display: none !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #account_controls {
+    gap: 8px !important;
+    flex-wrap: wrap;
+}
+
+/* Compact Single-Row Sticky Toolbar (Tabs Left + Search Right) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-toolbar {
+    order: 0 !important;
+    position: sticky;
+    top: -18px;
+    z-index: 20;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 8px 0 8px;
+    margin: -8px 0 0;
+    background: var(--stx-bg-surface);
+    border-bottom: none;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 180px;
+    max-width: 260px;
+    min-width: 140px;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search-ic {
+    position: absolute;
+    left: 10px;
+    color: var(--stx-text-3);
+    pointer-events: none;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] .stx-us-search {
+    width: 100% !important;
+    height: 34px !important;
+    padding: 0 30px 0 30px !important;
+    border-radius: var(--stx-r-ctl) !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-subtle) !important;
+    color: var(--stx-text-1) !important;
+    font-family: var(--stx-font) !important;
+    font-size: var(--stx-ui-sm) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] .stx-us-search:focus {
+    border-color: var(--stx-accent-border) !important;
+    box-shadow: 0 0 0 2px var(--stx-accent-soft) !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search::-webkit-search-cancel-button {
+    display: none;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search-clear {
+    position: absolute;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--stx-text-3);
+    cursor: pointer;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search-clear:hover {
+    background: var(--stx-bg-hover);
+    color: var(--stx-text-1);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-search-clear[hidden] {
+    display: none !important;
+}
+
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: var(--stx-r-ctl);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border);
+    align-self: flex-start;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-tabs::-webkit-scrollbar {
+    display: none;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-tab {
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--stx-text-2);
+    font-family: var(--stx-font);
+    font-size: var(--stx-ui-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-tab:hover {
+    color: var(--stx-text-1);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-tab.is-active {
+    background: var(--stx-accent);
+    color: var(--stx-text-on-accent);
+}
+
+/* Single-column spacious card stack */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content {
+    order: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: stretch !important;
+    box-sizing: border-box !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content > [data-stx-us-hidden="1"] {
+    display: none !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [data-stx-us-match="0"] {
+    display: none !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="search"] #user-settings-block-content h4,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="search"] #user-settings-block-content hr {
+    display: none !important;
+}
+
+/* Each major column styled as a unified modern settings card */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 16px 18px !important;
+    border-radius: var(--stx-r-card);
+    background: var(--stx-bg-subtle);
+    border: 1px solid var(--stx-border);
+    box-sizing: border-box !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #power-user-option-checkboxes,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="AvatarAndChatDisplay"] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+/* 2-column dense toggle-switch grid across ALL User Settings sections (NEVER touch .inline-drawer-content display!) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="ChatMessageHandlingToggles"],
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="STscriptToggles"],
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-Customization,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="themeElements"],
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is(div, section):not(#user-settings-block-content):not(.inline-drawer-content):has(> .checkbox_label + .checkbox_label) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: stretch;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([name="ChatMessageHandlingToggles"], [name="STscriptToggles"], #UI-Customization, [name="themeElements"], :is(div, section):not(.inline-drawer-content):has(> .checkbox_label + .checkbox_label)) > :not(.checkbox_label) {
+    grid-column: 1 / -1 !important;
+}
+/* Unwrap ST's inline pair container (e.g. Swipes + Gestures) directly into the parent 2-column grid */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([name="ChatMessageHandlingToggles"], [name="STscriptToggles"], #UI-Customization, [name="themeElements"]) > .flex-container:has(> .checkbox_label + .checkbox_label):not(:has(> :not(.checkbox_label))) {
+    display: contents !important;
+}
+
+/* Balanced vertical breathing room for selects & sliders inside cards */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #examples-behavior-block,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content .flex-container:has(> select) {
+    gap: 8px !important;
+    margin: 2px 0 !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content .flex-container:has(> input[type="range"]) {
+    margin-bottom: 4px !important;
+}
+
+/* Clean section headings inside cards */
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] h4 {
+    margin: 10px 0 4px !important;
+    padding: 0 0 6px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--stx-border) !important;
+    border-radius: 0 !important;
+    font-size: 13px !important;
+    font-weight: 620 !important;
+    letter-spacing: 0.01em;
+    color: var(--stx-text-2) !important;
+    background: transparent !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content > div > h4:first-child,
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] [name="ChatMessageHandlingToggles"] > h4:first-child,
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] #UI-presets-block > h4:first-child {
+    margin-top: 0 !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] hr {
+    border: 0 !important;
+    border-top: 1px solid var(--stx-border) !important;
+    margin: 6px 0 !important;
+    opacity: 0.7;
+}
+
+/* Modern Toggle-Switch Rows (Label Left + Centered Capsule Switch Right) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .checkbox_label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 40px;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    border-radius: var(--stx-r-row);
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-surface);
+    gap: 10px !important;
+    box-sizing: border-box;
+    transition: border-color var(--stx-dur-fast) var(--stx-ease), background var(--stx-dur-fast) var(--stx-ease);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .checkbox_label:hover {
+    border-color: var(--stx-border-strong);
+    background: var(--stx-bg-hover);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .checkbox_label > span,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .checkbox_label > small {
+    min-width: 0;
+    line-height: 1.35;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #user-settings-block[data-stx-us-mounted="1"] .checkbox_label input[type="checkbox"] {
+    order: 99 !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+    box-sizing: border-box !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--stx-border-strong) !important;
+    background: var(--stx-bg-subtle) !important;
+    background-image: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    cursor: pointer !important;
+    transition: background-color 160ms var(--stx-ease), border-color 160ms var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #user-settings-block[data-stx-us-mounted="1"] .checkbox_label input[type="checkbox"]::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 2px !important;
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    background: var(--stx-text-2) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.32) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translate(0, -50%) !important;
+    transition: transform 160ms var(--stx-ease), background-color 160ms var(--stx-ease) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #user-settings-block[data-stx-us-mounted="1"] .checkbox_label input[type="checkbox"]:checked {
+    background: var(--stx-accent) !important;
+    background-image: none !important;
+    border-color: var(--stx-accent) !important;
+}
+html body.stx-shell:not(#_):not(#__):not(#___) #user-settings-block[data-stx-us-mounted="1"] .checkbox_label input[type="checkbox"]:checked::after {
+    transform: translate(16px, -50%) !important;
+    background: #ffffff !important;
+}
+/* Light-mode harmony inside User Settings: crisp white toggle thumb + bright surface controls */
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) #user-settings-block[data-stx-us-mounted="1"] .checkbox_label input[type="checkbox"]:not(:checked) {
+    background: color-mix(in srgb, var(--stx-text-3) 26%, var(--stx-bg-subtle)) !important;
+    border-color: color-mix(in srgb, var(--stx-text-3) 18%, transparent) !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__):not(#___) #user-settings-block[data-stx-us-mounted="1"] .checkbox_label input[type="checkbox"]:not(:checked)::after {
+    background: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22) !important;
+}
+html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] :is(select, .stx-us-search, input[type="number"], input[type="text"], .text_pole) {
+    background-color: var(--stx-bg-surface) !important;
+}
+
+/* Nested collapsible inline-drawers inside User Settings */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .inline-drawer {
+    border-radius: var(--stx-r-row);
+    border: 1px solid var(--stx-border);
+    background: var(--stx-bg-surface);
+    padding: 2px 10px;
+    margin: 4px 0 !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .inline-drawer-header {
+    padding: 8px 2px !important;
+    font-size: var(--stx-ui-sm) !important;
+    font-weight: 560 !important;
+    color: var(--stx-text-1) !important;
+    background: transparent !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .inline-drawer-content {
+    padding: 6px 2px 10px !important;
+}
+
+/* Quick action button row (Reload chat / Debug / Data Maid) */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .flex-container:has(> #reload_chat) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 4px 0;
+}
+
+/* Custom CSS editor box — always stack header above full-width code editor */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #CustomCSS-block {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 6px !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #CustomCSS-block > h4 {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    margin: 0 !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #CustomCSS-textAreaBlock {
+    width: 100% !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] #customCSS {
+    width: 100% !important;
+    min-height: 150px !important;
+    font-family: var(--stx-mono) !important;
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+    padding: 10px 12px !important;
+    border-radius: var(--stx-r-row) !important;
+    background: var(--stx-bg-surface) !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #MovingUI-presets-block,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #MovingUI-presets-block .flex-container {
+    align-items: center !important;
+    gap: 8px !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] #movingui-preset-save-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    flex-shrink: 0 !important;
+}
+
+/* Notice banner in Legacy Theme tab */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-theme-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 4px;
+    border-radius: var(--stx-r-row);
+    background: var(--stx-accent-soft);
+    border: 1px solid var(--stx-accent-border);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-banner-text strong {
+    font-size: var(--stx-ui-sm);
+    font-weight: 600;
+    color: var(--stx-text-1);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-banner-text span {
+    font-size: var(--stx-ui-xs);
+    color: var(--stx-text-2);
+    line-height: 1.45;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-banner-btn {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 12px;
+    font-size: var(--stx-ui-xs);
+    background: var(--stx-accent) !important;
+    border-color: transparent !important;
+    color: var(--stx-text-on-accent) !important;
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-banner-btn:hover {
+    background: var(--stx-accent-hover) !important;
+}
+
+/* Empty search state */
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 40px 16px;
+    color: var(--stx-text-3);
+    font-size: var(--stx-ui-sm);
+}
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-empty[hidden] {
+    display: none !important;
+}
+
 /* Strip legacy glossy bevels/shadows on User Settings headers & keep dropdowns sleek */
 html body.stx-shell:not(#_):not(#__) #user-settings-block :is(h4, .title_restorable, .standoutHeader) {
     background-image: none !important;
@@ -2244,25 +2748,25 @@ html body.stx-shell #PersonaManagement h3 {
 }
 
 html body.stx-shell #PersonaManagement > .flex-container {
-    gap: 10px !important;
+    gap: 8px !important;
 }
 
 html body.stx-shell #PersonaManagement > .flex-container > .flex-container:first-child {
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 6px !important;
-    margin: -4px 0 0 !important;
+    gap: 4px !important;
+    margin: -8px 0 -2px !important;
     padding: 0 !important;
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child .menu_button {
-    height: 28px !important;
-    padding: 0 9px !important;
-    font-size: 12px !important;
-    border-radius: 7px !important;
+    height: 26px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    border-radius: 6px !important;
     background: transparent !important;
     border: 1px solid transparent !important;
     box-shadow: none !important;
-    color: var(--stx-text-2) !important;
+    color: var(--stx-text-3) !important;
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement > .flex-container > .flex-container:first-child .menu_button:hover {
     background: var(--stx-bg-hover) !important;
@@ -2466,10 +2970,11 @@ html body.stx-shell #PersonaManagement #user_avatar_block .avatar-container .ch_
 }
 
 html body.stx-shell #PersonaManagement #persona_pagination_container {
-    margin-top: 2px !important;
+    margin: 0 !important;
+    opacity: 0.85;
 }
 html body.stx-shell #PersonaManagement .paginationjs-nav {
-    font-size: 12px !important;
+    font-size: 11.5px !important;
     color: var(--stx-text-3) !important;
 }
 
@@ -2532,15 +3037,21 @@ html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .perso
     align-items: center !important;
     justify-content: center !important;
     border-radius: 8px !important;
-    background: var(--stx-bg-subtle) !important;
-    border: 1px solid transparent !important;
+    background: var(--stx-bg-surface) !important;
+    border: 1px solid var(--stx-border) !important;
     box-shadow: none !important;
     color: var(--stx-text-2) !important;
+    transition: background var(--stx-dur-fast) var(--stx-ease), border-color var(--stx-dur-fast) var(--stx-ease), color var(--stx-dur-fast) var(--stx-ease);
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls .persona_controls_buttons_block .menu_button:hover {
     background: var(--stx-bg-hover) !important;
-    border-color: var(--stx-border) !important;
+    border-color: var(--stx-border-strong) !important;
     color: var(--stx-text-1) !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_delete_button:hover {
+    background: var(--stx-danger-soft) !important;
+    border-color: var(--stx-danger) !important;
+    color: var(--stx-danger) !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > label {
@@ -2565,25 +3076,44 @@ html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_controls > labe
 }
 
 /* Description Header + Token Pill + Editorial Textarea */
-html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween {
-    align-items: baseline !important;
-    margin: 10px 0 6px !important;
-}
-html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween > h4 {
-    margin: 0 !important;
+html body.stx-shell #PersonaManagement .persona_management_current_persona > h4.flex-container {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 12px 0 6px !important;
     font-size: 13px !important;
     font-weight: 600 !important;
     color: var(--stx-text-2) !important;
+}
+html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween {
+    align-items: center !important;
+    margin: 12px 0 6px !important;
+}
+html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween > h4,
+html body.stx-shell #PersonaManagement .persona_management_current_persona > h4:not(.standoutHeader) {
+    margin: 12px 0 6px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: var(--stx-text-2) !important;
+}
+html body.stx-shell #PersonaManagement .persona_management_current_persona > .flex-container.justifySpaceBetween > h4 {
+    margin: 0 !important;
 }
 html body.stx-shell #PersonaManagement .persona_management_current_persona .extension_token_counter {
     font-family: var(--stx-mono) !important;
     font-size: 11.5px !important;
     color: var(--stx-text-3) !important;
-    background: var(--stx-bg-subtle) !important;
-    border: 1px solid var(--stx-border-subtle) !important;
+    background: var(--stx-bg-surface) !important;
+    border: 1px solid var(--stx-border) !important;
     border-radius: 99px !important;
     padding: 2px 8px !important;
     line-height: 1.35 !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement :is(#persona_description_position, #persona_depth_role) {
+    height: 32px !important;
+    border-radius: 8px !important;
+    background-color: var(--stx-bg-surface) !important;
 }
 
 html body.stx-shell:not(#_):not(#__) #PersonaManagement textarea#persona_description {
@@ -2599,14 +3129,35 @@ html body.stx-shell:not(#_):not(#__) #PersonaManagement textarea#persona_descrip
     box-sizing: border-box !important;
 }
 
-/* Persona Bindings / Connections */
+/* Persona Bindings / Connections — clean 3-column equal segmented action buttons */
 html body.stx-shell #PersonaManagement #persona_connections_buttons {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 6px !important;
-    margin: 10px 0 0 !important;
-    padding-top: 10px !important;
-    border-top: 1px solid var(--stx-border-subtle) !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 6px 0 0 !important;
+    padding: 0 !important;
+    border-top: none !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_connections_buttons > .menu_button {
+    width: 100% !important;
+    height: 34px !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    background: var(--stx-bg-surface) !important;
+    border: 1px solid var(--stx-border) !important;
+    font-size: 12.5px !important;
+    font-weight: 520 !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_connections_buttons > .menu_button:hover {
+    background: var(--stx-bg-hover) !important;
+    border-color: var(--stx-border-strong) !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement #persona_connections_buttons > .menu_button.toggleEnabled {
+    background: var(--stx-accent-soft) !important;
+    border-color: var(--stx-accent-border) !important;
+    color: var(--stx-accent) !important;
 }
 html body.stx-shell #PersonaManagement #persona_connections_list {
     display: flex !important;
@@ -2614,8 +3165,8 @@ html body.stx-shell #PersonaManagement #persona_connections_list {
     align-items: center !important;
     gap: 8px !important;
     margin: 8px 0 0 !important;
-    font-size: 12.5px !important;
-    color: var(--stx-text-2) !important;
+    font-size: 12px !important;
+    color: var(--stx-text-3) !important;
     line-height: 1.5 !important;
 }
 html body.stx-shell #PersonaManagement #persona_connections_list .avatar {
@@ -2625,7 +3176,7 @@ html body.stx-shell #PersonaManagement #persona_connections_list .avatar {
     border: 1px solid var(--stx-border) !important;
 }
 
-/* Global Persona Settings: Hairline Grouped Rows (matches Appearance settings) */
+/* Global Persona Settings: Label-Left + Capsule-Switch-Right rows */
 html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings > .range-block {
     background: transparent !important;
     border: none !important;
@@ -2635,6 +3186,18 @@ html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_glob
 }
 html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings > .range-block + .range-block {
     border-top: 1px solid var(--stx-border-subtle) !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings label.checkbox_label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 12px !important;
+    padding: 2px 0 !important;
+}
+html body.stx-shell:not(#_):not(#__) #PersonaManagement .persona_management_global_settings label.checkbox_label input[type="checkbox"] {
+    order: 99 !important;
+    margin-left: auto !important;
 }
 
 html body.stx-shell #Backgrounds .bg_example {

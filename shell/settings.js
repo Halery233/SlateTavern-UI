@@ -14,6 +14,7 @@ import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './
 import { closeWorldPicker, ensureMounted as ensureWorldMounted, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
 import { ensureMounted as ensurePromptMounted } from './prompt.js';
 import { ensureMounted as ensureApiMounted } from './api.js';
+import { ensureMounted as ensureUserSettingsMounted } from './user-settings.js';
 import { openColorPicker, closeColorPicker } from './color-picker.js';
 import {
     h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, hasInAppAssistant, isCompact, isPhone, toast, registerSettings, getShellApi,
@@ -393,6 +394,21 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
     closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
+    if (pageId === 'tauri') {
+        try {
+            await (window.__TAURITAVERN__?.ready ?? window.__TAURITAVERN_MAIN_READY__);
+            const btn = document.getElementById('tauritavern_settings_button');
+            if (!btn) {
+                toast('warning', '未检测到 TauriTavern 原生设置入口');
+                return;
+            }
+            await close({ instant: true });
+            btn.click();
+        } catch (err) {
+            toast('error', err?.message || '无法打开 TauriTavern 设置');
+        }
+        return;
+    }
     const pages = allPages();
     const page = pages.find(p => p.id === pageId) || pages.find(p => p.id === 'look');
     if (!page || !modal) return;
@@ -433,11 +449,11 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
                 ensurePromptMounted();
             } else if (page.id === 'api') {
                 ensureApiMounted();
+            } else if (page.id === 'user') {
+                ensureUserSettingsMounted();
             }
         } else if (page.id === 'look') {
             renderLookPage(body);
-        } else if (page.id === 'tauri') {
-            renderTauriPage(body);
         } else if (page.id === 'about') {
             renderAboutPage(body);
         }
@@ -1006,33 +1022,6 @@ function renderLookPage(body) {
     body.querySelector('[data-act="disable-shell"]')?.addEventListener('click', () => {
         setEnabled(false);
         getShellApi()?.disable?.();
-    });
-}
-
-function renderTauriPage(body) {
-    body.innerHTML = `
-        <div class="stx-set-section">
-            <div class="stx-set-section-title">TauriTavern 客户端</div>
-            <div class="stx-card-group">
-                <div class="stx-set-row">
-                    <div class="stx-set-lab">TauriTavern 设置<small>打开客户端原生设置面板</small></div>
-                    <button type="button" class="stx-btn stx-btn-primary" data-act="open-tt">打开设置</button>
-                </div>
-            </div>
-            <p id="stx-tt-status" style="margin-top:10px;font-size:12.5px;color:var(--stx-text-3)"></p>
-        </div>
-    `;
-    body.querySelector('[data-act="open-tt"]')?.addEventListener('click', async () => {
-        const status = body.querySelector('#stx-tt-status');
-        try {
-            await (window.__TAURITAVERN__?.ready ?? window.__TAURITAVERN_MAIN_READY__);
-            const btn = document.getElementById('tauritavern_settings_button');
-            if (!btn) throw new Error('未检测到 #tauritavern_settings_button，请确认客户端版本');
-            await close();
-            btn.click();
-        } catch (err) {
-            status.textContent = err?.message || String(err);
-        }
     });
 }
 

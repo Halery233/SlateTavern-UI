@@ -20,6 +20,7 @@ import * as gestures from './gestures.js';
 import * as worldbook from './worldbook.js';
 import * as prompt from './prompt.js';
 import * as apiPage from './api.js';
+import * as userSettings from './user-settings.js';
 import * as compat from './compat.js';
 import * as fonts from './fonts.js';
 import * as mobileDock from './mobile-dock.js';
@@ -153,6 +154,7 @@ function watchDrawers() {
                 if (el.id === 'WorldInfo' && nowOpen) worldbook.ensureMounted();
                 if (el.id === 'left-nav-panel' && nowOpen) prompt.ensureMounted();
                 if (el.id === 'rm_api_block' && nowOpen) { apiPage.ensureMounted(); apiPage.sync(); }
+                if (el.id === 'user-settings-block' && nowOpen) userSettings.ensureMounted();
                 getSettings()?.syncDrawerState?.(el.id, nowOpen);
             }
         }
@@ -215,6 +217,7 @@ export async function enable({ appReady = false } = {}) {
         if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) worldbook.ensureMounted();
         if (document.getElementById('left-nav-panel')?.classList.contains('openDrawer')) prompt.ensureMounted();
         if (document.getElementById('rm_api_block')?.classList.contains('openDrawer')) apiPage.ensureMounted();
+        if (document.getElementById('user-settings-block')?.classList.contains('openDrawer')) userSettings.ensureMounted();
 
         if (reading.patchTemplate() && document.querySelector('#chat > .mes')) {
             const c = ctx();
@@ -375,6 +378,7 @@ export function disable({ reload = true } = {}) {
     try { worldbook.unmount(); } catch { /* ignore */ }
     try { prompt.unmount(); } catch { /* ignore */ }
     try { apiPage.unmount(); } catch { /* ignore */ }
+    try { userSettings.unmount(); } catch { /* ignore */ }
     try { settings.unmount(); } catch { /* ignore */ }
     try { inspector.unmount(); } catch { /* ignore */ }
     try { composer.unmount(); } catch { /* ignore */ }
