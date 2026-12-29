@@ -4219,6 +4219,7 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
     }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container,
     html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block.gridView .avatar-container {
+        position: relative !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
@@ -4234,6 +4235,57 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         background: var(--stx-bg-surface) !important;
         box-shadow: none !important;
         box-sizing: border-box !important;
+    }
+    /* Float character/chat lock badges cleanly onto top-right corner of the tile (never stretches tile height) */
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .character_select_container {
+        position: static !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar_container_states {
+        position: absolute !important;
+        top: 3px !important;
+        right: 3px !important;
+        z-index: 2 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 2px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        pointer-events: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar_state {
+        width: 16px !important;
+        min-width: 16px !important;
+        height: 16px !important;
+        min-height: 16px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 50% !important;
+        border: 1.5px solid var(--stx-bg-surface) !important;
+        background: var(--stx-accent) !important;
+        color: #ffffff !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28) !important;
+        align-items: center !important;
+        justify-content: center !important;
+        opacity: 1 !important;
+        filter: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .locked_to_chat_label.avatar_state {
+        background: var(--stx-emerald) !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar_state :is(.fa-lock, .label) {
+        display: none !important;
+    }
+    html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container .avatar_state .label_icon {
+        display: inline-block !important;
+        font-size: 8.5px !important;
+        line-height: 1 !important;
+        width: auto !important;
+        margin: 0 !important;
+        color: #ffffff !important;
     }
     html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container.selected,
     html body.stx-shell:not(#_):not(#__) #PersonaManagement #user_avatar_block.gridView .avatar-container.selected {
