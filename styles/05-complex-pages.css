@@ -2454,6 +2454,12 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings
 }
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content .flex-container:has(> input[type="range"]) {
     margin-bottom: 4px !important;
+    gap: 6px 12px !important;
+}
+html body.stx-shell:not(#_):not(#__) #user-settings-block[data-stx-us-mounted="1"] input[type="range"] {
+    width: calc(100% - 8px) !important;
+    margin: 9px 4px 10px !important;
+    box-sizing: border-box !important;
 }
 
 /* Clean section headings inside cards */
