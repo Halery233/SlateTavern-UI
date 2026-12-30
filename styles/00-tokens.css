@@ -17,53 +17,9 @@ html.stx-html {
     --stx-ui-scale-inv: 1;
 }
 
-@font-face {
-    font-family: "STX Inter";
-    src: url("../fonts/inter-var.woff2") format("woff2");
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "STX Anthropic Serif";
-    src: url("../fonts/AnthropicSerif-Regular.woff2") format("woff2");
-    font-weight: 400 500;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "STX Anthropic Serif";
-    src: url("../fonts/AnthropicSerif-Bold.woff2") format("woff2");
-    font-weight: 600 800;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "STX Anthropic Mono";
-    src: url("../fonts/AnthropicMono-Regular.woff2") format("woff2");
-    font-weight: 400 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "STX Sarasa UI SC";
-    src: url("../fonts/SarasaUiSC-Regular.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "STX Sarasa UI SC";
-    src: url("../fonts/SarasaUiSC-SemiBold.woff2") format("woff2");
-    font-weight: 500 800;
-    font-style: normal;
-    font-display: swap;
-}
+/* Bundled @font-face declarations are registered on-demand by shell/store.js
+   for only the font families actually referenced by the active UI/Reading stack
+   (avoids registering 10.4 MB SarasaUiSC WOFF2 faces when using system/custom fonts). */
 
 /* ============================================================================
    1. Default Palette: Linear Obsidian Dark (`data-stx-palette="linear"`, dark)
@@ -203,8 +159,6 @@ html body.stx-shell {
     --white50a: rgba(255, 255, 255, 0.20);
     --active: var(--stx-accent);
     --crimson70a: rgba(239, 68, 68, 0.22);
-
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 /* ============================================================================

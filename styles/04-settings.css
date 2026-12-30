@@ -38,7 +38,7 @@ html body.stx-shell #stx-settings {
     border-radius: var(--stx-r-modal);
     border: 1px solid var(--stx-border-strong);
     background: var(--stx-bg-surface);
-    box-shadow: var(--stx-sh-lg);
+    box-shadow: none;
     z-index: var(--stx-z-modal);
     display: flex;
     overflow: hidden;
@@ -51,6 +51,7 @@ html body.stx-shell #stx-settings {
                 visibility 0s linear 150ms;
 }
 html body.stx-shell[data-stx-set-open] #stx-settings {
+    box-shadow: var(--stx-sh-lg);
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -1102,7 +1103,7 @@ html body.stx-shell :is(
     background: var(--stx-bg-surface) !important;
     color: var(--stx-text-1) !important;
     font-size: var(--stx-ui-sm);
-    box-shadow: var(--stx-sh-sm) !important;
+    box-shadow: none !important;
     transition: background var(--stx-dur-fast) var(--stx-ease),
                 border-color var(--stx-dur-fast) var(--stx-ease);
 }

@@ -2,7 +2,7 @@
 
 import { local, appearance, applyAppearance, clearAppearance, importStPinsOnce } from './store.js';
 import {
-    ctx, h, flag, loadStCore, setShellApi, toggleDrawer,
+    ctx, h, flag, loadStCore, setShellApi, toggleDrawer, setComplexPagesCss,
     SET_PANELS, INSP_ID, isCompact, isPhone, getSettings, getInspector, toast,
 } from './util.js';
 import { closeMenu } from './menu.js';
@@ -34,6 +34,7 @@ let observers = [];
 let timers = [];
 let decorateRaf = 0;
 let decorateTimer = 0;
+let decorateFull = false;
 let compactMq = null;
 let onCompactChange = null;
 
@@ -83,6 +84,7 @@ const api = {
         const next = !!v;
         flag.set('stx-side-collapsed', next);
         if (!isCompact()) local.set('sidebar', next ? 'collapsed' : 'open');
+        if (!next) sidebar.flushIfDirty();
     },
     syncHeaderInspector(open) {
         header.syncInspectorButton(open);
@@ -109,18 +111,24 @@ function updateWelcome() {
     if (isWel !== was) mobileDock.syncWelcomeState(isWel);
 }
 
-function scheduleDecorate() {
-    if (!on || decorateRaf || decorateTimer) return;
+function scheduleDecorate(full = true) {
+    if (!on) return;
+    if (full) decorateFull = true;
+    if (decorateRaf || decorateTimer) return;
     if (flag.has('stx-generating')) {
         decorateTimer = setTimeout(safe(() => {
             decorateTimer = 0;
+            decorateFull = false;
             reading.decorateLast();
         }), 220);
         return;
     }
     decorateRaf = requestAnimationFrame(safe(() => {
         decorateRaf = 0;
-        reading.decorate();
+        const runFull = decorateFull;
+        decorateFull = false;
+        if (runFull) reading.decorate();
+        else reading.decorateLast();
     }));
 }
 
@@ -130,6 +138,7 @@ async function alignPanels() {
     }
     flag.set('stx-insp-open', false);
     header.syncInspectorButton(false);
+    if (!getSettings()?.isOpen?.()) setComplexPagesCss(false);
     watchDrawers();
 }
 
@@ -151,6 +160,7 @@ function watchDrawers() {
                 header.syncInspectorButton(nowOpen);
                 inspector.sync();
             } else if (el.id) {
+                if (nowOpen) setComplexPagesCss(true);
                 if (el.id === 'WorldInfo' && nowOpen) worldbook.ensureMounted();
                 if (el.id === 'left-nav-panel' && nowOpen) prompt.ensureMounted();
                 if (el.id === 'rm_api_block' && nowOpen) { apiPage.ensureMounted(); apiPage.sync(); }
@@ -213,7 +223,9 @@ export async function enable({ appReady = false } = {}) {
         reading.mount();
         compat.mount();
         // Lazy-mount heavy Settings subpage enhancers (WorldInfo / Presets / API Hub)
-        // only when their drawer actually opens so mobile cold boot stays snappy.
+        // only when their drawer actually opens so cold boot stays snappy.
+        const anySettingsDrawerOpen = !!document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)');
+        setComplexPagesCss(anySettingsDrawerOpen);
         if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) worldbook.ensureMounted();
         if (document.getElementById('left-nav-panel')?.classList.contains('openDrawer')) prompt.ensureMounted();
         if (document.getElementById('rm_api_block')?.classList.contains('openDrawer')) apiPage.ensureMounted();
@@ -243,10 +255,11 @@ export async function enable({ appReady = false } = {}) {
             composer.syncText();
         }));
 
+        for (const t of [E.MESSAGE_DELETED, E.MORE_MESSAGES_LOADED]) listen(t, () => scheduleDecorate(true));
         for (const t of [
             E.MESSAGE_SWIPED, E.MESSAGE_UPDATED, E.MESSAGE_EDITED, E.MESSAGE_RECEIVED,
-            E.MESSAGE_DELETED, E.MORE_MESSAGES_LOADED, E.CHARACTER_MESSAGE_RENDERED, E.USER_MESSAGE_RENDERED,
-        ]) listen(t, scheduleDecorate);
+            E.CHARACTER_MESSAGE_RENDERED, E.USER_MESSAGE_RENDERED,
+        ]) listen(t, () => scheduleDecorate(false));
 
         for (const t of [
             E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
@@ -265,8 +278,10 @@ export async function enable({ appReady = false } = {}) {
             E.CHAT_CREATED, E.CHAT_DELETED, E.CHAT_RENAMED, E.GROUP_CHAT_CREATED, E.GROUP_CHAT_DELETED,
             E.CHARACTER_DELETED, E.CHARACTER_EDITED, E.CHARACTER_RENAMED, E.CHARACTER_DUPLICATED,
             E.CHARACTER_PAGE_LOADED, E.GROUP_UPDATED,
-            E.CHARACTER_EDITOR_OPENED, E.WORLDINFO_SETTINGS_UPDATED,
         ]) listen(t, safe(() => { sidebar.render(); refreshRecent(); inspector.sync(); }));
+
+        listen(E.CHARACTER_EDITOR_OPENED, safe(() => inspector.sync()));
+        listen(E.WORLDINFO_SETTINGS_UPDATED, safe(() => { header.updateTitle(); inspector.sync(); }));
 
         for (const t of [E.MESSAGE_SENT, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED, E.MESSAGE_SWIPED]) {
             listen(t, safe(() => { header.updateTitle(); refreshSoon(); }));
@@ -277,13 +292,17 @@ export async function enable({ appReady = false } = {}) {
             if (!dryRun && type !== 'quiet') header.setGenerating(true);
         }));
         for (const t of [E.GENERATION_ENDED, E.GENERATION_STOPPED, E.MESSAGE_RECEIVED, E.CHAT_CHANGED]) {
-            listen(t, safe(() => { header.setGenerating(false); scheduleDecorate(); later(() => reading.decorateLast(), 120); }));
+            listen(t, safe(() => { header.setGenerating(false); scheduleDecorate(t === E.CHAT_CHANGED); later(() => reading.decorateLast(), 120); }));
         }
 
         const chat = document.getElementById('chat');
         if (chat) {
             const welDeb = debounced(updateWelcome, 40);
-            const mo = new MutationObserver(() => { welDeb(); scheduleDecorate(); });
+            const mo = new MutationObserver(recs => {
+                welDeb();
+                const hasRemove = recs.some(r => r.removedNodes.length > 0);
+                scheduleDecorate(hasRemove);
+            });
             mo.observe(chat, { childList: true });
             observers.push(mo);
         }

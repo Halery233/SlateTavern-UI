@@ -2151,8 +2151,7 @@ html body.stx-shell #rm_api_block hr {
    4. Prompt Formatting (#AdvancedFormatting) & User Settings (#user-settings-block)
    Clean vertical rhythm & guaranteed readable contrast in Dark & Light modes
    ---------------------------------------------------------------------------- */
-html body.stx-shell #user-settings-block,
-html body.stx-shell #user-settings-block * {
+html body.stx-shell #user-settings-block {
     --grey70: var(--stx-text-2);
     --grey50: var(--stx-text-2);
 }
@@ -2174,7 +2173,7 @@ html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer:has(.tti
     overflow: hidden !important;
     padding: 0 !important;
 }
-html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer:has(.ttia-advanced) > :has(.ttia-advanced) {
+html body.stx-shell #top-settings-holder #AdvancedFormatting.openDrawer:has(.ttia-advanced) > div:has(.ttia-advanced) {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     height: 100% !important;
@@ -2245,15 +2244,13 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-language-b
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-language-block select {
     max-width: 280px;
 }
-/* Hide redundant TauriTavern button (already in Settings left nav) & legacy search box (replaced by our sticky search) */
+/* Hide redundant TauriTavern button (already in Settings left nav) & legacy search box (tagged by user-settings.js — zero :has()!) */
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #tauritavern_settings_button,
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([id*="settings-search" i], [id*="settings_search" i], [name="UserSettingsRowTwo"] :is(textarea, input[type="search"], input[type="text"], .text_pole, [id*="search" i])),
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :has(> #tauritavern_settings_button) > :is(textarea, input[type="search"], input[type="text"], .text_pole) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-hide,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([id*="settings-search" i], [id*="settings_search" i], [name="UserSettingsRowTwo"] :is(textarea, input[type="search"], input[type="text"], .text_pole, [id*="search" i])) {
     display: none !important;
 }
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="UserSettingsRowTwo"]:empty,
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="UserSettingsRowTwo"]:not(:has(#account_controls > :not(#tauritavern_settings_button))),
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :has(> #tauritavern_settings_button):not(#user-settings-block-content):not([name="userSettingsRowOne"]):not(:has(> :not(#tauritavern_settings_button):not(textarea):not(input):not(.text_pole))),
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #account_controls:empty {
     display: none !important;
 }
@@ -2425,12 +2422,12 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="AvatarA
     min-width: 0;
 }
 
-/* 2-column dense toggle-switch grid across ALL User Settings sections (NEVER touch .inline-drawer-content display!) */
+/* 2-column dense toggle-switch grid across ALL User Settings sections (tagged once in JS — zero :has()!) */
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="ChatMessageHandlingToggles"],
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="STscriptToggles"],
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #UI-Customization,
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="themeElements"],
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is(div, section):not(#user-settings-block-content):not(.inline-drawer-content):has(> .checkbox_label + .checkbox_label) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-toggle-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px 10px !important;
@@ -2438,21 +2435,21 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is(div, secti
     min-width: 0 !important;
     align-items: stretch;
 }
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([name="ChatMessageHandlingToggles"], [name="STscriptToggles"], #UI-Customization, [name="themeElements"], :is(div, section):not(.inline-drawer-content):has(> .checkbox_label + .checkbox_label)) > :not(.checkbox_label) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([name="ChatMessageHandlingToggles"], [name="STscriptToggles"], #UI-Customization, [name="themeElements"], .stx-us-toggle-grid) > :not(.checkbox_label) {
     grid-column: 1 / -1 !important;
 }
 /* Unwrap ST's inline pair container (e.g. Swipes + Gestures) directly into the parent 2-column grid */
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] :is([name="ChatMessageHandlingToggles"], [name="STscriptToggles"], #UI-Customization, [name="themeElements"]) > .flex-container:has(> .checkbox_label + .checkbox_label):not(:has(> :not(.checkbox_label))) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-toggle-unwrap {
     display: contents !important;
 }
 
 /* Balanced vertical breathing room for selects & sliders inside cards */
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #examples-behavior-block,
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content .flex-container:has(> select) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-select-row {
     gap: 8px !important;
     margin: 2px 0 !important;
 }
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content .flex-container:has(> input[type="range"]) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-range-row {
     margin-bottom: 4px !important;
     gap: 6px 12px !important;
 }
@@ -2591,7 +2588,7 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .inline-drawer
 }
 
 /* Quick action button row (Reload chat / Debug / Data Maid) */
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .flex-container:has(> #reload_chat) {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] .stx-us-action-row {
     display: flex !important;
     flex-wrap: wrap !important;
     gap: 8px !important;

@@ -69,12 +69,46 @@ export function decorateLast() {
     const chatEl = document.getElementById('chat');
     if (!chatEl) return;
     const chat = ctx().chat || [];
-    let checked = 0;
-    for (let el = chatEl.lastElementChild; el && checked < 2; el = el.previousElementSibling) {
-        if (!el.classList.contains('mes')) continue;
-        syncSwipeState(el, chat[Number(el.getAttribute('mesid'))]);
-        checked++;
+    const now = new Date();
+    const tail = [];
+    for (let el = chatEl.lastElementChild; el && tail.length < 3; el = el.previousElementSibling) {
+        if (el.classList.contains('mes')) tail.push(el);
     }
+    tail.reverse();
+    let prevKey = null;
+    let prevSpeaker = null;
+    let prevEl = null;
+    for (let i = 0; i < tail.length; i++) {
+        const el = tail[i];
+        const m = chat[Number(el.getAttribute('mesid'))];
+        const d = toDate(m?.send_date);
+        const key = d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : prevKey;
+        const who = speakerKey(m);
+        if (i > 0 || !el.previousElementSibling) {
+            const newDay = !!d && key !== prevKey;
+            el.classList.toggle('stx-day', newDay);
+            if (newDay) {
+                const lbl = dayLabel(d, now);
+                if (el.getAttribute('data-stx-day') !== lbl) el.setAttribute('data-stx-day', lbl);
+            } else if (el.hasAttribute('data-stx-day')) {
+                el.removeAttribute('data-stx-day');
+            }
+            const cont = !newDay && who !== null && who === prevSpeaker && !m?.is_system;
+            el.classList.toggle('stx-cont', cont);
+            if (prevEl) prevEl.classList.toggle('stx-before-cont', cont);
+        }
+        syncSwipeState(el, m);
+        // Only check un-fitted iframes inside the newly updated tail messages (O(1))
+        el.querySelectorAll('iframe:not([data-stx-fit])').forEach(frame => {
+            frame.dataset.stxFit = '1';
+            fitFrame(frame);
+            frame.addEventListener('load', () => fitFrame(frame, true));
+        });
+        prevKey = key;
+        prevSpeaker = who;
+        prevEl = el;
+    }
+    if (prevEl) prevEl.classList.remove('stx-before-cont');
     scheduleJumpUpdate();
 }
 
@@ -199,8 +233,10 @@ export function scheduleJumpUpdate() {
 // and guards `#dialogue_del_mes_ok` so stale `this_del_mes` can never delete unchecked messages.
 function isDeleteModeActive() {
     const bar = document.getElementById('dialogue_del_mes');
-    if (!bar || bar.style.display === 'none') return false;
-    return getComputedStyle(bar).display !== 'none';
+    // O(1) fast-path: ST keeps #dialogue_del_mes hidden via CSS (empty inline display) or display:none,
+    // and sets inline display:'flex'/'block' only while delete mode is active (zero getComputedStyle!).
+    if (!bar || !bar.style.display || bar.style.display === 'none') return false;
+    return true;
 }
 
 function onDeleteModeClick(e) {

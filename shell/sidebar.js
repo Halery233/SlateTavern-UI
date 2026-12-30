@@ -559,9 +559,9 @@ async function runBatchDelete() {
 
 export async function refresh({ hold = true, force = false } = {}) {
     if (!root) return;
-    // Skip background /api/chats/recent network fetches while phone user is reading inside a chat;
-    // flush automatically when returning to the mobile Hub.
-    if (!force && loaded && isPhone() && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
+    // Skip background /api/chats/recent network fetches while sidebar is collapsed in chat (PC, tablet & phone);
+    // flushed automatically on sidebar open or return to Welcome/Hub.
+    if (!force && loaded && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
         recentDirty = true;
         return;
     }
@@ -687,8 +687,8 @@ function renderTagFilterBar() {
 
 export function render(force = false) {
     if (!root) return;
-    // Skip rebuilding hidden mobile Hub list while inside a chat; flush lazily on return
-    if (!force && isPhone() && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
+    // Skip rebuilding hidden sidebar list while collapsed inside a chat (PC, tablet & phone); flush lazily on open
+    if (!force && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
         dirty = true;
         return;
     }
@@ -717,6 +717,7 @@ function scheduleFitRowTags() {
 
 function fitRowTags() {
     if (!root || (root.dataset.segment || 'chats') !== 'chars') return;
+    if (!flag.has('stx-welcome') && flag.has('stx-side-collapsed')) return;
     const rows = [...root.querySelectorAll('.stx-row-tags')];
     if (!rows.length) return;
     const gap = 4;

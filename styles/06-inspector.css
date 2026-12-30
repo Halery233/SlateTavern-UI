@@ -21,14 +21,14 @@ html body.stx-shell #right-nav-panel {
     background: var(--stx-bg-nav) !important;
     border: 1px solid var(--stx-border-strong) !important;
     border-radius: var(--stx-r-pane) !important;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42) !important;
+    box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
     z-index: 3004 !important;
-    will-change: transform;
+    will-change: auto;
     contain: layout style paint;
     backface-visibility: hidden;
     transform: translate3d(calc(100% + 20px), 0, 0);
@@ -38,19 +38,20 @@ html body.stx-shell #right-nav-panel {
                 visibility 0s linear 200ms;
 }
 
-html body.stx-shell[data-stx-scheme="light"] #right-nav-panel {
-    box-shadow: 0 10px 30px rgba(15, 20, 30, 0.14) !important;
-}
-
 html body.stx-shell[data-stx-insp-open] #right-nav-panel.openDrawer {
     display: flex !important;
     visibility: visible !important;
     opacity: 1 !important;
+    will-change: transform;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42) !important;
     transform: translate3d(0, 0, 0) !important;
     clip-path: none !important;
     pointer-events: auto !important;
     transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
                 visibility 0s linear 0s !important;
+}
+html body.stx-shell[data-stx-scheme="light"][data-stx-insp-open] #right-nav-panel.openDrawer {
+    box-shadow: 0 10px 30px rgba(15, 20, 30, 0.14) !important;
 }
 
 /* Keep right inspector hidden behind Settings modal without closing its .openDrawer state */

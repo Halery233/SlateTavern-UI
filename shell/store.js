@@ -122,16 +122,20 @@ export function getNavWidth() {
 export function setNavWidth(px) {
     const w = clamp(px, NAV_WIDTH);
     local.set('navWidth', w);
-    document.body.style.setProperty('--stx-nav-w', `${w}px`);
+    const val = `${w}px`;
+    document.body.style.setProperty('--stx-nav-w', val);
+    if (lastApplied?.vars) lastApplied.vars['--stx-nav-w'] = val;
     return w;
 }
 
 export function getUiScale() {
+    // Phone always stays at native 100% (avoids CSS `zoom` perf hit & layout quirks on mobile WebView)
+    if (window.innerWidth <= 640) return UI_SCALE.def;
     const saved = local.get('uiScale', null);
     if (saved !== null) return clamp(saved, UI_SCALE);
     // One-time migration from earlier synced setting on desktop only (avoid blowing up phones)
     const legacy = ctx().extensionSettings?.slateTavern?.uiScale;
-    if (legacy != null && window.innerWidth > 640) return clamp(legacy, UI_SCALE);
+    if (legacy != null) return clamp(legacy, UI_SCALE);
     return UI_SCALE.def;
 }
 
@@ -251,53 +255,106 @@ const THEME_COLOR = {
     'claude-light': '#eae6dd',
 };
 
+const FONT_BASE = new URL('../fonts/', import.meta.url);
+const BUNDLED_FONT_RULES = {
+    inter: `@font-face{font-family:"STX Inter";src:url("${new URL('inter-var.woff2', FONT_BASE).href}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}`,
+    serif: `@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 500;font-style:normal;font-display:swap;}@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Bold.woff2', FONT_BASE).href}") format("woff2");font-weight:600 800;font-style:normal;font-display:swap;}`,
+    mono: `@font-face{font-family:"STX Anthropic Mono";src:url("${new URL('AnthropicMono-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 700;font-style:normal;font-display:swap;}`,
+    sarasa: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-SemiBold.woff2', FONT_BASE).href}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap;}`,
+};
+
+let lastFontSig = '';
+let lastApplied = null;
+
+function syncBundledFonts(uiStack, readStack) {
+    const combined = `${uiStack} ${readStack}`;
+    const keys = ['mono'];
+    if (combined.includes('STX Inter')) keys.push('inter');
+    if (combined.includes('STX Anthropic Serif')) keys.push('serif');
+    if (combined.includes('STX Sarasa UI SC')) keys.push('sarasa');
+    const sig = keys.join(',');
+    if (sig === lastFontSig && document.getElementById('stx-bundled-fonts')) return;
+    lastFontSig = sig;
+    let st = document.getElementById('stx-bundled-fonts');
+    if (!st) {
+        st = document.createElement('style');
+        st.id = 'stx-bundled-fonts';
+        st.dataset.stxStyle = '1';
+        (document.head || document.documentElement).append(st);
+    }
+    st.textContent = keys.map(k => BUNDLED_FONT_RULES[k]).join('\n');
+}
+
 export function applyAppearance() {
     const a = appearance();
     const b = document.body;
     const resolvedScheme = a.scheme === 'light' || (a.scheme === 'auto' && isSystemLight()) ? 'light' : 'dark';
-    b.dataset.stxPalette = a.palette;
-    b.dataset.stxScheme = resolvedScheme;
-    b.dataset.stxAccent = a.accent;
-    b.dataset.stxChatStyle = a.chatStyle;
-    b.dataset.stxAvatar = a.avatarSize;
-    b.dataset.stxMeta = a.meta;
-    b.dataset.stxWallpaper = a.wallpaper;
-    b.dataset.stxIndent = a.indent ? '1' : '0';
-
     const uiStack = resolveFontStack(UI_FONTS, 'ui', a.uiFont, a.uiFontCustom, UI_FONTS[0].stack);
     const readStack = a.readFont === 'follow'
         ? uiStack
         : resolveFontStack(READ_FONTS, 'read', a.readFont, a.readFontCustom, uiStack);
 
-    b.style.setProperty('--stx-font', uiStack);
-    b.style.setProperty('--stx-read-font', readStack);
-    b.style.setProperty('--stx-ui-size', `${a.uiSize}px`);
-    b.style.setProperty('--stx-read-size', `${a.readSize}px`);
-    b.style.setProperty('--stx-read-lh', String(a.readLh));
-    b.style.setProperty('--stx-read-pgap', `${a.readPgap}em`);
-    b.style.setProperty('--stx-read-width', `${a.readWidth}px`);
-    b.style.setProperty('--stx-mobile-pad', `${a.mobileMargin}px`);
-    b.style.setProperty('--stx-nav-w', `${getNavWidth()}px`);
-    const setOptColor = (prop, val) => {
-        if (val) b.style.setProperty(prop, val);
-        else b.style.removeProperty(prop);
-    };
-    setOptColor('--stx-accent', a.accent === 'custom' ? a.accentCustom : '');
-    setOptColor('--stx-read-color', a.readTextColor);
-    setOptColor('--stx-quote', a.quoteColor);
-    setOptColor('--stx-italic', a.emColor);
-    applyUiScale(a.uiScale);
+    syncBundledFonts(uiStack, readStack);
 
-    const meta = document.querySelector('meta[name="theme-color"]');
-    const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
-    if (meta && tc && meta.content !== tc) meta.content = tc;
-    if (tc) {
-        try { localStorage.setItem('stx_boot_bg', tc); } catch { /* ignore */ }
+    const nextData = {
+        stxPalette: a.palette,
+        stxScheme: resolvedScheme,
+        stxAccent: a.accent,
+        stxChatStyle: a.chatStyle,
+        stxAvatar: a.avatarSize,
+        stxMeta: a.meta,
+        stxWallpaper: a.wallpaper,
+        stxIndent: a.indent ? '1' : '0',
+    };
+    const nextVars = {
+        '--stx-font': uiStack,
+        '--stx-read-font': readStack,
+        '--stx-ui-size': `${a.uiSize}px`,
+        '--stx-read-size': `${a.readSize}px`,
+        '--stx-read-lh': String(a.readLh),
+        '--stx-read-pgap': `${a.readPgap}em`,
+        '--stx-read-width': `${a.readWidth}px`,
+        '--stx-mobile-pad': `${a.mobileMargin}px`,
+        '--stx-nav-w': `${getNavWidth()}px`,
+        '--stx-accent': a.accent === 'custom' ? a.accentCustom : '',
+        '--stx-read-color': a.readTextColor,
+        '--stx-quote': a.quoteColor,
+        '--stx-italic': a.emColor,
+    };
+
+    const prev = lastApplied;
+    for (const [k, v] of Object.entries(nextData)) {
+        if (!prev || prev.data[k] !== v || b.dataset[k] !== v) {
+            b.dataset[k] = v;
+        }
     }
+    for (const [prop, val] of Object.entries(nextVars)) {
+        if (!prev || prev.vars[prop] !== val) {
+            if (val) b.style.setProperty(prop, val);
+            else b.style.removeProperty(prop);
+        }
+    }
+    if (!prev || prev.uiScale !== a.uiScale) {
+        applyUiScale(a.uiScale);
+    }
+
+    const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
+    if (!prev || prev.tc !== tc) {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta && tc && meta.content !== tc) meta.content = tc;
+        if (tc) {
+            try { localStorage.setItem('stx_boot_bg', tc); } catch { /* ignore */ }
+        }
+    }
+
+    lastApplied = { data: nextData, vars: nextVars, uiScale: a.uiScale, tc };
     return { ...a, resolvedScheme };
 }
 
 export function clearAppearance() {
+    lastApplied = null;
+    lastFontSig = '';
+    document.getElementById('stx-bundled-fonts')?.remove();
     const b = document.body;
     for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxAvatar', 'stxMeta', 'stxWallpaper', 'stxIndent', 'stxZoomed']) delete b.dataset[k];
     for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w', '--stx-accent', '--stx-read-color', '--stx-quote', '--stx-italic']) {

@@ -243,8 +243,66 @@ export function mount() {
     content.after(empty);
     emptyStateEl = empty;
 
+    // 4. Tag layout containers with static classes once (replaces expensive :has() selectors!)
+    tagStaticLayoutClasses(root, content);
+
     applyTabVisibility();
     return true;
+}
+
+const US_STATIC_CLASSES = ['stx-us-hide', 'stx-us-toggle-grid', 'stx-us-toggle-unwrap', 'stx-us-select-row', 'stx-us-range-row', 'stx-us-action-row'];
+
+function tagStaticLayoutClasses(root, content) {
+    // Hide redundant TauriTavern button row & adjacent legacy search inputs
+    const ttBtn = root.querySelector('#tauritavern_settings_button');
+    if (ttBtn?.parentElement) {
+        const p = ttBtn.parentElement;
+        for (const ch of p.children) {
+            if (ch.matches('textarea, input[type="search"], input[type="text"], .text_pole')) {
+                ch.classList.add('stx-us-hide');
+            }
+        }
+        if (p !== content && p.getAttribute('name') !== 'userSettingsRowOne') {
+            const hasOther = [...p.children].some(ch => ch !== ttBtn && !ch.matches('textarea, input, .text_pole'));
+            if (!hasOther) p.classList.add('stx-us-hide');
+        }
+    }
+    const row2 = root.querySelector('[name="UserSettingsRowTwo"]');
+    if (row2) {
+        const acct = row2.querySelector('#account_controls');
+        const hasOtherAcct = acct && [...acct.children].some(ch => ch.id !== 'tauritavern_settings_button');
+        if (!hasOtherAcct) row2.classList.add('stx-us-hide');
+    }
+
+    // Tag 2-column toggle grids & inline pair unwrappers
+    const knownGrids = new Set(content.querySelectorAll('[name="ChatMessageHandlingToggles"], [name="STscriptToggles"], #UI-Customization, [name="themeElements"]'));
+    for (const el of content.querySelectorAll('div, section')) {
+        if (el === content || el.classList.contains('inline-drawer-content')) continue;
+        const kids = [...el.children];
+        let hasAdjCheckbox = false;
+        for (let i = 0; i < kids.length - 1; i++) {
+            if (kids[i].classList.contains('checkbox_label') && kids[i + 1].classList.contains('checkbox_label')) {
+                hasAdjCheckbox = true;
+                break;
+            }
+        }
+        if (hasAdjCheckbox) {
+            if (el.classList.contains('flex-container') && knownGrids.has(el.parentElement)
+                && kids.every(ch => ch.classList.contains('checkbox_label'))) {
+                el.classList.add('stx-us-toggle-unwrap');
+            } else {
+                el.classList.add('stx-us-toggle-grid');
+            }
+        }
+        if (el.classList.contains('flex-container')) {
+            if (kids.some(ch => ch.tagName === 'SELECT')) el.classList.add('stx-us-select-row');
+            if (kids.some(ch => ch.tagName === 'INPUT' && ch.type === 'range')) el.classList.add('stx-us-range-row');
+        }
+    }
+    const reloadBtn = content.querySelector('#reload_chat');
+    if (reloadBtn?.parentElement?.classList.contains('flex-container')) {
+        reloadBtn.parentElement.classList.add('stx-us-action-row');
+    }
 }
 
 export function ensureMounted() {
@@ -260,6 +318,9 @@ export function unmount() {
     cleanups = [];
     if (rootEl) {
         clearFilterMarks(rootEl);
+        for (const cls of US_STATIC_CLASSES) {
+            rootEl.querySelectorAll(`.${cls}`).forEach(el => el.classList.remove(cls));
+        }
         const { chat, misc, theme, extras } = getColumns(rootEl);
         for (const el of [chat, misc, theme, ...extras].filter(Boolean)) {
             delete el.dataset.stxUsHidden;

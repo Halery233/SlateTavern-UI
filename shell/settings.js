@@ -13,14 +13,14 @@ import { setIsolateThemeCss } from './core-fixes.js';
 import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './updater.js';
 import { closeWorldPicker, ensureMounted as ensureWorldMounted, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
 import { ensureMounted as ensurePromptMounted } from './prompt.js';
-import { ensureMounted as ensureApiMounted } from './api.js';
+import { ensureMounted as ensureApiMounted, closeSelect as closeApiSelect } from './api.js';
 import { ensureMounted as ensureUserSettingsMounted } from './user-settings.js';
 import { openColorPicker, closeColorPicker } from './color-picker.js';
 import {
-    h, guard, flag, toggleDrawer, closeSelect2s, SET_PANELS, INSP_ID, isTauri, hasInAppAssistant, isCompact, isPhone, toast, registerSettings, getShellApi,
+    h, guard, flag, toggleDrawer, closeSelect2s, setComplexPagesCss, SET_PANELS, INSP_ID, isTauri, hasInAppAssistant, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
 
-const SHELL_VERSION = '0.5.7';
+const SHELL_VERSION = '0.5.8';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -136,6 +136,7 @@ export async function showMobileMenu({ keepDrawers = false } = {}) {
 export async function purgeKeepAlive() {
     if (openNow) return;
     await closeOpenDrawers();
+    if (!openNow) setComplexPagesCss(false);
 }
 
 export function setExtraDrawerPages(list) {
@@ -280,6 +281,7 @@ export function unmount() {
         flag.set('stx-set-open', false);
         closeOpenDrawers();
     }
+    setComplexPagesCss(false);
     delete document.body.dataset.stxSetMobileView;
     registerSettings(null);
     dim?.remove();
@@ -318,6 +320,7 @@ function renderNav(filterText) {
 
 export async function open(pageId = null, { dockTab = false, worldBook = null } = {}) {
     if (!modal) return;
+    setComplexPagesCss(true);
     clearTimeout(closeTimer);
     closeTimer = 0;
     const seq = ++openSeq;
@@ -349,10 +352,11 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
     await selectPage(target, { worldBook });
     if (seq !== openSeq || !openNow) return;
     if (!wasOpen && !dockMode) {
-        // Commit closed/pre-reveal layout on the newly opened drawer, then reveal frame + drawer together
-        void modal.offsetHeight;
+        // Double-rAF commits pre-reveal state without triggering a forced synchronous reflow
         requestAnimationFrame(() => {
-            if (seq === openSeq && openNow) flag.set('stx-set-open', true);
+            requestAnimationFrame(() => {
+                if (seq === openSeq && openNow) flag.set('stx-set-open', true);
+            });
         });
     } else {
         flag.set('stx-set-open', true);
@@ -361,6 +365,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
 
 export async function close({ instant = false, keepDrawers = false } = {}) {
     closeColorPicker();
+    closeApiSelect();
     closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
@@ -375,7 +380,10 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
     if (instant || isPhone()) {
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
-        if (!keepDrawers) await closeOpenDrawers();
+        if (!keepDrawers) {
+            await closeOpenDrawers();
+            if (!openNow) setComplexPagesCss(false);
+        }
         document.dispatchEvent(new CustomEvent('stx-settings-closed'));
         return;
     }
@@ -384,13 +392,17 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
         if (seq !== openSeq || openNow) return;
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
-        if (!keepDrawers) await closeOpenDrawers();
+        if (!keepDrawers) {
+            await closeOpenDrawers();
+            if (!openNow) setComplexPagesCss(false);
+        }
         document.dispatchEvent(new CustomEvent('stx-settings-closed'));
     }, 160);
 }
 
 export async function selectPage(pageId, { worldBook = null } = {}) {
     closeColorPicker();
+    closeApiSelect();
     closePromptManagerPopup();
     closeSelect2s();
     closeWorldPicker();
@@ -482,6 +494,7 @@ export function syncDrawerState(panelId, isNowOpen) {
     const match = allPages().find(p => p.panel === panelId);
     if (!match) return;
     if (isNowOpen && !openNow) {
+        setComplexPagesCss(true);
         openNow = true;
         flag.set('stx-set-open', true);
         currentPageId = match.id;
@@ -647,8 +660,9 @@ function renderLookPage(body) {
         </div>
 
         <div class="stx-set-section">
-            <div class="stx-set-section-title">字体与缩放</div>
+            <div class="stx-set-section-title">${mobile ? '字体与字号' : '字体与缩放'}</div>
             <div class="stx-card-group">
+                ${mobile ? '' : `
                 <div class="stx-set-row">
                     <div class="stx-set-lab">界面缩放<small>按当前设备独立保存，等比例缩放界面、图标与弹窗（松手生效）</small></div>
                     <div class="stx-scale-ctl">
@@ -661,6 +675,7 @@ function renderLookPage(body) {
                         </div>
                     </div>
                 </div>
+                `}
                 <div class="stx-set-row">
                     <div class="stx-set-lab">界面字体<small>${mobile ? '按本机独立保存，支持从手机选择本地字体文件' : '侧栏、顶栏与设置控件字体（按本机独立保存）'}</small></div>
                     <div class="stx-font-ctl">

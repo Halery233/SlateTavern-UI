@@ -5,17 +5,18 @@
 // - Mounts a clean toggle inside ST's native Extensions panel so you can re-enable
 //   the shell anytime after disabling it.
 
-const VERSION = '0.5.7';
+const VERSION = '0.5.8';
 const BASE_URL = new URL('./', import.meta.url);
 const STYLESHEETS = [
-    'styles/00-tokens.css',
-    'styles/01-layout.css',
-    'styles/02-chat.css',
-    'styles/03-composer.css',
-    'styles/04-settings.css',
-    'styles/05-complex-pages.css',
-    'styles/06-inspector.css',
-    'styles/07-overlays-and-extensions.css',
+    { rel: 'styles/00-tokens.css' },
+    { rel: 'styles/01-layout.css' },
+    { rel: 'styles/02-chat.css' },
+    { rel: 'styles/03-composer.css' },
+    { rel: 'styles/04-settings.css' },
+    { rel: 'styles/05-complex-pages.css', lazy: true },
+    { rel: 'styles/06-inspector.css' },
+    { rel: 'styles/07-overlays-and-extensions.css' },
+    { rel: 'styles/08-mobile.css', media: '(max-width: 640px)' },
 ];
 
 let shellMod = null;
@@ -72,21 +73,38 @@ function clearBootCurtain() {
 
 function ensureStylesLoaded() {
     const waits = [];
-    for (const rel of STYLESHEETS) {
+    const phoneNow = window.matchMedia?.('(max-width: 640px)')?.matches;
+    for (const item of STYLESHEETS) {
+        const { rel, media, lazy } = item;
         const id = 'stx-css-' + rel.replace(/[^a-z0-9]/gi, '-');
         if (document.getElementById(id)) continue;
         const link = document.createElement('link');
         link.id = id;
         link.rel = 'stylesheet';
         link.dataset.stxStyle = '1';
-        waits.push(new Promise(resolve => {
-            let done = false;
-            const finish = () => { if (!done) { done = true; resolve(); } };
-            link.addEventListener('load', finish, { once: true });
-            link.addEventListener('error', finish, { once: true });
-            setTimeout(finish, 450);
-        }));
+        if (media) link.media = media;
+        // Skip blocking boot wait on non-matching media or lazy settings-only stylesheet
+        const blockBoot = !lazy && (!media || phoneNow);
+        if (blockBoot) {
+            waits.push(new Promise(resolve => {
+                let done = false;
+                const finish = () => { if (!done) { done = true; resolve(); } };
+                link.addEventListener('load', finish, { once: true });
+                link.addEventListener('error', finish, { once: true });
+                setTimeout(finish, 450);
+            }));
+        }
         link.href = new URL(`${rel}?v=${VERSION}`, BASE_URL).href;
+        if (lazy) {
+            // Keep complex settings-drawer CSS disabled while Settings is closed so Blink's
+            // StyleEngine skips 3,200 lines & 37 :has() rules during normal chat/streaming.
+            link.addEventListener('load', () => {
+                if (!document.body?.hasAttribute('data-stx-set-open')
+                    && !document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)')) {
+                    link.disabled = true;
+                }
+            }, { once: true });
+        }
         document.head.append(link);
     }
     return waits.length ? Promise.all(waits) : Promise.resolve();

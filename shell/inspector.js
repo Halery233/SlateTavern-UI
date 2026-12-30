@@ -1293,6 +1293,9 @@ function enhancePopupTags(dlg) {
     if (dlg.querySelector('#qr--modalEditor')) {
         dlg.classList.add('stx-qr-popup');
     }
+    if (dlg.querySelector('.popup-button-close') && dlg.querySelector('textarea')) {
+        dlg.classList.add('stx-ta-popup');
+    }
     enhanceWorldUpdatePopup(dlg);
 }
 
@@ -1348,8 +1351,8 @@ function mountOverridePopupObserver() {
             el.removeAttribute('placeholder');
             delete el.dataset.stxPh;
         }
-        for (const dlg of document.querySelectorAll('dialog.popup.stx-ext-install-popup, dialog.popup.stx-ext-manage-popup, dialog.popup.stx-qr-popup')) {
-            dlg.classList.remove('stx-ext-install-popup', 'stx-ext-manage-popup', 'stx-qr-popup');
+        for (const dlg of document.querySelectorAll('dialog.popup.stx-ext-install-popup, dialog.popup.stx-ext-manage-popup, dialog.popup.stx-qr-popup, dialog.popup.stx-ta-popup')) {
+            dlg.classList.remove('stx-ext-install-popup', 'stx-ext-manage-popup', 'stx-qr-popup', 'stx-ta-popup');
         }
         for (const dlg of document.querySelectorAll('dialog.popup.stx-cw-popup')) {
             dlg.classList.remove('stx-cw-popup');

@@ -113,8 +113,19 @@ export function modCombo(key) {
     return m === '⌘' ? `⌘${key}` : `Ctrl+${key}`;
 }
 
+/** Toggle complex settings-drawer CSS (`05-complex-pages.css`) on demand so Blink's
+ *  StyleEngine skips 3,200 lines & 37 :has() rules while Settings is closed. */
+export function setComplexPagesCss(enabled) {
+    const link = document.getElementById('stx-css-styles-05-complex-pages-css');
+    if (!link) return;
+    const wantDisabled = !enabled;
+    if (link.disabled !== wantDisabled) link.disabled = wantDisabled;
+}
+
 /** Keep Select2 dropdowns clean when clicking guarded shell UI */
 export function closeSelect2s(target = null) {
+    // O(1) fast-path: skip full-document querySelectorAll + jQuery lookups on 99.9% of clicks
+    if (!document.querySelector('.select2-container--open')) return;
     const jq = window.jQuery;
     if (!jq) return;
     for (const select of document.querySelectorAll('select.select2-hidden-accessible')) {

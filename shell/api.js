@@ -3,7 +3,7 @@
 // and Collapsible Advanced/Secrets drawer that live-proxy SillyTavern's native #rm_api_block
 // controls without moving core form inputs or breaking any provider / Connection Manager hook.
 
-import { h } from './util.js';
+import { h, guard, isPhone } from './util.js';
 import { icon } from './icons.js';
 
 let root = null;
@@ -12,6 +12,7 @@ let advCard = null;
 let menuEl = null;
 let menuOpen = false;
 let openSelectPop = null;
+let sheetDim = null;
 const enhancedSelects = new Map(); // select -> { wrap, btn, pop, sync }
 let mode = 'modern'; // 'modern' | 'native'
 let advOpen = false;
@@ -331,10 +332,39 @@ function closeMenu() {
     if (menuEl) menuEl.hidden = true;
 }
 
+function openAsMobileSheet(wrap, pop, list) {
+    sheetDim?.remove();
+    const dim = guard(h('div'));
+    dim.id = 'stx-api-sel-dim';
+    dim.addEventListener('click', e => {
+        if (e.target === dim) closeSelectPop();
+    });
+    pop.classList.remove('is-up');
+    pop.classList.add('is-sheet');
+    if (list) list.style.maxHeight = '';
+    dim.append(pop);
+    document.body.append(dim);
+    sheetDim = dim;
+    openSelectPop = { wrap, pop, list, sheet: true };
+}
+
+export const isSelectOpen = () => !!openSelectPop;
+export function closeSelect() {
+    closeSelectPop();
+}
+
 function closeSelectPop() {
     if (!openSelectPop) return;
-    openSelectPop.pop.hidden = true;
-    openSelectPop.wrap.classList.remove('is-open');
+    const { wrap, pop, list, sheet } = openSelectPop;
+    pop.hidden = true;
+    pop.classList.remove('is-sheet', 'is-up');
+    if (list) list.style.maxHeight = '';
+    if (sheet && wrap?.isConnected && pop.parentElement !== wrap) {
+        wrap.append(pop);
+    }
+    sheetDim?.remove();
+    sheetDim = null;
+    wrap.classList.remove('is-open');
     openSelectPop = null;
 }
 
@@ -437,22 +467,27 @@ function enhanceSelect(sel) {
         renderList('');
         pop.hidden = false;
         wrap.classList.add('is-open');
-        openSelectPop = { wrap, pop };
-        // Flip upward based on actual #rm_api_block scroll viewport (not window.innerHeight) so it never clips
-        const rect = btn.getBoundingClientRect();
-        const hostRect = root?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
-        const spaceBelow = Math.min(window.innerHeight, hostRect.bottom) - rect.bottom - 12;
-        const spaceAbove = rect.top - Math.max(0, hostRect.top) - 12;
-        const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
-        pop.classList.toggle('is-up', openUp);
-        const avail = openUp ? spaceAbove : spaceBelow;
-        const searchH = searchWrap.hidden ? 0 : 44;
-        list.style.maxHeight = `${Math.max(120, Math.min(280, Math.floor(avail - searchH - 12)))}px`;
-        if (!searchWrap.hidden) {
-            setTimeout(() => searchInput.focus(), 0);
+        if (isPhone()) {
+            // Mobile: open as a clean bottom sheet & NEVER auto-focus search (avoids forced keyboard popup)
+            openAsMobileSheet(wrap, pop, list);
+        } else {
+            openSelectPop = { wrap, pop, list, sheet: false };
+            // Flip upward based on actual #rm_api_block scroll viewport (not window.innerHeight) so it never clips
+            const rect = btn.getBoundingClientRect();
+            const hostRect = root?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
+            const spaceBelow = Math.min(window.innerHeight, hostRect.bottom) - rect.bottom - 12;
+            const spaceAbove = rect.top - Math.max(0, hostRect.top) - 12;
+            const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
+            pop.classList.toggle('is-up', openUp);
+            const avail = openUp ? spaceAbove : spaceBelow;
+            const searchH = searchWrap.hidden ? 0 : 44;
+            list.style.maxHeight = `${Math.max(120, Math.min(280, Math.floor(avail - searchH - 12)))}px`;
+            if (!searchWrap.hidden) {
+                setTimeout(() => searchInput.focus(), 0);
+            }
         }
         const act = list.querySelector('.is-active');
-        if (act) act.scrollIntoView({ block: 'nearest' });
+        if (act) act.scrollIntoView({ block: isPhone() ? 'center' : 'nearest' });
     });
 
     searchInput.addEventListener('input', () => renderList(searchInput.value));
@@ -723,8 +758,14 @@ function buildHub() {
         renderProfList('');
         profPop.hidden = false;
         profWrap.classList.add('is-open');
-        openSelectPop = { wrap: profWrap, pop: profPop };
-        if (!profSearchWrap.hidden) setTimeout(() => profSearch.focus(), 0);
+        if (isPhone()) {
+            openAsMobileSheet(profWrap, profPop, profList);
+        } else {
+            openSelectPop = { wrap: profWrap, pop: profPop, list: profList, sheet: false };
+            if (!profSearchWrap.hidden) setTimeout(() => profSearch.focus(), 0);
+        }
+        const act = profList.querySelector('.is-active');
+        if (act) act.scrollIntoView({ block: isPhone() ? 'center' : 'nearest' });
     });
     profSearch.addEventListener('input', () => renderProfList(profSearch.value));
     profSearch.addEventListener('click', e => e.stopPropagation());
@@ -828,7 +869,7 @@ export function mount() {
     };
     onDocClick = e => {
         if (menuOpen && menuEl && !hub?.contains(e.target)) closeMenu();
-        if (openSelectPop && !openSelectPop.wrap.contains(e.target)) closeSelectPop();
+        if (openSelectPop && !openSelectPop.wrap.contains(e.target) && !openSelectPop.pop.contains(e.target)) closeSelectPop();
     };
 
     root.addEventListener('change', onRootChange, true);

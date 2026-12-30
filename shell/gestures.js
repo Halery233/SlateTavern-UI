@@ -8,6 +8,7 @@ import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, t
 import { local } from './store.js';
 import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
 import { isWorldPickerOpen, closeWorldPicker } from './worldbook.js';
+import { isSelectOpen as isApiSelectOpen, closeSelect as closeApiSelect } from './api.js';
 
 let mounted = false;
 let origHandleBack = null;
@@ -63,6 +64,10 @@ function installBackHook(api) {
         }
         if (isWorldPickerOpen()) {
             closeWorldPicker();
+            return true;
+        }
+        if (isApiSelectOpen()) {
+            closeApiSelect();
             return true;
         }
         if (document.querySelector('.select2-container--open')) {

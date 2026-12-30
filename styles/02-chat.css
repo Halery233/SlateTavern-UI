@@ -22,6 +22,8 @@ html body.stx-shell #chat {
     overflow-x: hidden !important;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
+    will-change: scroll-position;
+    contain: style;
 }
 
 /* Message Container — Centered Reading Column */
