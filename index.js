@@ -75,7 +75,7 @@ function clearBootCurtain() {
     }
 }
 
-function injectStylesheet({ rel, media }, wait = false) {
+function injectStylesheet({ rel, media }, wait = false, beforeEl = null) {
     const id = 'stx-css-' + rel.replace(/[^a-z0-9]/gi, '-');
     if (document.getElementById(id)) return null;
     const link = document.createElement('link');
@@ -94,7 +94,8 @@ function injectStylesheet({ rel, media }, wait = false) {
         });
     }
     link.href = new URL(`${rel}?v=${VERSION}`, BASE_URL).href;
-    document.head.append(link);
+    if (beforeEl?.parentNode) beforeEl.before(link);
+    else document.head.append(link);
     return p;
 }
 
@@ -110,8 +111,10 @@ function ensureCriticalStylesLoaded() {
 }
 
 function loadDeferredStyles() {
+    // Always insert 04/06/07 BEFORE 08-mobile.css so mobile overrides stay last in cascade order!
+    const mobileAnchor = document.getElementById('stx-css-styles-08-mobile-css');
     for (const item of DEFERRED_STYLESHEETS) {
-        injectStylesheet(item, false);
+        injectStylesheet(item, false, mobileAnchor);
     }
 }
 
