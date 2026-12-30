@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import {
     ctx, h, guard, flag, fmtTime, fmtNum, clickSt, openEntry, openSettings,
-    setInspector, getInspector, openPalette, modCombo, isPhone, getStBookmarks,
+    setInspector, getInspector, modCombo, isPhone, getStBookmarks,
     getCurrentChatId, chatDisplayTitle,
 } from './util.js';
 import { getRecent, isLoaded, byLastMes, avatarEl } from './sidebar.js';
@@ -121,8 +121,8 @@ function openChatMenu(anchor) {
 
     if (isPhone()) {
         openMenu(anchor, [
-            { label: '世界书', icon: 'book-open', onSelect: () => openSettings('wi') },
-            { label: '作者注释', icon: 'notebook-pen', disabled: !inChat, onSelect: () => clickSt('#option_toggle_AN') },
+            { label: '连接 (API)', icon: 'plug', onSelect: () => openSettings('api') },
+            { label: '扩展管理', icon: 'puzzle', onSelect: () => openSettings('ext') },
             { separator: true },
             { label: '切换聊天文件…', icon: 'history', disabled: !inChat, onSelect: () => clickSt('#option_select_chat') },
             { label: '新对话', icon: 'message-square', disabled: !inChat, onSelect: () => clickSt('#option_start_new_chat') },
@@ -130,8 +130,8 @@ function openChatMenu(anchor) {
             back && { label: '回到主线', icon: 'git-branch', onSelect: () => clickSt('#option_back_to_main') },
             conv && { label: '转为群聊', icon: 'users', onSelect: () => clickSt('#option_convert_to_group') },
             { separator: true },
-            { label: '搜索…', icon: 'search', onSelect: () => openPalette() },
-            { label: '设置与外观', icon: 'settings', onSelect: () => openSettings(null) },
+            { label: '外观', icon: 'palette', onSelect: () => openSettings('look') },
+            { label: '设置', icon: 'settings', onSelect: () => openSettings(null) },
             { label: '关闭对话', icon: 'x', onSelect: () => clickSt('#option_close_chat') },
         ], { align: 'start' });
         return;
