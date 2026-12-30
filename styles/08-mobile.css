@@ -2702,6 +2702,19 @@
     html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ta-popup:not(.stx-ov-popup) {
         padding-top: 46px !important;
     }
+    /* Full-Screen Edge-to-Edge TauriTavern Native Settings on Mobile */
+    html body.stx-shell:not(#_):not(#__):not(#___) dialog.popup.stx-tt-settings-popup {
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)) !important;
+    }
     /* Full-Screen Native Mobile Sheet for Switch Chat Files (#select_chat_popup) */
     html body.stx-shell:not(#_):not(#__) #shadow_select_chat_popup {
         padding: 0 !important;

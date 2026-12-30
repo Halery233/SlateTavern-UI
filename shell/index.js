@@ -365,16 +365,20 @@ async function onReady() {
     updateWelcome();
     await sidebar.refresh();
     later(alignPanels, 550);
-    // Quietly prewarm Settings & complex-pages CSS during post-boot idle time so opening Settings is instant
+    // Quietly prewarm Settings, sub-page modules & complex-pages CSS right after first paint
+    // so cold boot stays fast while clicking ANY Settings sub-page is 100% instant (zero white flash).
     later(() => {
         const warm = () => {
             if (!on) return;
             prewarmComplexPagesCss();
             ensureSettingsMounted().catch(() => {});
+            for (const name of ['worldbook', 'api', 'user-settings', 'prompt']) {
+                loadMod(name).catch(() => {});
+            }
         };
-        if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 2200 });
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 1200 });
         else warm();
-    }, 1200);
+    }, 500);
     later(() => {
         ensureSettingsMounted().then(() => getLoaded('settings')?.checkUpdatesSilent?.()).catch(() => {});
     }, 3500);

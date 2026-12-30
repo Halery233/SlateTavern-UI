@@ -343,6 +343,10 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
         openedFromMenu = true;
         setMobileView('menu');
         flag.set('stx-set-open', true);
+        // Prewarm all sub-page enhancers while user reads the Settings menu so tapping any item is 0ms instant
+        for (const name of ['worldbook', 'api', 'user-settings', 'prompt']) {
+            if (!getLoaded(name)) loadMod(name).catch(() => {});
+        }
         // Keep #WorldInfo hydrated on Dock tab switches so hopping 设置 ↔ 世界书 is instant (<2ms)
         if (!dockMode) await closeOpenDrawers();
         return;
@@ -437,8 +441,17 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
                 toast('warning', '未检测到 TauriTavern 原生设置入口');
                 return;
             }
-            await close({ instant: true });
+            // Keep #stx-settings open underneath: TauriTavern's settings dialog uses <dialog>.showModal()
+            // (browser Top Layer), so closing it returns cleanly to Settings instead of jumping to Chat!
             btn.click();
+            const tagTtDialog = () => {
+                const openDialogs = [...document.querySelectorAll('dialog.popup[open]')];
+                const dlg = openDialogs[openDialogs.length - 1];
+                if (dlg) dlg.classList.add('stx-tt-settings-popup');
+            };
+            tagTtDialog();
+            requestAnimationFrame(tagTtDialog);
+            setTimeout(tagTtDialog, 80);
         } catch (err) {
             toast('error', err?.message || '无法打开 TauriTavern 设置');
         }
@@ -477,16 +490,16 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
             body.replaceChildren();
             await toggleDrawer(page.panel, true);
             if (page.id === 'wi') {
-                const wb = await loadMod('worldbook');
+                const wb = getLoaded('worldbook') || await loadMod('worldbook');
                 wb.ensureMounted();
                 const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? wb.getCurrentContextWorldBook() : '');
                 if (targetBook) wb.selectEditorWorldBook(targetBook);
             } else if (page.id === 'ai') {
-                (await loadMod('prompt')).ensureMounted();
+                (getLoaded('prompt') || await loadMod('prompt')).ensureMounted();
             } else if (page.id === 'api') {
-                (await loadMod('api')).ensureMounted();
+                (getLoaded('api') || await loadMod('api')).ensureMounted();
             } else if (page.id === 'user') {
-                (await loadMod('user-settings')).ensureMounted();
+                (getLoaded('user-settings') || await loadMod('user-settings')).ensureMounted();
             }
         } else if (page.id === 'look') {
             renderLookPage(body);
