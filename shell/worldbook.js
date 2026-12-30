@@ -411,7 +411,10 @@ function entryKeywords(entry) {
 
 export function ensureMounted() {
     if (mountedWi?.isConnected && mountedList?.isConnected && mountedWi.classList.contains('stx-wb-enhanced')) {
-        syncEntriesFn?.();
+        // Fast-path for warm tab switches: skip full-list rescan when all entries are already decorated
+        if (mountedList.querySelector('.world_entry .inline-drawer-header:not(.stx-wi-has-sum)')) {
+            syncEntriesFn?.();
+        }
         return;
     }
     mount();
@@ -817,6 +820,10 @@ export function mount() {
             if (sum.badge.textContent !== stateText) sum.badge.textContent = stateText;
             sum.badge.dataset.stxState = stateKind;
             sum.btn.classList.toggle('is-off', disabled);
+
+            // Only hydrate Character Filter + Generation Triggers UI when the entry is actually expanded
+            // (avoids scanning thousands of <option> nodes across 100+ collapsed entries on mobile!)
+            if (!isOpen) continue;
 
             // Collapsible & modernized Character Filter + Generation Triggers section
             const charSel = entry.querySelector('select[name="characterFilter"]');

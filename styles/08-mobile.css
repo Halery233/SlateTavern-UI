@@ -853,9 +853,18 @@
         transition: none !important;
         contain: layout style paint;
     }
-    /* Keep hydrated Dock drawers (e.g. #WorldInfo) completely out of layout/paint when switched away */
+    /* Keep hydrated Dock drawers (e.g. #WorldInfo) out of paint/hit-test when switched away */
     html body.stx-shell:not([data-stx-set-open]) #top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel) {
         display: none !important;
+    }
+    /* On Mobile Hub (Welcome), keep #WorldInfo's layout tree warm via content-visibility:hidden
+       so hopping 对话 / 角色 / 设置 ↔ 世界书 never destroys & rebuilds thousands of entry layout boxes! */
+    html body.stx-shell[data-stx-welcome]:not([data-stx-set-open]):not(#_) #top-settings-holder #WorldInfo.openDrawer,
+    html body.stx-shell[data-stx-welcome][data-stx-set-mobile-view="menu"]:not(#_) #top-settings-holder #WorldInfo.openDrawer {
+        display: block !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        content-visibility: hidden !important;
     }
     html body.stx-shell[data-stx-set-dock] .stx-set-nav-mobile-head [data-act="close"],
     html body.stx-shell[data-stx-set-dock] .stx-set-head .stx-set-back,

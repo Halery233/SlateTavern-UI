@@ -113,10 +113,10 @@ export async function setTab(next, { silent = false } = {}) {
         await settings?.open?.('wi', { dockTab: true });
         if (currentTab !== 'wi') return;
         if (!silent && prev !== next) {
+            // Animate only the lightweight viewport-clipped #WorldInfo frame (never giant #world_popup!)
             glideIn([
                 document.querySelector('#stx-settings .stx-set-head'),
-                document.getElementById('wi-holder'),
-                document.getElementById('world_popup'),
+                document.getElementById('WorldInfo'),
             ]);
         }
         return;

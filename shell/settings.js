@@ -346,6 +346,19 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
 
     const target = pageId || currentPageId || 'look';
     if (dockMode) {
+        // Fast-path warm Dock switch (e.g. 对话/角色/设置 → 已预热的 世界书):
+        // zero async awaits, zero drawer teardown, instant single-frame reveal.
+        const targetPage = allPages().find(p => p.id === target);
+        const targetPanel = targetPage?.panel ? document.getElementById(targetPage.panel) : null;
+        if (targetPage && targetPanel?.classList.contains('openDrawer') && !worldBook) {
+            currentPageId = targetPage.id;
+            setMobileView('detail');
+            modal.querySelector('.stx-set-title').textContent = targetPage.name;
+            modal.querySelector('.stx-set-lead').textContent = targetPage.lead;
+            flag.set('stx-set-open', true);
+            if (targetPage.id === 'wi') ensureWorldMounted();
+            return;
+        }
         // Reveal modal shell immediately so WorldInfo appears with zero frame delay
         flag.set('stx-set-open', true);
     }
