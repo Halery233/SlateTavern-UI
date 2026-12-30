@@ -3,6 +3,7 @@
 // SillyTavern & TauriTavern never crash the UI shell.
 
 import { local } from './store.js';
+import { loadMod } from './lazy.js';
 
 export const ctx = () => SillyTavern.getContext();
 
@@ -113,13 +114,52 @@ export function modCombo(key) {
     return m === '⌘' ? `⌘${key}` : `Ctrl+${key}`;
 }
 
-/** Toggle complex settings-drawer CSS (`05-complex-pages.css`) on demand so Blink's
- *  StyleEngine skips 3,200 lines & 37 :has() rules while Settings is closed. */
+/** Toggle (and inject on first demand) complex settings-drawer CSS (`05-complex-pages.css`)
+ *  so cold boot downloads 0 KB of it and Blink skips 3,200 lines & 37 :has() rules while closed. */
 export function setComplexPagesCss(enabled) {
-    const link = document.getElementById('stx-css-styles-05-complex-pages-css');
-    if (!link) return;
+    const id = 'stx-css-styles-05-complex-pages-css';
+    let link = document.getElementById(id);
+    if (!link) {
+        if (!enabled) return;
+        link = document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.dataset.stxStyle = '1';
+        const q = new URL(document.getElementById('stx-css-styles-00-tokens-css')?.href || import.meta.url).search || '';
+        link.href = new URL(`../styles/05-complex-pages.css${q}`, import.meta.url).href;
+        // Insert right after 04-settings.css (or before 06-inspector.css) to preserve exact cascade order!
+        const anchor = document.getElementById('stx-css-styles-06-inspector-css')
+            || document.getElementById('stx-css-styles-07-overlays-and-extensions-css')
+            || document.getElementById('stx-css-styles-08-mobile-css');
+        if (anchor) anchor.before(link);
+        else document.head.append(link);
+        return;
+    }
     const wantDisabled = !enabled;
     if (link.disabled !== wantDisabled) link.disabled = wantDisabled;
+}
+
+/** Silently pre-downloads `05-complex-pages.css` during post-boot idle time, kept disabled until needed. */
+export function prewarmComplexPagesCss() {
+    const id = 'stx-css-styles-05-complex-pages-css';
+    if (document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.dataset.stxStyle = '1';
+    const q = new URL(document.getElementById('stx-css-styles-00-tokens-css')?.href || import.meta.url).search || '';
+    link.href = new URL(`../styles/05-complex-pages.css${q}`, import.meta.url).href;
+    link.addEventListener('load', () => {
+        if (!document.body?.hasAttribute('data-stx-set-open')
+            && !document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)')) {
+            link.disabled = true;
+        }
+    }, { once: true });
+    const anchor = document.getElementById('stx-css-styles-06-inspector-css')
+        || document.getElementById('stx-css-styles-07-overlays-and-extensions-css')
+        || document.getElementById('stx-css-styles-08-mobile-css');
+    if (anchor) anchor.before(link);
+    else document.head.append(link);
 }
 
 /** Keep Select2 dropdowns clean when clicking guarded shell UI */
@@ -625,8 +665,11 @@ export async function deleteGroupEntry(groupId) {
 // ---------------------------------------------------------------- Shell Cross-Module Registry
 let shellApi = null;
 let settingsMod = null;
+let settingsBooting = null;
 let inspectorMod = null;
 let paletteMod = null;
+let paletteBooting = null;
+let extraDrawerPagesCache = [];
 
 export function setShellApi(api) { shellApi = api; }
 export function getShellApi() { return shellApi; }
@@ -636,10 +679,52 @@ export function registerInspector(m) { inspectorMod = m; }
 export function getInspector() { return inspectorMod; }
 export function registerPalette(m) { paletteMod = m; }
 export function getPalette() { return paletteMod; }
+export function setExtraDrawerPagesCache(list) {
+    extraDrawerPagesCache = Array.isArray(list) ? list : [];
+    settingsMod?.setExtraDrawerPages?.(extraDrawerPagesCache);
+}
+export function getExtraDrawerPagesCache() { return extraDrawerPagesCache; }
+
+export async function ensureSettingsMounted() {
+    if (settingsMod) return settingsMod;
+    if (!settingsBooting) {
+        settingsBooting = loadMod('settings').then(m => {
+            if (!settingsMod && document.body.classList.contains('stx-shell')) {
+                m.mount();
+                if (extraDrawerPagesCache.length) m.setExtraDrawerPages(extraDrawerPagesCache);
+            }
+            settingsBooting = null;
+            return settingsMod;
+        }, err => {
+            settingsBooting = null;
+            throw err;
+        });
+    }
+    return settingsBooting;
+}
+
+export async function ensurePaletteMounted() {
+    if (paletteMod) return paletteMod;
+    if (!paletteBooting) {
+        paletteBooting = loadMod('palette').then(m => {
+            if (!paletteMod && document.body.classList.contains('stx-shell')) {
+                m.mount();
+            }
+            paletteBooting = null;
+            return paletteMod;
+        }, err => {
+            paletteBooting = null;
+            throw err;
+        });
+    }
+    return paletteBooting;
+}
 
 export async function openSettings(pageId = null, opts) {
-    if (!settingsMod) return;
-    await settingsMod.open(pageId, opts);
+    setComplexPagesCss(true);
+    const s = settingsMod || await ensureSettingsMounted();
+    if (!s) return;
+    await s.open(pageId, opts);
 }
 
 /** Restores `#right-nav-panel`'s `pinnedOpen` class to match ST's own lock checkbox. */
@@ -662,8 +747,9 @@ export async function setInspector(wantOpen, { persist = true } = {}) {
     shellApi?.syncHeaderInspector?.(next);
 }
 
-export function openPalette() {
-    paletteMod?.open?.();
+export async function openPalette() {
+    const p = paletteMod || await ensurePaletteMounted();
+    p?.open?.();
 }
 
 export function isFloatingOpen(id) {

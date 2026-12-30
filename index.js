@@ -7,17 +7,21 @@
 
 const VERSION = '0.5.8';
 const BASE_URL = new URL('./', import.meta.url);
-const STYLESHEETS = [
+const CRITICAL_STYLESHEETS = [
     { rel: 'styles/00-tokens.css' },
     { rel: 'styles/01-layout.css' },
     { rel: 'styles/02-chat.css' },
     { rel: 'styles/03-composer.css' },
-    { rel: 'styles/04-settings.css' },
-    { rel: 'styles/05-complex-pages.css', lazy: true },
-    { rel: 'styles/06-inspector.css' },
-    { rel: 'styles/07-overlays-and-extensions.css' },
     { rel: 'styles/08-mobile.css', media: '(max-width: 640px)' },
 ];
+// Loaded immediately after first paint (non-blocking) so boot curtain lifts ASAP
+const DEFERRED_STYLESHEETS = [
+    { rel: 'styles/04-settings.css' },
+    { rel: 'styles/06-inspector.css' },
+    { rel: 'styles/07-overlays-and-extensions.css' },
+];
+// Note: styles/05-complex-pages.css (127 KB) is injected on-demand by shell/util.js
+// when Settings opens (or silently during post-boot idle time) — zero boot bandwidth!
 
 let shellMod = null;
 let appReady = false;
@@ -71,43 +75,44 @@ function clearBootCurtain() {
     }
 }
 
-function ensureStylesLoaded() {
+function injectStylesheet({ rel, media }, wait = false) {
+    const id = 'stx-css-' + rel.replace(/[^a-z0-9]/gi, '-');
+    if (document.getElementById(id)) return null;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.dataset.stxStyle = '1';
+    if (media) link.media = media;
+    let p = null;
+    if (wait) {
+        p = new Promise(resolve => {
+            let done = false;
+            const finish = () => { if (!done) { done = true; resolve(); } };
+            link.addEventListener('load', finish, { once: true });
+            link.addEventListener('error', finish, { once: true });
+            setTimeout(finish, 420);
+        });
+    }
+    link.href = new URL(`${rel}?v=${VERSION}`, BASE_URL).href;
+    document.head.append(link);
+    return p;
+}
+
+function ensureCriticalStylesLoaded() {
     const waits = [];
     const phoneNow = window.matchMedia?.('(max-width: 640px)')?.matches;
-    for (const item of STYLESHEETS) {
-        const { rel, media, lazy } = item;
-        const id = 'stx-css-' + rel.replace(/[^a-z0-9]/gi, '-');
-        if (document.getElementById(id)) continue;
-        const link = document.createElement('link');
-        link.id = id;
-        link.rel = 'stylesheet';
-        link.dataset.stxStyle = '1';
-        if (media) link.media = media;
-        // Skip blocking boot wait on non-matching media or lazy settings-only stylesheet
-        const blockBoot = !lazy && (!media || phoneNow);
-        if (blockBoot) {
-            waits.push(new Promise(resolve => {
-                let done = false;
-                const finish = () => { if (!done) { done = true; resolve(); } };
-                link.addEventListener('load', finish, { once: true });
-                link.addEventListener('error', finish, { once: true });
-                setTimeout(finish, 450);
-            }));
-        }
-        link.href = new URL(`${rel}?v=${VERSION}`, BASE_URL).href;
-        if (lazy) {
-            // Keep complex settings-drawer CSS disabled while Settings is closed so Blink's
-            // StyleEngine skips 3,200 lines & 37 :has() rules during normal chat/streaming.
-            link.addEventListener('load', () => {
-                if (!document.body?.hasAttribute('data-stx-set-open')
-                    && !document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)')) {
-                    link.disabled = true;
-                }
-            }, { once: true });
-        }
-        document.head.append(link);
+    for (const item of CRITICAL_STYLESHEETS) {
+        const shouldWait = !item.media || phoneNow;
+        const p = injectStylesheet(item, shouldWait);
+        if (p) waits.push(p);
     }
     return waits.length ? Promise.all(waits) : Promise.resolve();
+}
+
+function loadDeferredStyles() {
+    for (const item of DEFERRED_STYLESHEETS) {
+        injectStylesheet(item, false);
+    }
 }
 
 // Cover the async CSS/module load window immediately before ST paints raw vanilla chrome
@@ -116,7 +121,7 @@ mountBootCurtain();
 async function syncShell() {
     const want = !isClassicOverride() && isShellEnabledInSettings();
     if (want) {
-        const cssReady = ensureStylesLoaded();
+        const cssReady = ensureCriticalStylesLoaded();
         try {
             shellMod ??= await import(`./shell/index.js?v=${VERSION}`);
             await cssReady;
@@ -126,7 +131,10 @@ async function syncShell() {
         } catch (err) {
             console.error('[SlateTavern] failed to load shell:', err);
         } finally {
-            requestAnimationFrame(clearBootCurtain);
+            requestAnimationFrame(() => {
+                clearBootCurtain();
+                loadDeferredStyles();
+            });
         }
     } else {
         clearBootCurtain();

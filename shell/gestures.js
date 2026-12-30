@@ -7,8 +7,7 @@ import { isDialogOpen, closeDialog } from './dialog.js';
 import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
 import { local } from './store.js';
 import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
-import { isWorldPickerOpen, closeWorldPicker } from './worldbook.js';
-import { isSelectOpen as isApiSelectOpen, closeSelect as closeApiSelect } from './api.js';
+import { getLoaded } from './lazy.js';
 
 let mounted = false;
 let origHandleBack = null;
@@ -62,12 +61,14 @@ function installBackHook(api) {
             closeDialog();
             return true;
         }
-        if (isWorldPickerOpen()) {
-            closeWorldPicker();
+        const wb = getLoaded('worldbook');
+        if (wb?.isWorldPickerOpen?.()) {
+            wb.closeWorldPicker();
             return true;
         }
-        if (isApiSelectOpen()) {
-            closeApiSelect();
+        const apiMod = getLoaded('api');
+        if (apiMod?.isSelectOpen?.()) {
+            apiMod.closeSelect();
             return true;
         }
         if (document.querySelector('.select2-container--open')) {

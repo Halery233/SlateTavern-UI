@@ -70,6 +70,7 @@ export function avatarEl(item, size = 32) {
     img.alt = '';
     img.draggable = false;
     img.loading = 'lazy';
+    img.decoding = 'async';
     const src = item.group
         ? (item.groupAvatar || (item.members?.[0] ? thumb('avatar', item.members[0]) : 'img/five.png'))
         : thumb('avatar', item.avatar);

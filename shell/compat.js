@@ -6,7 +6,7 @@
 // 2. Keeps floating panels in #movingDivs co-existable & click-to-front instead of
 //    forcibly closing sibling plugin panels.
 
-import { BUILTIN_DRAWER_IDS, clickSt, openSettings, getSettings } from './util.js';
+import { BUILTIN_DRAWER_IDS, clickSt, openSettings, setExtraDrawerPagesCache } from './util.js';
 import { renderRailExtensions } from './sidebar.js';
 
 let holderMo = null;
@@ -80,7 +80,7 @@ function discoverTopbarExtensions() {
     }
 
     renderRailExtensions(dockItems);
-    getSettings()?.setExtraDrawerPages?.(drawerPages);
+    setExtraDrawerPagesCache(drawerPages);
 }
 
 function scheduleScan() {

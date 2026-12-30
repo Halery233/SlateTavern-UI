@@ -24,6 +24,8 @@ let present = new Map();
 let watchHas = null;
 let watchHead = null;
 let hasRaf = 0;
+let bootScanRaf = 0;
+let bootScanTimer = 0;
 let pending = [];
 
 const isOwn = sheet => sheet?.ownerNode?.dataset?.stxStyle === '1';
@@ -60,29 +62,23 @@ function restoreCustomStyles() {
     disabledCustomStyles.clear();
 }
 
-function takeRules(owner) {
+function scanRulesSinglePass(owner) {
     let rules;
     try { rules = owner.cssRules; } catch { return; }
     for (let i = rules.length - 1; i >= 0; i--) {
         const r = rules[i];
         const sel = r.selectorText;
-        if (sel && sel.startsWith('body:has(') && sel.includes(SUBJECT) && r.style?.length === 1 && r.style.getPropertyValue('z-index')) {
+        if (!sel) {
+            if (r.cssRules?.length) scanRulesSinglePass(r);
+            continue;
+        }
+        if (sel.startsWith('body:has(') && sel.includes(SUBJECT) && r.style?.length === 1 && r.style.getPropertyValue('z-index')) {
             zIndex ??= [r.style.getPropertyValue('z-index'), r.style.getPropertyPriority('z-index')];
             removed.push({ owner, index: i, text: r.cssText });
             owner.deleteRule(i);
-        } else if (r.cssRules?.length && !sel) {
-            takeRules(r);
+            continue;
         }
-    }
-}
-
-function rewriteRules(owner) {
-    let rules;
-    try { rules = owner.cssRules; } catch { return; }
-    for (let i = rules.length - 1; i >= 0; i--) {
-        const r = rules[i];
-        const sel = r.selectorText;
-        const m = sel && !r.cssRules?.length && BODY_HAS.exec(sel);
+        const m = !r.cssRules?.length && BODY_HAS.exec(sel);
         if (m) {
             const attr = 'data-stx-has-' + m[1].toLowerCase().replace(/[^a-z0-9-]/g, '-');
             const text = r.cssText;
@@ -93,8 +89,6 @@ function rewriteRules(owner) {
             if (!present.has(m[1])) {
                 present.set(m[1], { attr, list: document.getElementsByClassName(m[1]), on: null });
             }
-        } else if (r.cssRules?.length && !sel) {
-            rewriteRules(r);
         }
     }
 }
@@ -141,15 +135,19 @@ function scheduleSyncHas() {
     });
 }
 
-function adopt(sheet) {
-    if (!sheet || isOwn(sheet)) return;
-    if (isStCustomStyle(sheet.ownerNode)) {
-        syncCustomStyleIsolation();
-        return;
+function ensureWatchers() {
+    if (removed.length && !watchClass) {
+        const run = () => { try { applyZ(); } catch { /* ignore */ } };
+        watchClass = new MutationObserver(run);
+        watchList = new MutationObserver(() => { observeDrawers(); run(); });
+        for (const id of ['top-settings-holder', 'movingDivs']) {
+            const el = document.getElementById(id);
+            if (el) watchList.observe(el, { childList: true });
+        }
+        observeDrawers();
+        run();
     }
-    rewriteRules(sheet);
-    if (!present.size) return;
-    if (!watchHas) {
+    if (present.size && !watchHas) {
         // Observe direct children of body, #movingDivs & #chat (where popups/overlays/messages mount) —
         // NEVER subtree:true across all 10k nodes in #WorldInfo / #rm_extensions_block!
         watchHas = new MutationObserver(() => scheduleSyncHas());
@@ -159,7 +157,17 @@ function adopt(sheet) {
         const chat = document.getElementById('chat');
         if (chat) watchHas.observe(chat, { childList: true });
     }
-    syncHas();
+}
+
+function adopt(sheet) {
+    if (!sheet || isOwn(sheet)) return;
+    if (isStCustomStyle(sheet.ownerNode)) {
+        syncCustomStyleIsolation();
+        return;
+    }
+    scanRulesSinglePass(sheet);
+    ensureWatchers();
+    if (present.size) syncHas();
 }
 
 function adoptNode(node) {
@@ -182,36 +190,38 @@ export function mount({ isolateThemeCss = true } = {}) {
     if (mounted) return;
     mounted = true;
     isolateTheme = !!isolateThemeCss;
+    // Isolate #custom-style synchronously on frame 0 so raw vanilla theme never flashes
     syncCustomStyleIsolation();
 
-    for (const sheet of document.styleSheets) {
-        if (!isOwn(sheet) && !isStCustomStyle(sheet.ownerNode)) takeRules(sheet);
-    }
-    if (removed.length) {
-        const run = () => { try { applyZ(); } catch { /* ignore */ } };
-        watchClass = new MutationObserver(run);
-        watchList = new MutationObserver(() => { observeDrawers(); run(); });
-        for (const id of ['top-settings-holder', 'movingDivs']) {
-            const el = document.getElementById(id);
-            if (el) watchList.observe(el, { childList: true });
-        }
-        observeDrawers();
-        run();
-    }
-    for (const sheet of document.styleSheets) adopt(sheet);
-    for (const link of document.querySelectorAll('link[rel="stylesheet"]')) if (!link.sheet) adoptNode(link);
     watchHead = new MutationObserver(records => {
         for (const r of records) {
             for (const n of r.addedNodes) adoptNode(n);
         }
     });
     watchHead.observe(document.head, { childList: true });
+
+    // Defer the full stylesheet rule scan (single-pass) until right after first paint so
+    // cold boot curtain lifts without waiting on thousands of third-party CSS rules.
+    const runInitialScan = () => {
+        bootScanTimer = 0;
+        if (!mounted) return;
+        for (const sheet of document.styleSheets) adopt(sheet);
+        for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+            if (!link.sheet) adoptNode(link);
+        }
+    };
+    bootScanRaf = requestAnimationFrame(() => {
+        bootScanRaf = 0;
+        if (mounted) bootScanTimer = setTimeout(runInitialScan, 0);
+    });
 }
 
 export function unmount() {
     if (!mounted) return;
     mounted = false;
     if (hasRaf) { cancelAnimationFrame(hasRaf); hasRaf = 0; }
+    if (bootScanRaf) { cancelAnimationFrame(bootScanRaf); bootScanRaf = 0; }
+    if (bootScanTimer) { clearTimeout(bootScanTimer); bootScanTimer = 0; }
     watchClass?.disconnect();
     watchList?.disconnect();
     watchHas?.disconnect();

@@ -264,16 +264,10 @@ const BUNDLED_FONT_RULES = {
 };
 
 let lastFontSig = '';
+let fontDeferTimer = 0;
 let lastApplied = null;
 
-function syncBundledFonts(uiStack, readStack) {
-    const combined = `${uiStack} ${readStack}`;
-    const keys = ['mono'];
-    if (combined.includes('STX Inter')) keys.push('inter');
-    if (combined.includes('STX Anthropic Serif')) keys.push('serif');
-    if (combined.includes('STX Sarasa UI SC')) keys.push('sarasa');
-    const sig = keys.join(',');
-    if (sig === lastFontSig && document.getElementById('stx-bundled-fonts')) return;
+function applyBundledFontRules(keys, sig) {
     lastFontSig = sig;
     let st = document.getElementById('stx-bundled-fonts');
     if (!st) {
@@ -285,7 +279,31 @@ function syncBundledFonts(uiStack, readStack) {
     st.textContent = keys.map(k => BUNDLED_FONT_RULES[k]).join('\n');
 }
 
-export function applyAppearance() {
+function syncBundledFonts(uiStack, readStack, defer = false) {
+    const combined = `${uiStack} ${readStack}`;
+    const keys = ['mono'];
+    if (combined.includes('STX Inter')) keys.push('inter');
+    if (combined.includes('STX Anthropic Serif')) keys.push('serif');
+    if (combined.includes('STX Sarasa UI SC')) keys.push('sarasa');
+    const sig = keys.join(',');
+    if (sig === lastFontSig && document.getElementById('stx-bundled-fonts')) return;
+    clearTimeout(fontDeferTimer);
+    fontDeferTimer = 0;
+    // During cold boot, defer registering 10.4 MB bundled fonts until right after first paint
+    // so they never compete with critical boot CSS/JS over HTTP/1.1 sockets (font-display:swap keeps text visible).
+    if (defer && !document.getElementById('stx-bundled-fonts')) {
+        fontDeferTimer = setTimeout(() => {
+            fontDeferTimer = 0;
+            if (document.body?.classList.contains('stx-shell')) {
+                applyBundledFontRules(keys, sig);
+            }
+        }, 80);
+        return;
+    }
+    applyBundledFontRules(keys, sig);
+}
+
+export function applyAppearance({ deferFonts = false } = {}) {
     const a = appearance();
     const b = document.body;
     const resolvedScheme = a.scheme === 'light' || (a.scheme === 'auto' && isSystemLight()) ? 'light' : 'dark';
@@ -294,7 +312,7 @@ export function applyAppearance() {
         ? uiStack
         : resolveFontStack(READ_FONTS, 'read', a.readFont, a.readFontCustom, uiStack);
 
-    syncBundledFonts(uiStack, readStack);
+    syncBundledFonts(uiStack, readStack, deferFonts);
 
     const nextData = {
         stxPalette: a.palette,
@@ -352,6 +370,8 @@ export function applyAppearance() {
 }
 
 export function clearAppearance() {
+    clearTimeout(fontDeferTimer);
+    fontDeferTimer = 0;
     lastApplied = null;
     lastFontSig = '';
     document.getElementById('stx-bundled-fonts')?.remove();

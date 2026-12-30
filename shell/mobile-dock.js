@@ -5,9 +5,9 @@
 // - Immediate tactile Dock pill response before first-time drawer hydration.
 
 import { icon } from './icons.js';
-import { h, guard, flag, isPhone, getSettings, closeSelect2s } from './util.js';
+import { h, guard, flag, isPhone, getSettings, openSettings, closeSelect2s } from './util.js';
 import { setSegment } from './sidebar.js';
-import { closeWorldPicker } from './worldbook.js';
+import { getLoaded } from './lazy.js';
 
 const TABS = [
     { id: 'chats',    label: '对话',   icon: 'message-square' },
@@ -74,7 +74,7 @@ function glideIn(targets) {
 
 export async function setTab(next, { silent = false } = {}) {
     closeSelect2s();
-    closeWorldPicker();
+    getLoaded('worldbook')?.closeWorldPicker?.();
     if (!TABS.some(t => t.id === next)) next = 'chats';
     const prev = currentTab;
     currentTab = next;
@@ -110,7 +110,7 @@ export async function setTab(next, { silent = false } = {}) {
             await new Promise(r => requestAnimationFrame(r));
             if (currentTab !== 'wi') return;
         }
-        await settings?.open?.('wi', { dockTab: true });
+        await openSettings('wi', { dockTab: true });
         if (currentTab !== 'wi') return;
         if (!silent && prev !== next) {
             // Animate only the lightweight viewport-clipped #WorldInfo frame (never giant #world_popup!)
@@ -123,7 +123,7 @@ export async function setTab(next, { silent = false } = {}) {
     }
 
     if (next === 'settings') {
-        await settings?.open?.(null, { dockTab: true });
+        await openSettings(null, { dockTab: true });
         if (currentTab !== 'settings') return;
         if (!silent && prev !== next) {
             glideIn(document.querySelector('#stx-settings .stx-set-nav'));

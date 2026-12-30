@@ -3,7 +3,7 @@
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
 import { getPalette, getSettings, setInspector, flag, openPalette, closeSelect2s } from './util.js';
-import { isWorldPickerOpen, closeWorldPicker } from './worldbook.js';
+import { getLoaded } from './lazy.js';
 
 let handler = null;
 
@@ -35,7 +35,8 @@ export function mount(api) {
 
         if (e.key === 'Escape' && !e.defaultPrevented) {
             if (isDialogOpen()) { closeDialog(); e.stopPropagation(); return; }
-            if (isWorldPickerOpen()) { closeWorldPicker(); e.stopPropagation(); return; }
+            const wb = getLoaded('worldbook');
+            if (wb?.isWorldPickerOpen?.()) { wb.closeWorldPicker(); e.stopPropagation(); return; }
             if (document.querySelector('.select2-container--open')) { closeSelect2s(); e.stopPropagation(); return; }
             if (isMenuOpen()) { closeMenu(); e.stopPropagation(); return; }
             if (getPalette()?.isOpen?.()) { getPalette().close(); e.stopPropagation(); return; }

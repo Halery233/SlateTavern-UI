@@ -2,9 +2,10 @@
 
 import { local, appearance, applyAppearance, clearAppearance, importStPinsOnce } from './store.js';
 import {
-    ctx, h, flag, loadStCore, setShellApi, toggleDrawer, setComplexPagesCss,
-    SET_PANELS, INSP_ID, isCompact, isPhone, getSettings, getInspector, toast,
+    ctx, h, flag, loadStCore, setShellApi, toggleDrawer, setComplexPagesCss, prewarmComplexPagesCss,
+    ensureSettingsMounted, SET_PANELS, INSP_ID, isCompact, isPhone, getSettings, getInspector, toast,
 } from './util.js';
+import { getLoaded, loadMod } from './lazy.js';
 import { closeMenu } from './menu.js';
 import { closeDialog } from './dialog.js';
 import * as coreFixes from './core-fixes.js';
@@ -13,16 +14,9 @@ import * as header from './header.js';
 import * as reading from './reading.js';
 import * as composer from './composer.js';
 import * as inspector from './inspector.js';
-import * as settings from './settings.js';
-import * as palette from './palette.js';
 import * as keys from './keys.js';
 import * as gestures from './gestures.js';
-import * as worldbook from './worldbook.js';
-import * as prompt from './prompt.js';
-import * as apiPage from './api.js';
-import * as userSettings from './user-settings.js';
 import * as compat from './compat.js';
-import * as fonts from './fonts.js';
 import * as mobileDock from './mobile-dock.js';
 
 const BODY_FLAGS = ['stx-welcome', 'stx-side-collapsed', 'stx-set-open', 'stx-set-dock', 'stx-insp-open', 'stx-generating', 'stx-kb-open'];
@@ -160,12 +154,17 @@ function watchDrawers() {
                 header.syncInspectorButton(nowOpen);
                 inspector.sync();
             } else if (el.id) {
-                if (nowOpen) setComplexPagesCss(true);
-                if (el.id === 'WorldInfo' && nowOpen) worldbook.ensureMounted();
-                if (el.id === 'left-nav-panel' && nowOpen) prompt.ensureMounted();
-                if (el.id === 'rm_api_block' && nowOpen) { apiPage.ensureMounted(); apiPage.sync(); }
-                if (el.id === 'user-settings-block' && nowOpen) userSettings.ensureMounted();
-                getSettings()?.syncDrawerState?.(el.id, nowOpen);
+                if (nowOpen) {
+                    setComplexPagesCss(true);
+                    if (el.id === 'WorldInfo') loadMod('worldbook').then(m => m.ensureMounted()).catch(() => {});
+                    if (el.id === 'left-nav-panel') loadMod('prompt').then(m => m.ensureMounted()).catch(() => {});
+                    if (el.id === 'rm_api_block') loadMod('api').then(m => { m.ensureMounted(); m.sync(); }).catch(() => {});
+                    if (el.id === 'user-settings-block') loadMod('user-settings').then(m => m.ensureMounted()).catch(() => {});
+                    if (getSettings()) getSettings().syncDrawerState(el.id, true);
+                    else ensureSettingsMounted().then(s => s?.syncDrawerState?.(el.id, true)).catch(() => {});
+                } else {
+                    getSettings()?.syncDrawerState?.(el.id, false);
+                }
             }
         }
     }));
@@ -187,13 +186,16 @@ export async function enable({ appReady = false } = {}) {
     if (on) return;
     on = true;
     try {
-        await loadStCore();
+        // Kick off ST core module imports in parallel — never block first-screen shell framing!
+        loadStCore().catch(() => {});
         document.documentElement.classList.add('stx-html');
         document.body.classList.add('stx-shell');
         const app = appearance();
         coreFixes.mount({ isolateThemeCss: app.isolateThemeCss });
-        applyAppearance();
-        fonts.loadCustomFonts().then(() => { if (on) applyAppearance(); }).catch(() => {});
+        applyAppearance({ deferFonts: true });
+        if (local.get('fontFile.ui', null) || local.get('fontFile.read', null)) {
+            loadMod('fonts').then(f => f.loadCustomFonts()).then(() => { if (on) applyAppearance(); }).catch(() => {});
+        }
 
         if (isCompact() || local.get('sidebar') === 'collapsed') {
             flag.set('stx-side-collapsed', true);
@@ -216,20 +218,18 @@ export async function enable({ appReady = false } = {}) {
         mobileDock.mount(shell);
         composer.mount();
         inspector.mount();
-        settings.mount();
-        palette.mount();
         keys.mount(api);
         gestures.mount(api);
         reading.mount();
         compat.mount();
-        // Lazy-mount heavy Settings subpage enhancers (WorldInfo / Presets / API Hub)
-        // only when their drawer actually opens so cold boot stays snappy.
+        // Lazy-load heavy Settings & subpage enhancers ONLY when their drawer actually opens
         const anySettingsDrawerOpen = !!document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)');
         setComplexPagesCss(anySettingsDrawerOpen);
-        if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) worldbook.ensureMounted();
-        if (document.getElementById('left-nav-panel')?.classList.contains('openDrawer')) prompt.ensureMounted();
-        if (document.getElementById('rm_api_block')?.classList.contains('openDrawer')) apiPage.ensureMounted();
-        if (document.getElementById('user-settings-block')?.classList.contains('openDrawer')) userSettings.ensureMounted();
+        if (anySettingsDrawerOpen) ensureSettingsMounted().catch(() => {});
+        if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) loadMod('worldbook').then(m => m.ensureMounted()).catch(() => {});
+        if (document.getElementById('left-nav-panel')?.classList.contains('openDrawer')) loadMod('prompt').then(m => m.ensureMounted()).catch(() => {});
+        if (document.getElementById('rm_api_block')?.classList.contains('openDrawer')) loadMod('api').then(m => m.ensureMounted()).catch(() => {});
+        if (document.getElementById('user-settings-block')?.classList.contains('openDrawer')) loadMod('user-settings').then(m => m.ensureMounted()).catch(() => {});
 
         if (reading.patchTemplate() && document.querySelector('#chat > .mes')) {
             const c = ctx();
@@ -264,7 +264,7 @@ export async function enable({ appReady = false } = {}) {
         for (const t of [
             E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
             E.MAIN_API_CHANGED, E.CONNECTION_PROFILE_LOADED,
-        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); apiPage.sync(); gestures.suppressStGestures(); }));
+        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); getLoaded('api')?.sync?.(); gestures.suppressStGestures(); }));
 
         for (const t of [E.SETTINGS_LOADED, E.SETTINGS_UPDATED]) {
             listen(t, safe(() => { applyAppearance(); composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
@@ -355,6 +355,7 @@ let readyDone = false;
 async function onReady() {
     if (!on || readyDone) return;
     readyDone = true;
+    await loadStCore();
     await importStPinsOnce();
     gestures.suppressStGestures();
     sidebar.updateFooter();
@@ -364,7 +365,19 @@ async function onReady() {
     updateWelcome();
     await sidebar.refresh();
     later(alignPanels, 550);
-    later(() => settings.checkUpdatesSilent(), 2500);
+    // Quietly prewarm Settings & complex-pages CSS during post-boot idle time so opening Settings is instant
+    later(() => {
+        const warm = () => {
+            if (!on) return;
+            prewarmComplexPagesCss();
+            ensureSettingsMounted().catch(() => {});
+        };
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 2200 });
+        else warm();
+    }, 1200);
+    later(() => {
+        ensureSettingsMounted().then(() => getLoaded('settings')?.checkUpdatesSilent?.()).catch(() => {});
+    }, 3500);
 }
 
 export function disable({ reload = true } = {}) {
@@ -392,13 +405,13 @@ export function disable({ reload = true } = {}) {
     try { closeMenu(); } catch { /* ignore */ }
     try { keys.unmount(); } catch { /* ignore */ }
     try { gestures.unmount(); } catch { /* ignore */ }
-    try { palette.unmount(); } catch { /* ignore */ }
+    try { getLoaded('palette')?.unmount?.(); } catch { /* ignore */ }
     try { compat.unmount(); } catch { /* ignore */ }
-    try { worldbook.unmount(); } catch { /* ignore */ }
-    try { prompt.unmount(); } catch { /* ignore */ }
-    try { apiPage.unmount(); } catch { /* ignore */ }
-    try { userSettings.unmount(); } catch { /* ignore */ }
-    try { settings.unmount(); } catch { /* ignore */ }
+    try { getLoaded('worldbook')?.unmount?.(); } catch { /* ignore */ }
+    try { getLoaded('prompt')?.unmount?.(); } catch { /* ignore */ }
+    try { getLoaded('api')?.unmount?.(); } catch { /* ignore */ }
+    try { getLoaded('user-settings')?.unmount?.(); } catch { /* ignore */ }
+    try { getLoaded('settings')?.unmount?.(); } catch { /* ignore */ }
     try { inspector.unmount(); } catch { /* ignore */ }
     try { composer.unmount(); } catch { /* ignore */ }
     try { reading.restoreTemplate(); reading.unmount(); } catch { /* ignore */ }
@@ -406,7 +419,7 @@ export function disable({ reload = true } = {}) {
     try { mobileDock.unmount(); } catch { /* ignore */ }
     try { sidebar.unmount(); } catch { /* ignore */ }
     try { coreFixes.unmount(); } catch { /* ignore */ }
-    try { fonts.unloadCustomFonts(); } catch { /* ignore */ }
+    try { getLoaded('fonts')?.unloadCustomFonts?.(); } catch { /* ignore */ }
     try { clearAppearance(); } catch { /* ignore */ }
 
     setShellApi(null);

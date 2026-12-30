@@ -4,21 +4,25 @@
 
 import { icon } from './icons.js';
 import {
-    appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale, normalizeHexColor,
+    local, appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale, normalizeHexColor,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, AVATAR_SIZES, META_MODES, UI_FONTS, READ_FONTS,
     UI_SCALE, UI_SIZE, READ_SIZE, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
-import { getCustomFontMeta, importCustomFont, clearCustomFont } from './fonts.js';
 import { setIsolateThemeCss } from './core-fixes.js';
-import { getUpdateState, onUpdateState, checkForUpdate, performUpdate } from './updater.js';
-import { closeWorldPicker, ensureMounted as ensureWorldMounted, getCurrentContextWorldBook, selectEditorWorldBook } from './worldbook.js';
-import { ensureMounted as ensurePromptMounted } from './prompt.js';
-import { ensureMounted as ensureApiMounted, closeSelect as closeApiSelect } from './api.js';
-import { ensureMounted as ensureUserSettingsMounted } from './user-settings.js';
-import { openColorPicker, closeColorPicker } from './color-picker.js';
+import { getLoaded, loadMod } from './lazy.js';
 import {
     h, guard, flag, toggleDrawer, closeSelect2s, setComplexPagesCss, SET_PANELS, INSP_ID, isTauri, hasInAppAssistant, isCompact, isPhone, toast, registerSettings, getShellApi,
 } from './util.js';
+
+function getCustomFontMetaLocal(slot) {
+    const m = local.get(`fontFile.${slot}`, null);
+    return m && typeof m.name === 'string' && m.name ? m : null;
+}
+
+function subscribeUpdaterIfLoaded(upd) {
+    if (!upd || unsubUpdate) return;
+    unsubUpdate = upd.onUpdateState(() => syncUpdateIndicators());
+}
 
 const SHELL_VERSION = '0.5.8';
 
@@ -122,7 +126,7 @@ async function closeOpenDrawers(exceptPanel = null) {
 export async function showMobileMenu({ keepDrawers = false } = {}) {
     if (!modal || !openNow) return;
     closeSelect2s();
-    closeWorldPicker();
+    getLoaded('worldbook')?.closeWorldPicker?.();
     if (isPhone() && flag.has('stx-welcome')) {
         dockMode = true;
         flag.set('stx-set-dock', true);
@@ -220,18 +224,20 @@ export function mount() {
     document.body.append(dim, modal);
     renderNav('');
     syncSchemeToggle();
-    unsubUpdate = onUpdateState(() => syncUpdateIndicators());
+    subscribeUpdaterIfLoaded(getLoaded('updater'));
     syncUpdateIndicators();
     registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode, purgeKeepAlive });
 }
 
-export function checkUpdatesSilent() {
-    return checkForUpdate(SHELL_VERSION, { silent: true });
+export async function checkUpdatesSilent() {
+    const upd = await loadMod('updater');
+    subscribeUpdaterIfLoaded(upd);
+    return upd.checkForUpdate(SHELL_VERSION, { silent: true });
 }
 
 function syncUpdateIndicators() {
     if (!modal) return;
-    const u = getUpdateState();
+    const u = getLoaded('updater')?.getUpdateState?.() || { status: 'idle', hasUpdate: false };
     const footBadge = modal.querySelector('[data-about-badge]');
     const footVer = modal.querySelector('[data-about-ver]');
     if (footBadge) footBadge.hidden = !u.hasUpdate;
@@ -268,7 +274,7 @@ function syncSchemeToggle() {
 }
 
 export function unmount() {
-    closeColorPicker();
+    getLoaded('color-picker')?.closeColorPicker?.();
     clearTimeout(closeTimer);
     clearTimeout(switchTimer);
     closeTimer = 0;
@@ -356,7 +362,11 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
             modal.querySelector('.stx-set-title').textContent = targetPage.name;
             modal.querySelector('.stx-set-lead').textContent = targetPage.lead;
             flag.set('stx-set-open', true);
-            if (targetPage.id === 'wi') ensureWorldMounted();
+            if (targetPage.id === 'wi') {
+                const wb = getLoaded('worldbook');
+                if (wb) wb.ensureMounted();
+                else loadMod('worldbook').then(m => m.ensureMounted());
+            }
             return;
         }
         // Reveal modal shell immediately so WorldInfo appears with zero frame delay
@@ -377,11 +387,11 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
 }
 
 export async function close({ instant = false, keepDrawers = false } = {}) {
-    closeColorPicker();
-    closeApiSelect();
+    getLoaded('color-picker')?.closeColorPicker?.();
+    getLoaded('api')?.closeSelect?.();
     closePromptManagerPopup();
     closeSelect2s();
-    closeWorldPicker();
+    getLoaded('worldbook')?.closeWorldPicker?.();
     if (!openNow) return;
     const seq = ++openSeq;
     openNow = false;
@@ -414,11 +424,11 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
 }
 
 export async function selectPage(pageId, { worldBook = null } = {}) {
-    closeColorPicker();
-    closeApiSelect();
+    getLoaded('color-picker')?.closeColorPicker?.();
+    getLoaded('api')?.closeSelect?.();
     closePromptManagerPopup();
     closeSelect2s();
-    closeWorldPicker();
+    getLoaded('worldbook')?.closeWorldPicker?.();
     if (pageId === 'tauri') {
         try {
             await (window.__TAURITAVERN__?.ready ?? window.__TAURITAVERN_MAIN_READY__);
@@ -467,15 +477,16 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
             body.replaceChildren();
             await toggleDrawer(page.panel, true);
             if (page.id === 'wi') {
-                ensureWorldMounted();
-                const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? getCurrentContextWorldBook() : '');
-                if (targetBook) selectEditorWorldBook(targetBook);
+                const wb = await loadMod('worldbook');
+                wb.ensureMounted();
+                const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? wb.getCurrentContextWorldBook() : '');
+                if (targetBook) wb.selectEditorWorldBook(targetBook);
             } else if (page.id === 'ai') {
-                ensurePromptMounted();
+                (await loadMod('prompt')).ensureMounted();
             } else if (page.id === 'api') {
-                ensureApiMounted();
+                (await loadMod('api')).ensureMounted();
             } else if (page.id === 'user') {
-                ensureUserSettingsMounted();
+                (await loadMod('user-settings')).ensureMounted();
             }
         } else if (page.id === 'look') {
             renderLookPage(body);
@@ -552,7 +563,7 @@ const THEME_CARDS = [
 
 function renderCustomFontControls(slot, textKey, currentId, customName) {
     const mobile = isPhone();
-    const meta = getCustomFontMeta(slot);
+    const meta = getCustomFontMetaLocal(slot);
     const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     const acceptAttr = mobile ? '' : ' accept=".ttf,.otf,.woff2,.woff,.ttc,font/*"';
     const fileLabel = meta ? esc(meta.name) : '';
@@ -856,10 +867,11 @@ function renderLookPage(body) {
     indentCb?.addEventListener('change', () => setAppearance('indent', indentCb.checked));
 
     const customAccentBtn = body.querySelector('[data-accent-custom]');
-    customAccentBtn?.addEventListener('click', e => {
+    customAccentBtn?.addEventListener('click', async e => {
         e.stopPropagation();
         const cur = appearance();
         const swatchGroup = customAccentBtn.closest('.stx-swatches');
+        const { openColorPicker } = await loadMod('color-picker');
         openColorPicker(customAccentBtn, {
             title: '自定义强调色',
             value: cur.accent === 'custom' ? cur.accentCustom : '',
@@ -911,8 +923,9 @@ function renderLookPage(body) {
         const key = btn.dataset.colorOpen;
         const field = COLOR_FIELDS.find(f => f.key === key);
         if (!field) return;
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
             const cur = appearance();
+            const { openColorPicker } = await loadMod('color-picker');
             openColorPicker(btn, {
                 title: field.label,
                 value: cur[key] || '',
@@ -947,7 +960,7 @@ function renderLookPage(body) {
             setAppearance(key, sel.value);
             const box = sel.parentElement.querySelector('.stx-font-custom-box');
             if (box) box.style.display = sel.value === 'custom' ? 'flex' : 'none';
-            if (slot && sel.value === 'custom' && isPhone() && !getCustomFontMeta(slot)) {
+            if (slot && sel.value === 'custom' && isPhone() && !getCustomFontMetaLocal(slot)) {
                 box?.querySelector(`[data-font-file="${slot}"]`)?.click();
             }
         });
@@ -969,6 +982,7 @@ function renderLookPage(body) {
             const pickBtn = body.querySelector(`[data-font-pick="${slot}"]`);
             if (pickBtn) pickBtn.disabled = true;
             try {
+                const { importCustomFont } = await loadMod('fonts');
                 const meta = await importCustomFont(slot, file);
                 applyAppearance();
                 toast('success', `已应用字体：${meta.name}`);
@@ -984,6 +998,7 @@ function renderLookPage(body) {
     body.querySelectorAll('[data-font-clear]').forEach(btn => {
         const slot = btn.dataset.fontClear;
         btn.addEventListener('click', async () => {
+            const { clearCustomFont } = await loadMod('fonts');
             await clearCustomFont(slot);
             applyAppearance();
             toast('info', '已清除自定义字体文件');
@@ -1054,7 +1069,7 @@ function renderLookPage(body) {
 }
 
 function renderAboutPage(body, autoCheck = true) {
-    const u = getUpdateState();
+    const u = getLoaded('updater')?.getUpdateState?.() || { status: 'idle', hasUpdate: false };
     let statusText = `当前版本 v${SHELL_VERSION}`;
     let statusCls = 'stx-about-status';
     if (u.status === 'checking') {
@@ -1111,7 +1126,9 @@ function renderAboutPage(body, autoCheck = true) {
     if (statusEl) statusEl.textContent = statusText;
 
     body.querySelector('[data-act="check-update"]')?.addEventListener('click', async () => {
-        const res = await checkForUpdate(SHELL_VERSION, { force: true, silent: false });
+        const upd = await loadMod('updater');
+        subscribeUpdaterIfLoaded(upd);
+        const res = await upd.checkForUpdate(SHELL_VERSION, { force: true, silent: false });
         if (res.hasUpdate) {
             toast('info', res.remoteVersion ? `发现新版本 v${res.remoteVersion}` : '发现新版本，点击「立即更新」即可升级');
         } else if (res.status === 'up-to-date') {
@@ -1122,7 +1139,9 @@ function renderAboutPage(body, autoCheck = true) {
     });
 
     body.querySelector('[data-act="do-update"]')?.addEventListener('click', async () => {
-        const res = await performUpdate();
+        const upd = await loadMod('updater');
+        subscribeUpdaterIfLoaded(upd);
+        const res = await upd.performUpdate();
         if (res.ok) {
             toast('success', 'SlateTavern UI 已更新，正在刷新页面…');
             setTimeout(() => location.reload(), 900);
@@ -1136,6 +1155,9 @@ function renderAboutPage(body, autoCheck = true) {
     });
 
     if (autoCheck && u.status === 'idle') {
-        checkForUpdate(SHELL_VERSION, { silent: false });
+        loadMod('updater').then(upd => {
+            subscribeUpdaterIfLoaded(upd);
+            upd.checkForUpdate(SHELL_VERSION, { silent: false });
+        }).catch(() => {});
     }
 }

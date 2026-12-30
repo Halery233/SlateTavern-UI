@@ -8,7 +8,7 @@
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
 import { confirmDialog } from './dialog.js';
-import { openChatWorldPicker } from './worldbook.js';
+import { loadMod } from './lazy.js';
 import { getCharTags, openTagPicker, onTagsChanged } from './tags.js';
 import { local } from './store.js';
 import {
@@ -597,7 +597,7 @@ function toggleNotes() {
     render();
 }
 
-function onPanelClick(e) {
+async function onPanelClick(e) {
     const btn = e.target.closest('[data-insp-act]');
     if (!btn || btn.disabled) return;
     if (!btn.closest('.stx-insp-x')) return;
@@ -644,6 +644,7 @@ function onPanelClick(e) {
     if (act === 'chatworld') {
         const c = ctx();
         const cur = String(c.chatMetadata?.world_info || '').trim();
+        const { openChatWorldPicker } = await loadMod('worldbook');
         openChatWorldPicker({
             current: cur,
             onSelect: async (nextName) => {
