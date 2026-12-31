@@ -4,8 +4,7 @@
 
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
-import { ctx, flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
-import { local } from './store.js';
+import { flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
 import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
 import { getLoaded } from './lazy.js';
 
@@ -20,29 +19,6 @@ const NATIVE_POPUP_SELECTOR = 'dialog.popup[open], .TH-popup, #dialogue_popup[st
 // (which is always truthy in jQuery), so horizontal swipes anywhere inside #sheld—including
 // scrolling the Quick Reply bar (#qr--bar) or composer—mistakenly trigger swipe-reply/greeting!
 const SWIPE_GUARD_SELECTOR = '#form_sheld, #qr--bar, #qr-bar, #send_form, #stx-header, #stx-welcome, .stx-menu, .stx-dock, pre, table';
-
-// One-time migration: older SlateTavern versions (<= 0.4.22) disabled `power_user.gestures`
-// in memory, which ST could persist to settings.json on the next save. Restore it once so
-// native SillyTavern horizontal swipe-to-switch-greeting / swipe-to-reroll works again,
-// while still respecting if the user intentionally turns it off later.
-function restoreNativeStGesturesOnce() {
-    if (local.get('gesturesRestoredV1') === '1') return;
-    const pu = ctx().powerUserSettings;
-    if (!pu) return;
-    if (pu.gestures === false) {
-        pu.gestures = true;
-        const cb = document.getElementById('gestures-checkbox');
-        if (cb instanceof HTMLInputElement) cb.checked = true;
-        try { ctx().saveSettingsDebounced?.(); } catch { /* ignore */ }
-    }
-    local.set('gesturesRestoredV1', '1');
-}
-
-// Kept as a compatibility export for callers; triggers the one-time restore once ST settings load.
-export function suppressStGestures() {
-    if (!mounted) return;
-    restoreNativeStGesturesOnce();
-}
 
 function installBackHook(api) {
     if (!mounted || wrappedHandleBack) return;
@@ -177,7 +153,6 @@ function uninstallSwipeGuard() {
 export function mount(api) {
     unmount();
     mounted = true;
-    restoreNativeStGesturesOnce();
     installSwipeGuard();
     installBackHook(api);
     if (!wrappedHandleBack && window.__TAURITAVERN_MAIN_READY__?.then) {

@@ -104,6 +104,7 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
 
         if (inputEl) {
             inputEl.addEventListener('keydown', e => {
+                if (e.isComposing || e.keyCode === 229) return;
                 if (e.key === 'Enter') { e.preventDefault(); submit(); }
                 else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
             });

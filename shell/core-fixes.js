@@ -4,13 +4,11 @@
 //    with our dark/light color system or form controls. Restored 100% on unmount().
 // 2. Eliminates ST's global `body:has(...) #top-settings-holder:has(...)` streaming
 //    bottleneck (~6x faster token streaming after opening drawers).
-// 3. Rewrites extension `body:has(.CLASS)` rules (e.g., TavernHelper's `.TH-popup`)
-//    into zero-cost `body[data-stx-has-*]` attributes.
+// Third-party :has() rules must keep matching nested and class-only changes.
 
 const SUBJECT = '#top-settings-holder:has(.drawer-content.openDrawer:not(.fillLeft):not(.fillRight))';
 const LIFTED = '.drawer-content.maximized, .drawer-content.open, #character_popup.open';
 const CENTRED = '.drawer-content.openDrawer:not(.fillLeft):not(.fillRight)';
-const BODY_HAS = /^body:has\(\.(-?[_a-zA-Z][\w-]*)\)((?:::?[a-z-]+)?)$/;
 
 let mounted = false;
 let isolateTheme = true;
@@ -19,11 +17,7 @@ let removed = [];
 let zIndex = null;
 let watchClass = null;
 let watchList = null;
-let rewritten = [];
-let present = new Map();
-let watchHas = null;
 let watchHead = null;
-let hasRaf = 0;
 let bootScanRaf = 0;
 let bootScanTimer = 0;
 let pending = [];
@@ -78,18 +72,6 @@ function scanRulesSinglePass(owner) {
             owner.deleteRule(i);
             continue;
         }
-        const m = !r.cssRules?.length && BODY_HAS.exec(sel);
-        if (m) {
-            const attr = 'data-stx-has-' + m[1].toLowerCase().replace(/[^a-z0-9-]/g, '-');
-            const text = r.cssText;
-            const body = r.style.cssText;
-            owner.deleteRule(i);
-            owner.insertRule(`body[${attr}]${m[2]} { ${body} }`, i);
-            rewritten.push({ owner, rule: owner.cssRules[i], text });
-            if (!present.has(m[1])) {
-                present.set(m[1], { attr, list: document.getElementsByClassName(m[1]), on: null });
-            }
-        }
     }
 }
 
@@ -108,33 +90,6 @@ function observeDrawers() {
     }
 }
 
-function addsClass(records, cls) {
-    for (const r of records) {
-        for (const n of r.addedNodes) {
-            if (n.nodeType === 1 && (n.classList.contains(cls) || n.getElementsByClassName(cls).length)) return true;
-        }
-    }
-    return false;
-}
-
-function syncHas() {
-    for (const [, s] of present) {
-        const on = s.list.length > 0;
-        if (on !== s.on) {
-            s.on = on;
-            document.body.toggleAttribute(s.attr, on);
-        }
-    }
-}
-
-function scheduleSyncHas() {
-    if (hasRaf) return;
-    hasRaf = requestAnimationFrame(() => {
-        hasRaf = 0;
-        try { syncHas(); } catch { /* ignore */ }
-    });
-}
-
 function ensureWatchers() {
     if (removed.length && !watchClass) {
         const run = () => { try { applyZ(); } catch { /* ignore */ } };
@@ -147,16 +102,6 @@ function ensureWatchers() {
         observeDrawers();
         run();
     }
-    if (present.size && !watchHas) {
-        // Observe direct children of body, #movingDivs & #chat (where popups/overlays/messages mount) —
-        // NEVER subtree:true across all 10k nodes in #WorldInfo / #rm_extensions_block!
-        watchHas = new MutationObserver(() => scheduleSyncHas());
-        watchHas.observe(document.body, { childList: true });
-        const mov = document.getElementById('movingDivs');
-        if (mov) watchHas.observe(mov, { childList: true });
-        const chat = document.getElementById('chat');
-        if (chat) watchHas.observe(chat, { childList: true });
-    }
 }
 
 function adopt(sheet) {
@@ -167,7 +112,6 @@ function adopt(sheet) {
     }
     scanRulesSinglePass(sheet);
     ensureWatchers();
-    if (present.size) syncHas();
 }
 
 function adoptNode(node) {
@@ -219,32 +163,19 @@ export function mount({ isolateThemeCss = true } = {}) {
 export function unmount() {
     if (!mounted) return;
     mounted = false;
-    if (hasRaf) { cancelAnimationFrame(hasRaf); hasRaf = 0; }
     if (bootScanRaf) { cancelAnimationFrame(bootScanRaf); bootScanRaf = 0; }
     if (bootScanTimer) { clearTimeout(bootScanTimer); bootScanTimer = 0; }
     watchClass?.disconnect();
     watchList?.disconnect();
-    watchHas?.disconnect();
     watchHead?.disconnect();
-    watchClass = watchList = watchHas = watchHead = null;
+    watchClass = watchList = watchHead = null;
     for (const [link, onLoad] of pending) link.removeEventListener('load', onLoad);
     pending = [];
     restoreCustomStyles();
-    document.getElementById('top-settings-holder')?.style.removeProperty('z-index');
+    if (zIndex) document.getElementById('top-settings-holder')?.style.removeProperty('z-index');
     for (const { owner, index, text } of removed.reverse()) {
         try { owner.insertRule(text, Math.min(index, owner.cssRules.length)); } catch { /* ignore */ }
     }
     removed = [];
     zIndex = null;
-    for (const { owner, rule, text } of rewritten.reverse()) {
-        try {
-            const i = Array.prototype.indexOf.call(owner.cssRules, rule);
-            if (i < 0) continue;
-            owner.deleteRule(i);
-            owner.insertRule(text, i);
-        } catch { /* ignore */ }
-    }
-    rewritten = [];
-    for (const { attr } of present.values()) document.body.removeAttribute(attr);
-    present = new Map();
 }

@@ -14,9 +14,11 @@ let menuOpen = false;
 let openSelectPop = null;
 let sheetDim = null;
 const enhancedSelects = new Map(); // select -> { wrap, btn, pop, sync }
+const autocompleteBefore = new WeakMap();
 let mode = 'modern'; // 'modern' | 'native'
 let advOpen = false;
 let syncing = false;
+let clickTimer = 0;
 let rafId = 0;
 let mo = null;
 let onDocClick = null;
@@ -504,6 +506,7 @@ function syncEnhancedSelects() {
     for (const inp of root.querySelectorAll('input[type="text"], input[type="password"], input[type="url"]')) {
         if (hub?.contains(inp) || advCard?.contains(inp)) continue;
         if (inp.getAttribute('autocomplete') !== 'new-password') {
+            autocompleteBefore.set(inp, inp.getAttribute('autocomplete'));
             inp.setAttribute('autocomplete', 'new-password');
         }
     }
@@ -635,7 +638,7 @@ function renderAdvCard() {
 }
 
 export function sync() {
-    if (!root || !hub || syncing) return;
+    if (!root?.classList.contains('openDrawer') || !hub || syncing) return;
     syncing = true;
     try {
         root.dataset.stxApiMode = mode;
@@ -651,8 +654,8 @@ export function sync() {
     }
 }
 
-function scheduleSync() {
-    if (rafId || !root) return;
+export function scheduleSync() {
+    if (rafId || !root?.classList.contains('openDrawer')) return;
     rafId = requestAnimationFrame(() => {
         rafId = 0;
         sync();
@@ -843,7 +846,7 @@ function buildAdvCard() {
 
 export function ensureMounted() {
     if (root?.isConnected && hub?.isConnected) {
-        sync();
+        scheduleSync();
         return;
     }
     mount();
@@ -865,7 +868,8 @@ export function mount() {
     };
     onRootClick = e => {
         if (hub?.contains(e.target) || advCard?.contains(e.target)) return;
-        setTimeout(scheduleSync, 80);
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(scheduleSync, 80);
     };
     onDocClick = e => {
         if (menuOpen && menuEl && !hub?.contains(e.target)) closeMenu();
@@ -892,10 +896,11 @@ export function mount() {
     });
     mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
 
-    sync();
+    scheduleSync();
 }
 
 export function unmount() {
+    clearTimeout(clickTimer);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
     mo?.disconnect();
@@ -904,6 +909,15 @@ export function unmount() {
         if (onRootChange) root.removeEventListener('change', onRootChange, true);
         if (onRootInput) root.removeEventListener('input', onRootInput, true);
         if (onRootClick) root.removeEventListener('click', onRootClick, true);
+        for (const inp of root.querySelectorAll('input')) {
+            if (!autocompleteBefore.has(inp)) continue;
+            const old = autocompleteBefore.get(inp);
+            if (inp.getAttribute('autocomplete') === 'new-password') {
+                if (old === null) inp.removeAttribute('autocomplete');
+                else inp.setAttribute('autocomplete', old);
+            }
+            autocompleteBefore.delete(inp);
+        }
         clearNativeTags();
         delete root.dataset.stxApiMode;
         delete root.dataset.stxApiAdv;

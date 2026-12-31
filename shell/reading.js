@@ -15,7 +15,7 @@ let jumpBtn = null;
 let scrollHandler = null;
 let loadHandler = null;
 let delClickHandler = null;
-let delCleared = false;
+let fittedFrames = new WeakMap();
 let jumpRaf = 0;
 
 export function patchTemplate() {
@@ -98,12 +98,7 @@ export function decorateLast() {
             if (prevEl) prevEl.classList.toggle('stx-before-cont', cont);
         }
         syncSwipeState(el, m);
-        // Only check un-fitted iframes inside the newly updated tail messages (O(1))
-        el.querySelectorAll('iframe:not([data-stx-fit])').forEach(frame => {
-            frame.dataset.stxFit = '1';
-            fitFrame(frame);
-            frame.addEventListener('load', () => fitFrame(frame, true));
-        });
+        el.querySelectorAll('iframe').forEach(fitFrame);
         prevKey = key;
         prevSpeaker = who;
         prevEl = el;
@@ -166,30 +161,43 @@ const FIT_ID = 'stx-fit-card';
 const FIT_CSS = 'html,body{min-height:0!important;height:auto!important}body{display:block!important;padding:2px 0!important}';
 
 function fitFrame(frame, force = false) {
-    if (!force && frame.dataset.stxFitDone === '1') return;
+    const prev = fittedFrames.get(frame);
+    if (force !== true && prev) return;
     let doc;
     try { doc = frame.contentDocument; } catch { return; }
-    if (!doc?.body) return;
-    frame.dataset.stxFitDone = '1';
-    if (doc.getElementById(FIT_ID)) return;
-    // Strictly only fix known 100vh option-card templates; leave MVU & custom iframes 100% untouched
-    if (!doc.querySelector('.glass-card .options-list')) return;
+    if (!doc?.body || prev?.doc === doc) return;
+    if (prev) restoreFrame(frame);
+    const state = { doc };
+    fittedFrames.set(frame, state);
+    if (doc.getElementById(FIT_ID) || !doc.querySelector('.glass-card .options-list')) return;
     const style = doc.createElement('style');
     style.id = FIT_ID;
     style.textContent = FIT_CSS;
+    state.style = style;
     (doc.head || doc.documentElement).appendChild(style);
     requestAnimationFrame(() => {
+        if (!frame.isConnected || fittedFrames.get(frame) !== state || frame.contentDocument !== doc) return;
         const hgt = doc.body.scrollHeight;
-        if (hgt > 0) frame.style.height = `${hgt}px`;
+        if (hgt <= 0) return;
+        state.height = frame.style.height;
+        state.priority = frame.style.getPropertyPriority('height');
+        state.applied = hgt + 'px';
+        frame.style.height = state.applied;
     });
 }
 
+function restoreFrame(frame) {
+    const state = fittedFrames.get(frame);
+    if (!state) return;
+    state.style?.remove();
+    if (state.applied && frame.style.height === state.applied) {
+        frame.style.setProperty('height', state.height, state.priority);
+    }
+    fittedFrames.delete(frame);
+}
+
 export function fitCardFrames() {
-    document.querySelectorAll('#chat iframe:not([data-stx-fit])').forEach(frame => {
-        frame.dataset.stxFit = '1';
-        fitFrame(frame);
-        frame.addEventListener('load', () => fitFrame(frame, true));
-    });
+    document.querySelectorAll('#chat iframe').forEach(fitFrame);
 }
 
 // ---------------------------------------------------------------- Jump-to-latest pill
@@ -243,32 +251,18 @@ function onDeleteModeClick(e) {
     const t = e.target;
     if (!(t instanceof Element)) return;
 
-    // Fast path: skip style lookups on all clicks outside #chat and delete confirmation bar
-    if (!t.closest('#chat, #dialogue_del_mes')) {
-        delCleared = false;
-        return;
-    }
-
-    if (t.closest('#dialogue_del_mes_cancel')) {
-        delCleared = false;
-        return;
-    }
-
+    if (!t.closest('#chat, #dialogue_del_mes')) return;
     if (t.closest('#dialogue_del_mes_ok')) {
-        if (delCleared) {
+        // Revalidate the live selection even after unrelated clicks or a chat switch.
+        const first = document.querySelector('#chat > .mes.selected');
+        if (!first?.querySelector('.del_checkbox:checked')) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            e.stopPropagation();
-            delCleared = false;
             document.getElementById('dialogue_del_mes_cancel')?.click();
         }
         return;
     }
-
-    if (!isDeleteModeActive()) {
-        delCleared = false;
-        return;
-    }
+    if (!isDeleteModeActive()) return;
 
     const mes = t.closest('#chat > .mes');
     if (!mes) return;
@@ -284,9 +278,6 @@ function onDeleteModeClick(e) {
         document.querySelectorAll('#chat > .mes .del_checkbox').forEach(el => {
             if (el instanceof HTMLInputElement) el.checked = false;
         });
-        delCleared = true;
-    } else {
-        delCleared = false;
     }
 }
 
@@ -301,7 +292,6 @@ export function mount() {
         if (e.target instanceof HTMLIFrameElement && e.target.closest('#chat')) fitFrame(e.target, true);
     };
     document.addEventListener('load', loadHandler, true);
-    delCleared = false;
     delClickHandler = onDeleteModeClick;
     document.addEventListener('click', delClickHandler, true);
 }
@@ -313,8 +303,9 @@ export function unmount() {
     if (loadHandler) document.removeEventListener('load', loadHandler, true);
     if (delClickHandler) document.removeEventListener('click', delClickHandler, true);
     scrollHandler = loadHandler = delClickHandler = null;
-    delCleared = false;
     jumpBtn?.remove();
     jumpBtn = null;
+    document.querySelectorAll('#chat iframe').forEach(restoreFrame);
+    fittedFrames = new WeakMap();
     undecorate();
 }

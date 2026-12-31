@@ -65,6 +65,7 @@ export function open() {
     const input = dim.querySelector('input');
     input.addEventListener('input', () => renderResults(input.value));
     input.addEventListener('keydown', e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); move(1); return; }
         if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); return; }

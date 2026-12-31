@@ -119,12 +119,15 @@ export function getNavWidth() {
     return clamp(local.get('navWidth', NAV_WIDTH.def), NAV_WIDTH);
 }
 
-export function setNavWidth(px) {
+export function setNavWidth(px, persist = true) {
     const w = clamp(px, NAV_WIDTH);
-    local.set('navWidth', w);
+    if (persist) local.set('navWidth', w);
     const val = `${w}px`;
-    document.body.style.setProperty('--stx-nav-w', val);
-    if (lastApplied?.vars) lastApplied.vars['--stx-nav-w'] = val;
+    if (lastApplied?.vars?.['--stx-nav-w'] !== val) {
+        document.body.style.setProperty('--stx-nav-w', val);
+        if (lastApplied?.vars) lastApplied.vars['--stx-nav-w'] = val;
+    }
+    if (persist) window.dispatchEvent(new Event('stx-nav-width'));
     return w;
 }
 
@@ -142,12 +145,15 @@ export function getUiScale() {
 export function setUiScale(pct) {
     const v = clamp(pct, UI_SCALE);
     local.set('uiScale', v);
-    applyUiScale(v);
+    const actual = window.innerWidth <= 640 ? UI_SCALE.def : v;
+    if (lastApplied) lastApplied.uiScale = actual;
+    applyUiScale(actual);
     return v;
 }
 
 function applyUiScale(pct) {
     const rootEl = document.documentElement;
+    initialZoom ??= [rootEl.style.zoom, rootEl.style.getPropertyPriority('zoom')];
     const prev = rootEl.style.zoom || '';
     if (pct !== 100) {
         const z = String(pct / 100);
@@ -238,12 +244,15 @@ function resolveFontStack(presets, slot, id, customName, fallback) {
 }
 
 let lightMq = null;
+let themeMeta = null;
+let initialZoom = null;
+function onSystemSchemeChange() {
+    if (document.body.classList.contains('stx-shell')) applyAppearance();
+}
 function isSystemLight() {
     if (!lightMq) {
         lightMq = window.matchMedia('(prefers-color-scheme: light)');
-        lightMq.addEventListener?.('change', () => {
-            if (document.body.classList.contains('stx-shell')) applyAppearance();
-        });
+        lightMq.addEventListener?.('change', onSystemSchemeChange);
     }
     return lightMq.matches;
 }
@@ -260,7 +269,7 @@ const BUNDLED_FONT_RULES = {
     inter: `@font-face{font-family:"STX Inter";src:url("${new URL('inter-var.woff2', FONT_BASE).href}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}`,
     serif: `@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 500;font-style:normal;font-display:swap;}@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Bold.woff2', FONT_BASE).href}") format("woff2");font-weight:600 800;font-style:normal;font-display:swap;}`,
     mono: `@font-face{font-family:"STX Anthropic Mono";src:url("${new URL('AnthropicMono-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 700;font-style:normal;font-display:swap;}`,
-    sarasa: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-SemiBold.woff2', FONT_BASE).href}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap;}`,
+    sarasa: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Regular.woff2?rev=2', FONT_BASE).href}") format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-SemiBold.woff2?rev=2', FONT_BASE).href}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap;}`,
 };
 
 let lastFontSig = '';
@@ -289,7 +298,7 @@ function syncBundledFonts(uiStack, readStack, defer = false) {
     if (sig === lastFontSig && document.getElementById('stx-bundled-fonts')) return;
     clearTimeout(fontDeferTimer);
     fontDeferTimer = 0;
-    // During cold boot, defer registering 10.4 MB bundled fonts until right after first paint
+    // During cold boot, defer registering bundled fonts until right after first paint
     // so they never compete with critical boot CSS/JS over HTTP/1.1 sockets (font-display:swap keeps text visible).
     if (defer && !document.getElementById('stx-bundled-fonts')) {
         fontDeferTimer = setTimeout(() => {
@@ -359,7 +368,10 @@ export function applyAppearance({ deferFonts = false } = {}) {
     const tc = THEME_COLOR[`${a.palette}-${resolvedScheme}`];
     if (!prev || prev.tc !== tc) {
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta && tc && meta.content !== tc) meta.content = tc;
+        if (meta && tc && meta.content !== tc) {
+            themeMeta ??= { node: meta, content: meta.getAttribute('content') };
+            meta.content = tc;
+        }
         if (tc) {
             try { localStorage.setItem('stx_boot_bg', tc); } catch { /* ignore */ }
         }
@@ -372,6 +384,13 @@ export function applyAppearance({ deferFonts = false } = {}) {
 export function clearAppearance() {
     clearTimeout(fontDeferTimer);
     fontDeferTimer = 0;
+    if (themeMeta && themeMeta.node.content === lastApplied?.tc) {
+        if (themeMeta.content === null) themeMeta.node.removeAttribute('content');
+        else themeMeta.node.content = themeMeta.content;
+    }
+    themeMeta = null;
+    lightMq?.removeEventListener?.('change', onSystemSchemeChange);
+    lightMq = null;
     lastApplied = null;
     lastFontSig = '';
     document.getElementById('stx-bundled-fonts')?.remove();
@@ -380,9 +399,19 @@ export function clearAppearance() {
     for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w', '--stx-accent', '--stx-read-color', '--stx-quote', '--stx-italic']) {
         b.style.removeProperty(p);
     }
-    document.documentElement.style.removeProperty('zoom');
+    if (initialZoom) document.documentElement.style.setProperty('zoom', ...initialZoom);
+    initialZoom = null;
     document.documentElement.style.removeProperty('--stx-ui-scale');
     document.documentElement.style.removeProperty('--stx-ui-scale-inv');
+}
+
+export function setCustomAccent(hex) {
+    const cfg = account();
+    if (cfg.accent === 'custom' && cfg.accentCustom === hex) return;
+    cfg.accentCustom = hex;
+    cfg.accent = 'custom';
+    saveAccount();
+    applyAppearance();
 }
 
 export function setAppearance(key, value) {

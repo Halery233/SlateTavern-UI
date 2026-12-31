@@ -141,6 +141,7 @@ export function openColorPicker(anchor, {
         if (emit) onChange?.(hex);
     };
 
+    let cancelDrag = null;
     const bindDrag = (el, onPoint) => {
         const move = e => {
             const rect = el.getBoundingClientRect();
@@ -151,14 +152,33 @@ export function openColorPicker(anchor, {
         };
         const onDown = e => {
             e.preventDefault();
+            cancelDrag?.();
             el.setPointerCapture?.(e.pointerId);
             move(e);
-            const onMove = ev => { ev.preventDefault(); move(ev); };
-            const onUp = () => {
+            let frame = 0;
+            let point;
+            const flush = () => {
+                frame = 0;
+                move(point);
+            };
+            const onMove = ev => {
+                if (ev.pointerId !== e.pointerId) return;
+                ev.preventDefault();
+                point = ev;
+                if (!frame) frame = requestAnimationFrame(flush);
+            };
+            const onUp = ev => {
+                if (ev && ev.pointerId !== e.pointerId) return;
+                cancelDrag = null;
+                if (frame) {
+                    cancelAnimationFrame(frame);
+                    if (ev) flush();
+                }
                 window.removeEventListener('pointermove', onMove);
                 window.removeEventListener('pointerup', onUp);
                 window.removeEventListener('pointercancel', onUp);
             };
+            cancelDrag = onUp;
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
             window.addEventListener('pointercancel', onUp);
@@ -196,6 +216,7 @@ export function openColorPicker(anchor, {
     });
 
     hexInput.addEventListener('keydown', e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') {
             e.preventDefault();
             closeColorPicker();
@@ -237,6 +258,7 @@ export function openColorPicker(anchor, {
         if (e.target === dim) closeColorPicker();
     };
     const onKey = e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
@@ -249,9 +271,11 @@ export function openColorPicker(anchor, {
 
     render(false);
     positionPopover();
-    requestAnimationFrame(positionPopover);
+    const positionFrame = requestAnimationFrame(positionPopover);
 
     activeCleanup = () => {
+        cancelDrag?.();
+        cancelAnimationFrame(positionFrame);
         dim.removeEventListener('pointerdown', onDimDown);
         document.removeEventListener('keydown', onKey, true);
         window.removeEventListener('resize', positionPopover);

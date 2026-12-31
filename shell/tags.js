@@ -447,6 +447,7 @@ export function openTagPicker({ avatar = '', charName = '', manageOnly = false, 
         renderBody();
     });
     search.addEventListener('keydown', e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') {
             e.preventDefault();
             handleCreate();
@@ -459,6 +460,7 @@ export function openTagPicker({ avatar = '', charName = '', manageOnly = false, 
     pickerDim = dim;
 
     const onKey = e => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();

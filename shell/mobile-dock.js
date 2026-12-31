@@ -232,7 +232,8 @@ export function mount(shell) {
         }, 80);
     };
     onViewportResize = () => {
-        if (!isPhone() || !flag.has('stx-welcome')) {
+        if (!isPhone() || !flag.has('stx-welcome') || !isTextEditable(document.activeElement)) {
+            baseViewportH = curVpH();
             if (flag.has('stx-kb-open')) flag.set('stx-kb-open', false);
             return;
         }

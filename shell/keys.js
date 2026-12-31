@@ -10,6 +10,7 @@ let handler = null;
 export function mount(api) {
     unmount();
     handler = e => {
+        if (e.isComposing || e.keyCode === 229) return;
         const mod = e.ctrlKey || e.metaKey;
         if (mod && !e.altKey && !e.shiftKey) {
             const key = e.key.toLowerCase();
@@ -35,6 +36,13 @@ export function mount(api) {
 
         if (e.key === 'Escape' && !e.defaultPrevented) {
             if (isDialogOpen()) { closeDialog(); e.stopPropagation(); return; }
+            if (document.getElementById('stx-color-picker-dim')) {
+                getLoaded('color-picker')?.closeColorPicker();
+                e.stopPropagation();
+                return;
+            }
+            const apiPage = getLoaded('api');
+            if (apiPage?.isSelectOpen()) { apiPage.closeSelect(); e.stopPropagation(); return; }
             const wb = getLoaded('worldbook');
             if (wb?.isWorldPickerOpen?.()) { wb.closeWorldPicker(); e.stopPropagation(); return; }
             if (document.querySelector('.select2-container--open')) { closeSelect2s(); e.stopPropagation(); return; }

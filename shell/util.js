@@ -473,15 +473,13 @@ export async function deleteWorldbookEntry(name) {
     const book = String(name || '').trim();
     if (!book) return false;
     const { stWorldInfo: sw } = await loadStCore();
-    if (Array.isArray(sw.world_names) && sw.world_names.length && !sw.world_names.includes(book)) {
-        return true;
-    }
+    if (!shellApi || (Array.isArray(sw.world_names) && !sw.world_names.includes(book))) return false;
     if (typeof sw.deleteWorldInfo === 'function') {
         try {
             const ok = await sw.deleteWorldInfo(book);
             return ok !== false;
         } catch (err) {
-            if (/404|not found/i.test(String(err?.message || err))) return true;
+            if (/404|not found/i.test(String(err?.message || err))) return false;
             throw err;
         }
     }
@@ -490,7 +488,7 @@ export async function deleteWorldbookEntry(name) {
         headers: ctx().getRequestHeaders(),
         body: JSON.stringify({ name: book }),
     });
-    if (res.status === 404) return true;
+    if (res.status === 404) return false;
     if (!res.ok) throw new Error(`世界书删除失败 (HTTP ${res.status})`);
     try {
         if (typeof sw.updateWorldInfoList === 'function') await sw.updateWorldInfoList();
@@ -498,80 +496,103 @@ export async function deleteWorldbookEntry(name) {
     return true;
 }
 
-const deletedAvatars = new Map(); // avatar -> expireTs
+// Check live host references after character refresh. Unopened chats aren't indexed by ST.
+export async function removeUnusedWorld(book) {
+    if (!book || !shellApi) return false;
+    try {
+        const c = ctx();
+        const wi = getStWorldInfo();
+        const settings = [c.worldInfoSettings, wi.world_info].filter(Boolean);
+        const selector = document.getElementById('world_info');
+        const active = [wi.selected_world_info, ...settings.map(s => s.globalSelect)].filter(Array.isArray);
+        const matches = value => String(value ?? '').trim() === book;
+        if (!Array.isArray(c.characters) || !settings.length || (!selector && !active.length)) return false;
+        if (c.characters.some(ch => matches(ch?.data?.extensions?.world))
+            || matches(c.chatMetadata?.world_info)
+            || matches(c.powerUserSettings?.persona_description_lorebook)
+            || Object.values(c.powerUserSettings?.persona_descriptions || {}).some(p => matches(p?.lorebook))
+            || settings.some(s => s.charLore?.some(row => row?.extraBooks?.includes(book)))
+            || active.some(books => books.some(matches))
+            || Array.from(selector?.selectedOptions || []).some(o => matches(o.textContent) || matches(o.value))) return false;
+        return await deleteWorldbookEntry(book);
+    } catch (err) {
+        console.warn('[SlateTavern] worldbook not deleted:', err);
+        return false;
+    }
+}
+
+const deleteGuards = new Map();
 let ajaxGuardInstalled = false;
 
-function ensureDeletedAvatarAjaxGuard() {
-    if (ajaxGuardInstalled || !window.jQuery?.ajaxPrefilter) return;
-    ajaxGuardInstalled = true;
-    window.jQuery.ajaxPrefilter((options, _orig, jqXHR) => {
-        if (!deletedAvatars.size) return;
-        const url = String(options?.url || '');
-        if (!url.includes('/api/characters/edit')) return;
-        const now = Date.now();
-        for (const [k, exp] of deletedAvatars) {
-            if (exp <= now) deletedAvatars.delete(k);
+export function clearDeleteGuards() {
+    for (const release of deleteGuards.values()) release();
+}
+
+function editedAvatar(data) {
+    if (data instanceof FormData || data instanceof URLSearchParams) return data.get('avatar_url');
+    if (typeof data === 'string') {
+        if (data.trimStart().startsWith('{')) {
+            try { return JSON.parse(data).avatar_url; } catch { return null; }
         }
-        if (!deletedAvatars.size) return;
-        let av = '';
-        if (options.data instanceof FormData) {
-            av = String(options.data.get('avatar_url') || '');
-        } else if (typeof options.data === 'string') {
-            for (const k of deletedAvatars.keys()) {
-                if (options.data.includes(k)) { av = k; break; }
-            }
-        }
-        if (!av || deletedAvatars.has(av)) {
-            // Silently swallow ghost save for a just-deleted card (or cleared #avatar_url_pole)
-            // so neither backend 404 nor ST's "Error saving character (webp)" error toast fires.
-            options.error = () => {};
-            options.success = () => {};
-            options.complete = () => {};
-            jqXHR.abort();
-        }
-    });
+        return new URLSearchParams(data).get('avatar_url');
+    }
+    return data?.avatar_url;
+}
+
+function guardDeletedAvatar(avatar) {
+    // jQuery has no unregister API. Keep one inert callback outside active guards.
+    if (!ajaxGuardInstalled && window.jQuery?.ajaxPrefilter) {
+        window.jQuery.ajaxPrefilter((options, _orig, xhr) => {
+            if (!deleteGuards.size) return;
+            let url;
+            try { url = new URL(options.url, location.href); } catch { return; }
+            if (url.origin !== location.origin || url.pathname !== '/api/characters/edit') return;
+            if (deleteGuards.has(editedAvatar(options.data))) xhr.abort();
+        });
+        ajaxGuardInstalled = true;
+    }
+    deleteGuards.get(avatar)?.();
+    const btn = document.getElementById('create_button');
+    const form = document.getElementById('form_create');
+    const block = e => {
+        if (document.getElementById('avatar_url_pole')?.value !== avatar) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    };
+    const release = () => {
+        clearTimeout(timer);
+        btn?.removeEventListener('click', block, true);
+        form?.removeEventListener('submit', block, true);
+        if (deleteGuards.get(avatar) === release) deleteGuards.delete(avatar);
+    };
+    const timer = setTimeout(release, 6000);
+    deleteGuards.set(avatar, release);
+    btn?.addEventListener('click', block, true);
+    form?.addEventListener('submit', block, true);
+    return release;
 }
 
 export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteWorld = '' } = {}) {
     if (!avatar) throw new Error('无效的角色头像标识');
-    const c = ctx();
     const { stScript: sc } = await loadStCore();
+    const c = ctx();
     const targetChar = (c.characters || []).find(ch => ch?.avatar === avatar) || null;
     const prevAvatar = !c.groupId && c.characterId !== undefined && c.characterId !== null
         ? (c.characters?.[c.characterId]?.avatar || null)
         : null;
     const isActive = !!prevAvatar && prevAvatar === avatar;
 
-    // Register avatar in ghost-save guard BEFORE deleting (ST's debounce() has no .cancel(),
-    // and jQuery $.ajax / .trigger('click') bypasses native capture listeners).
-    ensureDeletedAvatarAjaxGuard();
-    deletedAvatars.set(avatar, Date.now() + 6000);
-    try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
-
+    if (!targetChar || !shellApi) throw new Error('角色列表已变化，请刷新后重试');
+    const releaseGhostGuard = guardDeletedAvatar(avatar);
     const pole = document.getElementById('avatar_url_pole');
     const panelEl = document.getElementById(INSP_ID);
     const hadPole = pole && pole.value === avatar;
+    const wasEditing = panelEl?.dataset?.menuType === 'character_edit';
     if (hadPole) {
+        try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* optional */ }
         pole.value = '';
         if (panelEl?.dataset?.menuType === 'character_edit') panelEl.dataset.menuType = 'characters';
     }
-
-    const createBtn = document.getElementById('create_button');
-    const createForm = document.getElementById('form_create');
-    const blockGhostSave = e => {
-        const poleVal = document.getElementById('avatar_url_pole')?.value;
-        if (poleVal === avatar || (!poleVal && hadPole)) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-        }
-    };
-    const releaseGhostGuard = () => {
-        createBtn?.removeEventListener('click', blockGhostSave, true);
-        createForm?.removeEventListener('submit', blockGhostSave, true);
-    };
-    createBtn?.addEventListener('click', blockGhostSave, true);
-    createForm?.addEventListener('submit', blockGhostSave, true);
-    setTimeout(releaseGhostGuard, 6000);
 
     if (isActive) {
         try {
@@ -591,27 +612,32 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
 
     // Use `/api/characters/delete` directly instead of ST's `deleteCharacter()` so ST never
     // kicks the user out of the current chat / Hub into the fake "SillyTavern System 👻" chat.
-    const res = await fetch('/api/characters/delete', {
-        method: 'POST',
-        headers: c.getRequestHeaders(),
-        body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
-    });
-    if (!res.ok) {
-        // Guard against duplicate/already-deleted responses where the card is already gone
-        if (res.status !== 404) {
-            deletedAvatars.delete(avatar);
-            if (hadPole && pole) pole.value = avatar;
-            releaseGhostGuard();
-            throw new Error(`HTTP ${res.status}`);
+    let deleted = false;
+    try {
+        if (!shellApi) throw new Error('已停用 SlateTavern UI');
+        const res = await fetch('/api/characters/delete', {
+            method: 'POST',
+            headers: c.getRequestHeaders(),
+            body: JSON.stringify({ avatar_url: avatar, delete_chats: !!deleteChats }),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        deleted = res.ok;
+    } catch (err) {
+        releaseGhostGuard();
+        if (hadPole && !pole.value && (!panelEl || panelEl.dataset.menuType === 'characters')) {
+            pole.value = avatar;
+            if (wasEditing) panelEl.dataset.menuType = 'character_edit';
         }
+        throw err;
     }
 
-    // From this point on, the character is deleted on the server; post-delete UI sync
-    // must NEVER throw a false "删除失败" error.
-    try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
+    let refreshed = false;
     try {
-        if (typeof sc.getCharacters === 'function') await sc.getCharacters();
-        else if (typeof c.getCharacters === 'function') await c.getCharacters();
+        const provider = typeof sc.getCharacters === 'function' ? sc : c;
+        if (typeof provider.getCharacters === 'function') {
+            const result = await provider.getCharacters();
+            refreshed = result !== false && Array.isArray(ctx().characters) && charIndex(avatar) < 0;
+        }
     } catch (err) {
         console.warn('[SlateTavern] post-delete getCharacters failed (non-fatal):', err);
     }
@@ -633,15 +659,8 @@ export async function deleteCharacterEntry(avatar, { deleteChats = true, deleteW
         }
     } catch { /* non-fatal */ }
 
-    if (deleteWorld) {
-        try {
-            await deleteWorldbookEntry(deleteWorld);
-        } catch (err) {
-            console.warn('[SlateTavern] failed to delete bound worldbook', deleteWorld, err);
-            toast('warning', `角色已删除，但世界书「${deleteWorld}」删除失败`);
-        }
-    }
-    try { sc.saveCharacterDebounced?.cancel?.(); } catch { /* ignore */ }
+    const worldDeleted = !!deleteWorld && deleted && refreshed && await removeUnusedWorld(deleteWorld);
+    return { deleted, refreshed, worldDeleted };
 }
 
 export async function deleteGroupEntry(groupId) {

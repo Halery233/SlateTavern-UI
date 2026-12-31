@@ -9,7 +9,7 @@ import { buildTagIndex, getCharTags, getAllTagsWithCounts, openTagPicker, openTa
 import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
-    deleteGroupEntry, inspectCharacterWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
+    deleteGroupEntry, inspectCharacterWorld, removeUnusedWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
     modCombo, isTauri, isCompact, isPhone, uiZoom, avatarColor, initials, flag,
 } from './util.js';
 
@@ -54,6 +54,9 @@ let filterUntaggedOnly = false;
 let unsubTags = null;
 let tagFitRo = null;
 let tagFitRaf = 0;
+let endResize = null;
+let charRows = new Map();
+const byName = new Intl.Collator('zh-CN');
 let batchKind = ''; // '' | 'chats' | 'chars'
 let batchSelected = new Set();
 let batchDeleting = false;
@@ -172,16 +175,32 @@ export function mount(shell, api) {
     resizer.addEventListener('pointerdown', e => {
         if (isCompact() || e.button !== 0) return;
         e.preventDefault();
+        endResize?.();
         document.body.setAttribute('data-stx-resizing', '');
         const z = uiZoom();
         const railW = rail.offsetWidth || 48;
-        const onMove = ev => setNavWidth(ev.clientX / z - railW);
-        const onUp = () => {
+        let frame = 0;
+        let width = null;
+        const onMove = ev => {
+            if (ev.pointerId !== e.pointerId) return;
+            width = ev.clientX / z - railW;
+            if (!frame) frame = requestAnimationFrame(() => {
+                frame = 0;
+                setNavWidth(width, false);
+            });
+        };
+        const onUp = ev => {
+            if (ev && ev.pointerId !== e.pointerId) return;
+            cancelAnimationFrame(frame);
+            if (width !== null) setNavWidth(width);
+            endResize = null;
             document.body.removeAttribute('data-stx-resizing');
+            scheduleFitRowTags();
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
         };
+        endResize = onUp;
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', onUp);
@@ -252,7 +271,7 @@ export function mount(shell, api) {
         }
     }, { passive: false });
 
-    unsubTags = onTagsChanged(() => { if (root) render(true); });
+    unsubTags = onTagsChanged(() => { if (root?.dataset.segment === 'chars') render(); });
     if ('ResizeObserver' in window) {
         tagFitRo = new ResizeObserver(() => scheduleFitRowTags());
         tagFitRo.observe(list);
@@ -263,6 +282,9 @@ export function mount(shell, api) {
 }
 
 export function unmount() {
+    endResize?.();
+    ++loadSeq;
+    charRows.clear();
     if (tagFitRaf) cancelAnimationFrame(tagFitRaf);
     tagFitRaf = 0;
     tagFitRo?.disconnect();
@@ -319,6 +341,7 @@ export function setSegment(seg, silent = false) {
     if (!root) return;
     if (!SECTIONS[seg]) seg = 'chats';
     const changed = root.dataset.segment !== seg;
+    if (!changed && silent && !dirty) return;
     if (changed && batchKind) exitBatchMode(false);
     root.dataset.segment = seg;
     root.querySelector('.stx-side-heading').textContent = SECTIONS[seg].title;
@@ -328,7 +351,7 @@ export function setSegment(seg, silent = false) {
         b.setAttribute('aria-selected', String(active));
     }
     if (!silent) local.set('seg', seg);
-    render(true);
+    render();
     if (changed && !silent) {
         const listEl = root.querySelector('.stx-side-list');
         if (listEl && typeof listEl.animate === 'function' && !document.body.classList.contains('reduced-motion')) {
@@ -447,6 +470,7 @@ function toggleBatchSelectAll() {
 
 async function runBatchDelete() {
     if (batchDeleting || !batchKind || !batchSelected.size) return;
+    const owner = root;
     const kind = batchKind;
     const keys = [...batchSelected];
 
@@ -466,6 +490,7 @@ async function runBatchDelete() {
         let fail = 0;
         try {
             for (const entry of targets) {
+                if (root !== owner) break;
                 try {
                     await deleteEntry(entry);
                     done++;
@@ -475,6 +500,7 @@ async function runBatchDelete() {
                 }
             }
         } finally {
+            if (root !== owner) return;
             batchDeleting = false;
             exitBatchMode(false);
             toast(fail ? 'warning' : 'info', fail
@@ -489,7 +515,7 @@ async function runBatchDelete() {
         const c = ctx();
         const allChars = (c.characters || []).filter(Boolean);
         const delSet = new Set(keys);
-        const targets = allChars.filter(ch => delSet.has(ch.avatar));
+        const targets = allChars.filter(ch => delSet.has(ch.avatar)).map(ch => ch.avatar);
         if (!targets.length) { exitBatchMode(); return; }
 
         // Only offer deleting worldbooks that are NOT used by any remaining (non-deleted) character
@@ -500,9 +526,9 @@ async function runBatchDelete() {
                 .filter(Boolean),
         );
         const exclusiveWorlds = new Set();
-        for (const ch of targets) {
-            const info = inspectCharacterWorld(ch);
-            if (info.world && !keptWorlds.has(info.world)) exclusiveWorlds.add(info.world);
+        for (const ch of allChars) {
+            const world = String(ch.data?.extensions?.world || '').trim();
+            if (world && !keptWorlds.has(world)) exclusiveWorlds.add(world);
         }
 
         const checkboxes = [
@@ -511,8 +537,8 @@ async function runBatchDelete() {
         if (exclusiveWorlds.size > 0) {
             checkboxes.push({
                 id: 'world',
-                label: `同时删除独享的绑定世界书（共 ${exclusiveWorlds.size} 本）`,
-                checked: true,
+                label: '同时删除绑定世界书（最多 ' + exclusiveWorlds.size + ' 本，无法核对未打开的聊天）',
+                checked: false,
             });
         }
 
@@ -527,31 +553,41 @@ async function runBatchDelete() {
 
         const deleteChats = !!res.checks?.chats;
         const deleteWorlds = !!res.checks?.world;
-        const deletedWorlds = new Set();
+        let booksRemoved = 0;
+        let canRemoveBooks = deleteWorlds;
         batchDeleting = true;
         syncBatchBar();
         let done = 0;
         let fail = 0;
         try {
-            for (const ch of targets) {
-                const w = String(ch.data?.extensions?.world || '').trim();
-                const delW = deleteWorlds && w && exclusiveWorlds.has(w) && !deletedWorlds.has(w) ? w : '';
+            for (const avatar of targets) {
+                if (root !== owner) break;
                 try {
-                    await deleteCharacterEntry(ch.avatar, { deleteChats, deleteWorld: delW });
-                    if (delW) deletedWorlds.add(delW);
+                    const result = await deleteCharacterEntry(avatar, { deleteChats });
+                    if (!result.deleted || !result.refreshed) canRemoveBooks = false;
                     done++;
                 } catch (err) {
-                    console.warn('[SlateTavern] batch delete char failed:', ch.avatar, err);
+                    console.warn('[SlateTavern] batch delete char failed:', avatar, err);
                     fail++;
                 }
             }
+            // Recheck references only after the entire batch has succeeded.
+            if (!fail && canRemoveBooks) {
+                for (const book of exclusiveWorlds) {
+                    if (root !== owner) break;
+                    if (await removeUnusedWorld(book)) booksRemoved++;
+                }
+            }
         } finally {
+            if (root !== owner) return;
             batchDeleting = false;
             exitBatchMode(false);
-            const wNote = deletedWorlds.size ? `及 ${deletedWorlds.size} 本世界书` : '';
-            toast(fail ? 'warning' : 'info', fail
-                ? `已删除 ${done} 张角色卡${wNote}，${fail} 张失败`
-                : `已删除 ${done} 张角色卡${wNote}`);
+            const kept = deleteWorlds ? exclusiveWorlds.size - booksRemoved : 0;
+            const summary = ['已删除 ' + done + ' 张角色卡'];
+            if (fail) summary.push(fail + ' 张失败');
+            if (booksRemoved) summary.push('已删除 ' + booksRemoved + ' 本世界书');
+            if (kept) summary.push(kept + ' 本世界书未删除，请检查引用或稍后重试');
+            toast(fail || kept ? 'warning' : 'info', summary.join('，'));
             try { render(true); } catch { /* non-fatal */ }
             refresh({ hold: false, force: true }).catch(() => {});
         }
@@ -596,7 +632,7 @@ function applyData({ list, failed }) {
     recent = list;
     loadFailed = failed;
     loaded = true;
-    render();
+    if (root.dataset.segment === 'chats') render();
     root.dispatchEvent(new CustomEvent('stx-recent', { bubbles: true }));
 }
 
@@ -700,16 +736,16 @@ export function render(force = false) {
     const frag = document.createDocumentFragment();
 
     if (seg === 'chats') renderChats(frag);
-    else if (seg === 'chars') renderChars(frag);
+    else if (seg === 'chars') return renderChars(listEl, frag);
     else renderGroups(frag);
 
+    charRows.clear();
     listEl.replaceChildren(frag);
     syncBatchBar();
-    if (seg === 'chars') scheduleFitRowTags();
 }
 
 function scheduleFitRowTags() {
-    if (tagFitRaf || !root) return;
+    if (tagFitRaf || !root || endResize) return;
     tagFitRaf = requestAnimationFrame(() => {
         tagFitRaf = 0;
         fitRowTags();
@@ -845,7 +881,7 @@ function renderChats(frag) {
     }
 }
 
-function renderChars(frag) {
+function renderChars(listEl, frag) {
     const c = ctx();
     const tagIndex = buildTagIndex();
     const hasTagFilter = filterFavOnly || filterUntaggedOnly || selectedTagIds.size > 0;
@@ -872,6 +908,9 @@ function renderChars(frag) {
 
     if (!chars.length && !phoneGroups.length) {
         frag.append(h('div', 'stx-empty-note', hasTagFilter ? '没有匹配的角色' : '还没有角色卡'));
+        charRows.clear();
+        listEl.replaceChildren(frag);
+        syncBatchBar();
         return;
     }
 
@@ -888,14 +927,28 @@ function renderChars(frag) {
         const fa = a.isFav ? 1 : 0;
         const fb = b.isFav ? 1 : 0;
         if (fa !== fb) return fb - fa;
-        return String(a.ch.name || '').localeCompare(String(b.ch.name || ''), 'zh-CN');
+        return byName.compare(a.ch.name || '', b.ch.name || '');
     });
 
+    // Keep unchanged rows attached, preserving focus, decoded images and fitted tags.
+    const nextRows = new Map();
+    const rows = [...frag.children];
+    const inBatch = batchKind === 'chars';
+    let needsFit = false;
     for (const { ch, idx, tags, isFav } of chars) {
-        const row = h('div', 'stx-row');
-        const inBatch = batchKind === 'chars';
         const checked = inBatch && batchSelected.has(ch.avatar);
-        if (!inBatch && !c.groupId && c.characterId !== undefined && c.characterId !== null && String(c.characterId) === String(idx)) row.classList.add('is-active');
+        const active = !inBatch && !c.groupId && c.characterId != null && String(c.characterId) === String(idx);
+        const old = charRows.get(ch.avatar);
+        const signature = JSON.stringify([idx, ch.name, isFav, ...tags.map(t => t.name)]);
+        if (!inBatch && old?.signature === signature && old.row.parentNode === listEl) {
+            old.row.classList.toggle('is-active', active);
+            nextRows.set(ch.avatar, old);
+            rows.push(old.row);
+            continue;
+        }
+        const row = h('div', 'stx-row');
+        if (!inBatch && ch.avatar) nextRows.set(ch.avatar, { row, signature });
+        if (active) row.classList.add('is-active');
         if (checked) row.classList.add('is-batch-selected');
         row.dataset.kind = 'char';
         row.dataset.idx = String(idx);
@@ -917,6 +970,7 @@ function renderChars(frag) {
         body.append(top);
 
         if (tags.length) {
+            needsFit = true;
             const tagRow = h('div', 'stx-row-tags');
             tagRow.title = tags.map(t => t.name).join(' · ');
             for (const t of tags) {
@@ -937,8 +991,27 @@ function renderChars(frag) {
             row.append(ck);
         }
         row.append(avWrap, body, more);
-        frag.append(row);
+        rows.push(row);
     }
+
+    if (!charRows.size || !nextRows.size) {
+        for (const row of rows) frag.append(row);
+        listEl.replaceChildren(frag);
+    } else {
+        const keep = new Set(rows);
+        for (let item = listEl.firstElementChild, next; item; item = next) {
+            next = item.nextElementSibling;
+            if (!keep.has(item)) item.remove();
+        }
+        let cursor = listEl.firstElementChild;
+        for (const row of rows) {
+            if (row !== cursor) listEl.insertBefore(row, cursor);
+            else cursor = cursor.nextElementSibling;
+        }
+    }
+    charRows = nextRows;
+    syncBatchBar();
+    if (needsFit) scheduleFitRowTags();
 }
 
 function renderGroups(frag, inline = false) {
@@ -1077,13 +1150,11 @@ function openCharContextMenu(anchor, idx) {
                 const checkboxes = [
                     { id: 'chats', label: '同时删除该角色的所有聊天记录', checked: true },
                 ];
-                if (world) {
+                if (world && !shared) {
                     checkboxes.push({
                         id: 'world',
-                        label: shared
-                            ? `同时删除绑定的世界书「${world}」（其他角色也在使用）`
-                            : `同时删除绑定的世界书「${world}」`,
-                        checked: !shared,
+                        label: `同时删除绑定世界书「${world}」（无法核对未打开的聊天）`,
+                        checked: false,
                     });
                 }
                 const res = await confirmDialog({
@@ -1095,8 +1166,9 @@ function openCharContextMenu(anchor, idx) {
                 });
                 if (!res.confirmed) return;
                 const deleteWorld = world && res.checks?.world ? world : '';
+                let result;
                 try {
-                    await deleteCharacterEntry(ch.avatar, {
+                    result = await deleteCharacterEntry(ch.avatar, {
                         deleteChats: !!res.checks?.chats,
                         deleteWorld,
                     });
@@ -1104,7 +1176,8 @@ function openCharContextMenu(anchor, idx) {
                     toast('error', `删除失败：${err?.message || err}`);
                     return;
                 }
-                toast('info', deleteWorld
+                if (deleteWorld && !result.worldDeleted) toast('warning', '世界书未删除，请检查引用或稍后重试');
+                toast('info', result.worldDeleted
                     ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
                     : `已删除角色「${ch.name || '未命名角色'}」`);
                 try { render(true); } catch { /* non-fatal */ }

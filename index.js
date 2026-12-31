@@ -66,7 +66,7 @@ function mountBootCurtain() {
 function clearBootCurtain() {
     clearTimeout(bootTimer);
     bootTimer = 0;
-    document.body?.classList.add('stx-shell-ready');
+    document.body?.classList.toggle('stx-shell-ready', !!shellMod?.isOn());
     if (bootCurtain) {
         bootCurtain.remove();
         bootCurtain = null;
@@ -75,9 +75,13 @@ function clearBootCurtain() {
     }
 }
 
+const pendingCss = new WeakMap();
+let syncId = 0;
+
 function injectStylesheet({ rel, media }, wait = false, beforeEl = null) {
     const id = 'stx-css-' + rel.replace(/[^a-z0-9]/gi, '-');
-    if (document.getElementById(id)) return null;
+    const existing = document.getElementById(id);
+    if (existing) return pendingCss.get(existing) || null;
     const link = document.createElement('link');
     link.id = id;
     link.rel = 'stylesheet';
@@ -92,6 +96,7 @@ function injectStylesheet({ rel, media }, wait = false, beforeEl = null) {
             link.addEventListener('error', finish, { once: true });
             setTimeout(finish, 420);
         });
+        pendingCss.set(link, p);
     }
     link.href = new URL(`${rel}?v=${VERSION}`, BASE_URL).href;
     if (beforeEl?.parentNode) beforeEl.before(link);
@@ -114,7 +119,10 @@ function loadDeferredStyles() {
     // Always insert 04/06/07 BEFORE 08-mobile.css so mobile overrides stay last in cascade order!
     const mobileAnchor = document.getElementById('stx-css-styles-08-mobile-css');
     for (const item of DEFERRED_STYLESHEETS) {
-        injectStylesheet(item, false, mobileAnchor);
+        const before = item.rel.startsWith('styles/04-')
+            ? document.getElementById('stx-css-styles-05-complex-pages-css') || mobileAnchor
+            : mobileAnchor;
+        injectStylesheet(item, false, before);
     }
 }
 
@@ -122,26 +130,29 @@ function loadDeferredStyles() {
 mountBootCurtain();
 
 async function syncShell() {
+    const id = ++syncId;
     const want = !isClassicOverride() && isShellEnabledInSettings();
     if (want) {
         const cssReady = ensureCriticalStylesLoaded();
         try {
             shellMod ??= await import(`./shell/index.js?v=${VERSION}`);
             await cssReady;
-            if (!isClassicOverride() && isShellEnabledInSettings()) {
+            if (id === syncId && !isClassicOverride() && isShellEnabledInSettings()) {
                 await shellMod.enable({ appReady });
             }
         } catch (err) {
             console.error('[SlateTavern] failed to load shell:', err);
         } finally {
             requestAnimationFrame(() => {
+                if (id !== syncId) return;
                 clearBootCurtain();
-                loadDeferredStyles();
+                if (shellMod?.isOn()) loadDeferredStyles();
             });
         }
     } else {
         clearBootCurtain();
         shellMod?.disable?.({ reload: false });
+        document.querySelectorAll('link[data-stx-style="1"]').forEach(link => link.remove());
     }
 }
 

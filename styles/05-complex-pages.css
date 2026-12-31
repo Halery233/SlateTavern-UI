@@ -1581,7 +1581,7 @@ html body.stx-shell .stx-api-btn:hover {
 html body.stx-shell .stx-api-btn.is-primary {
     background: var(--stx-accent);
     border-color: var(--stx-accent);
-    color: #ffffff;
+    color: var(--stx-text-on-accent);
     padding: 0 14px;
 }
 html body.stx-shell .stx-api-btn.is-primary:hover {
@@ -2390,7 +2390,7 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content > [data-stx-us-hidden="1"] {
     display: none !important;
 }
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [data-stx-us-match="0"] {
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content [data-stx-us-match="0"] {
     display: none !important;
 }
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="search"] #user-settings-block-content h4,

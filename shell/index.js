@@ -2,8 +2,8 @@
 
 import { local, appearance, applyAppearance, clearAppearance, importStPinsOnce } from './store.js';
 import {
-    ctx, h, flag, loadStCore, setShellApi, toggleDrawer, setComplexPagesCss, prewarmComplexPagesCss,
-    ensureSettingsMounted, SET_PANELS, INSP_ID, isCompact, isPhone, getSettings, getInspector, toast,
+    ctx, h, flag, loadStCore, setShellApi, clearDeleteGuards, setComplexPagesCss, prewarmComplexPagesCss,
+    ensureSettingsMounted, INSP_ID, isCompact, isPhone, uiZoom, setInspector, getSettings, toast,
 } from './util.js';
 import { getLoaded, loadMod } from './lazy.js';
 import { closeMenu } from './menu.js';
@@ -31,6 +31,7 @@ let decorateTimer = 0;
 let decorateFull = false;
 let compactMq = null;
 let onCompactChange = null;
+let phoneMq = null;
 
 export const isOn = () => on;
 
@@ -51,6 +52,7 @@ function later(fn, ms) {
 
 const debounced = (fn, ms) => {
     let t;
+    observers.push({ disconnect: () => clearTimeout(t) });
     return () => {
         clearTimeout(t);
         t = setTimeout(() => { if (on) safe(fn)(); }, ms);
@@ -73,9 +75,35 @@ function handleError(e) {
     console.error('[SlateTavern] runtime error:', e);
 }
 
+// Reserve 220 CSS pixels for the composer after the rail, frame and inspector.
+// A temporary collapse must not overwrite the user's preferred desktop state.
+let autoCollapsed = false;
+function panelsCrowded() {
+    const nav = parseFloat(document.body.style.getPropertyValue('--stx-nav-w')) || 248;
+    return window.innerWidth / uiZoom() < 66 + nav + 356 + 220;
+}
+
+function fitDesktopPanels() {
+    if (!on || isCompact()) return;
+    if (flag.has('stx-insp-open') && panelsCrowded()) {
+        if (!flag.has('stx-side-collapsed')) {
+            autoCollapsed = true;
+            flag.set('stx-side-collapsed', true);
+        }
+    } else if (autoCollapsed) {
+        autoCollapsed = false;
+        flag.set('stx-side-collapsed', false);
+        sidebar.flushIfDirty();
+    }
+}
+
 const api = {
     setCollapsed(v) {
         const next = !!v;
+        autoCollapsed = false;
+        if (!next && !isCompact() && flag.has('stx-insp-open') && panelsCrowded()) {
+            setInspector(false, { persist: false }).catch(handleError);
+        }
         flag.set('stx-side-collapsed', next);
         if (!isCompact()) local.set('sidebar', next ? 'collapsed' : 'open');
         if (!next) sidebar.flushIfDirty();
@@ -112,8 +140,10 @@ function scheduleDecorate(full = true) {
     if (flag.has('stx-generating')) {
         decorateTimer = setTimeout(safe(() => {
             decorateTimer = 0;
-            decorateFull = false;
-            reading.decorateLast();
+            if (decorateFull && !flag.has('stx-generating')) {
+                decorateFull = false;
+                reading.decorate();
+            } else reading.decorateLast();
         }), 220);
         return;
     }
@@ -126,14 +156,23 @@ function scheduleDecorate(full = true) {
     }));
 }
 
-async function alignPanels() {
-    for (const el of document.querySelectorAll('#top-settings-holder .drawer-content.openDrawer')) {
-        if (el.id) await toggleDrawer(el.id, false);
-    }
-    flag.set('stx-insp-open', false);
-    header.syncInspectorButton(false);
-    if (!getSettings()?.isOpen?.()) setComplexPagesCss(false);
-    watchDrawers();
+function onPhoneChange() {
+    if (!on) return;
+    applyAppearance();
+    if (flag.has('stx-welcome') && isPhone()) mobileDock.syncWelcomeState(true);
+    sidebar.render();
+}
+
+function enhanceDrawer(el) {
+    const name = { WorldInfo: 'worldbook', 'left-nav-panel': 'prompt',
+        rm_api_block: 'api', 'user-settings-block': 'user-settings' }[el.id];
+    const owner = shell;
+    const active = () => on && owner === shell && el.classList.contains('openDrawer');
+    if (name) loadMod(name).then(m => { if (active()) m.ensureMounted(); }).catch(handleError);
+    if (getSettings()) getSettings().syncDrawerState(el.id, true);
+    else ensureSettingsMounted().then(s => {
+        if (active()) s?.syncDrawerState?.(el.id, true);
+    }).catch(handleError);
 }
 
 function watchDrawers() {
@@ -151,17 +190,13 @@ function watchDrawers() {
             if (el.id === INSP_ID) {
                 if (!nowOpen && !isCompact() && getSettings()?.isNavigating?.()) continue;
                 flag.set('stx-insp-open', nowOpen);
+                fitDesktopPanels();
                 header.syncInspectorButton(nowOpen);
                 inspector.sync();
             } else if (el.id) {
                 if (nowOpen) {
                     setComplexPagesCss(true);
-                    if (el.id === 'WorldInfo') loadMod('worldbook').then(m => m.ensureMounted()).catch(() => {});
-                    if (el.id === 'left-nav-panel') loadMod('prompt').then(m => m.ensureMounted()).catch(() => {});
-                    if (el.id === 'rm_api_block') loadMod('api').then(m => { m.ensureMounted(); m.sync(); }).catch(() => {});
-                    if (el.id === 'user-settings-block') loadMod('user-settings').then(m => m.ensureMounted()).catch(() => {});
-                    if (getSettings()) getSettings().syncDrawerState(el.id, true);
-                    else ensureSettingsMounted().then(s => s?.syncDrawerState?.(el.id, true)).catch(() => {});
+                    enhanceDrawer(el);
                 } else {
                     getSettings()?.syncDrawerState?.(el.id, false);
                 }
@@ -203,10 +238,15 @@ export async function enable({ appReady = false } = {}) {
         compactMq = window.matchMedia('(max-width: 960px)');
         onCompactChange = e => {
             if (!on) return;
-            if (e.matches) flag.set('stx-side-collapsed', true);
-            else flag.set('stx-side-collapsed', local.get('sidebar') === 'collapsed');
+            autoCollapsed = false;
+            const collapse = e.matches || local.get('sidebar') === 'collapsed';
+            flag.set('stx-side-collapsed', collapse);
+            fitDesktopPanels();
+            if (!flag.has('stx-side-collapsed')) sidebar.flushIfDirty();
         };
         compactMq.addEventListener?.('change', onCompactChange);
+        phoneMq = window.matchMedia('(max-width: 640px)');
+        phoneMq.addEventListener?.('change', onPhoneChange);
 
         shell = h('div');
         shell.id = 'stx-shell';
@@ -222,14 +262,21 @@ export async function enable({ appReady = false } = {}) {
         gestures.mount(api);
         reading.mount();
         compat.mount();
-        // Lazy-load heavy Settings & subpage enhancers ONLY when their drawer actually opens
-        const anySettingsDrawerOpen = !!document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)');
-        setComplexPagesCss(anySettingsDrawerOpen);
-        if (anySettingsDrawerOpen) ensureSettingsMounted().catch(() => {});
-        if (document.getElementById('WorldInfo')?.classList.contains('openDrawer')) loadMod('worldbook').then(m => m.ensureMounted()).catch(() => {});
-        if (document.getElementById('left-nav-panel')?.classList.contains('openDrawer')) loadMod('prompt').then(m => m.ensureMounted()).catch(() => {});
-        if (document.getElementById('rm_api_block')?.classList.contains('openDrawer')) loadMod('api').then(m => m.ensureMounted()).catch(() => {});
-        if (document.getElementById('user-settings-block')?.classList.contains('openDrawer')) loadMod('user-settings').then(m => m.ensureMounted()).catch(() => {});
+        // Observe before the first interaction. Adopt pre-opened host drawers without
+        // closing panels the user opens while recent chats are still loading.
+        watchDrawers();
+        const initial = document.querySelector('#top-settings-holder .drawer-content.openDrawer:not(#right-nav-panel)');
+        setComplexPagesCss(!!initial);
+        if (initial) enhanceDrawer(initial);
+        if (document.getElementById(INSP_ID)?.classList.contains('openDrawer')) {
+            flag.set('stx-insp-open', true);
+            header.syncInspectorButton(true);
+            inspector.sync();
+        }
+
+        window.addEventListener('resize', fitDesktopPanels);
+        window.addEventListener('stx-nav-width', fitDesktopPanels);
+        fitDesktopPanels();
 
         if (reading.patchTemplate() && document.querySelector('#chat > .mes')) {
             const c = ctx();
@@ -264,10 +311,10 @@ export async function enable({ appReady = false } = {}) {
         for (const t of [
             E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
             E.MAIN_API_CHANGED, E.CONNECTION_PROFILE_LOADED,
-        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); getLoaded('api')?.sync?.(); gestures.suppressStGestures(); }));
+        ]) listen(t, safe(() => { composer.updateModel(); sidebar.updateFooter(); getLoaded('api')?.scheduleSync?.(); }));
 
         for (const t of [E.SETTINGS_LOADED, E.SETTINGS_UPDATED]) {
-            listen(t, safe(() => { applyAppearance(); composer.updateModel(); sidebar.updateFooter(); gestures.suppressStGestures(); }));
+            listen(t, safe(() => { applyAppearance(); composer.updateModel(); sidebar.updateFooter(); }));
         }
 
         for (const t of [E.MESSAGE_SENT, E.GENERATION_ENDED, E.GENERATION_STOPPED, E.IMPERSONATE_READY]) {
@@ -329,7 +376,7 @@ export async function enable({ appReady = false } = {}) {
                     if (!on) return;
                     const curLen = (ctx().characters || []).length;
                     if (curLen !== prevLen) {
-                        sidebar.render(true);
+                        sidebar.render();
                         header.renderWelcome();
                         return;
                     }
@@ -355,21 +402,22 @@ let readyDone = false;
 async function onReady() {
     if (!on || readyDone) return;
     readyDone = true;
+    const owner = shell;
     await loadStCore();
+    if (!on || owner !== shell) return;
     await importStPinsOnce();
-    gestures.suppressStGestures();
+    if (!on || owner !== shell) return;
     sidebar.updateFooter();
     header.updateTitle();
     composer.updateModel();
     reading.decorate();
     updateWelcome();
-    await sidebar.refresh();
-    later(alignPanels, 550);
+    sidebar.refresh().catch(handleError);
     // Quietly prewarm Settings, sub-page modules & complex-pages CSS right after first paint
     // so cold boot stays fast while clicking ANY Settings sub-page is 100% instant (zero white flash).
     later(() => {
         const warm = () => {
-            if (!on) return;
+            if (!on || owner !== shell) return;
             prewarmComplexPagesCss();
             ensureSettingsMounted().catch(() => {});
             for (const name of ['worldbook', 'api', 'user-settings', 'prompt']) {
@@ -388,6 +436,9 @@ export function disable({ reload = true } = {}) {
     if (!on) return;
     on = false;
     readyDone = false;
+    autoCollapsed = false;
+    window.removeEventListener('resize', fitDesktopPanels);
+    window.removeEventListener('stx-nav-width', fitDesktopPanels);
 
     const { eventSource } = ctx();
     for (const [t, fn] of listeners) {
@@ -403,8 +454,12 @@ export function disable({ reload = true } = {}) {
     if (decorateTimer) clearTimeout(decorateTimer);
     decorateTimer = 0;
     if (compactMq && onCompactChange) compactMq.removeEventListener?.('change', onCompactChange);
-    compactMq = onCompactChange = null;
+    phoneMq?.removeEventListener?.('change', onPhoneChange);
+    phoneMq = compactMq = onCompactChange = null;
+    decorateFull = false;
+    clearDeleteGuards();
 
+    try { getLoaded('color-picker')?.closeColorPicker(); } catch { /* ignore */ }
     try { closeDialog(); } catch { /* ignore */ }
     try { closeMenu(); } catch { /* ignore */ }
     try { keys.unmount(); } catch { /* ignore */ }
@@ -433,7 +488,7 @@ export function disable({ reload = true } = {}) {
         if (n.id !== 'stx-native-ext-card') n.remove();
     });
     document.documentElement.classList.remove('stx-html');
-    document.body.classList.remove('stx-shell');
+    document.body.classList.remove('stx-shell', 'stx-shell-ready');
     for (const f of BODY_FLAGS) flag.set(f, false);
 
     // Sync checkbox inside ST's native Extensions settings card if present

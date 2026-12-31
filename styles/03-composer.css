@@ -32,8 +32,25 @@ html body.stx-shell[data-stx-wallpaper="show"]:not(#_):not(#__) #form_sheld {
     background: transparent !important;
 }
 
-html body.stx-shell:not(#_):not(#__) #send_form:not([style*="display: none"]) {
-    display: flex !important;
+/* Keep an unobstructed composer between the two floating desktop panels. */
+@media (min-width: 961px) {
+    html body.stx-shell:not([data-stx-side-collapsed]) #form_sheld {
+        --stx-composer-left: var(--stx-nav-w);
+    }
+    html body.stx-shell[data-stx-insp-open] #form_sheld {
+        --stx-composer-right: var(--stx-insp-w);
+    }
+    html body.stx-shell:not(#_):not(#__) #form_sheld {
+        --stx-composer-space: calc(100% - var(--stx-composer-left, 0px) - var(--stx-composer-right, 0px));
+        width: min(var(--stx-read-width), var(--stx-composer-space)) !important;
+        left: clamp(var(--stx-composer-left, 0px), (100% - var(--stx-read-width)) / 2,
+            100% - var(--stx-composer-right, 0px) - min(var(--stx-read-width), var(--stx-composer-space))) !important;
+        right: auto !important;
+    }
+}
+
+html body.stx-shell:not(#_):not(#__) #send_form:not([hidden]):not(.displayNone) {
+    display: flex;
     flex-direction: column !important;
     gap: 8px !important;
     background: transparent !important;

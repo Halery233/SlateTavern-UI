@@ -19,7 +19,7 @@ html.stx-html {
 
 /* Bundled @font-face declarations are registered on-demand by shell/store.js
    for only the font families actually referenced by the active UI/Reading stack
-   (avoids registering 10.4 MB SarasaUiSC WOFF2 faces when using system/custom fonts). */
+   (avoids registering SarasaUiSC WOFF2 faces when using system/custom fonts). */
 
 /* ============================================================================
    1. Default Palette: Linear Obsidian Dark (`data-stx-palette="linear"`, dark)
@@ -79,7 +79,7 @@ html body.stx-shell {
     /* Text Hierarchy */
     --stx-text-1: #ededf0;
     --stx-text-2: #a0a4b0;
-    --stx-text-3: #6c707d;
+    --stx-text-3: #898e9d;
     --stx-text-4: #4b4f5a;
     --stx-text-on-accent: #ffffff;
 
@@ -188,7 +188,7 @@ html body.stx-shell[data-stx-scheme="light"] {
 
     --stx-text-1: #14161c;           /* Deep charcoal ink (WCAG AAA) */
     --stx-text-2: #464c5c;           /* Clear dark slate secondary */
-    --stx-text-3: #6c7282;           /* Legible muted meta */
+    --stx-text-3: #606576;           /* Legible muted meta */
     --stx-text-4: #99a0b0;
 
     --stx-palette-accent: #4f5bd5;
@@ -245,7 +245,7 @@ html body.stx-shell[data-stx-palette="claude"][data-stx-scheme="dark"] {
 
     --stx-text-1: #efeae2;
     --stx-text-2: #aea79c;
-    --stx-text-3: #7d776d;
+    --stx-text-3: #a19a90;
     --stx-text-4: #57524b;
 
     --stx-palette-accent: #d97757;
@@ -278,7 +278,7 @@ html body.stx-shell[data-stx-palette="claude"][data-stx-scheme="light"] {
 
     --stx-text-1: #1f1c18;
     --stx-text-2: #554f46;
-    --stx-text-3: #7d7569;
+    --stx-text-3: #696258;
     --stx-text-4: #a89f92;
 
     --stx-palette-accent: #c45b38;
@@ -326,4 +326,10 @@ html body.stx-shell.reduced-motion {
     --stx-dur-fast: 0ms;
     --stx-dur: 0ms;
     --stx-dur-panel: 0ms;
+}
+
+@supports (color: contrast-color(red)) {
+    html body.stx-shell {
+        --stx-text-on-accent: contrast-color(var(--stx-accent));
+    }
 }

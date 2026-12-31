@@ -14,7 +14,7 @@ import { local } from './store.js';
 import {
     ctx, h, guard, flag, toast, clickSt, INSP_ID, setInspector, restoreInspectorPin, openSettings,
     registerInspector, fmtNum, toDate, getCurrentChatId, isFloatingOpen, getStGroups, getStWorldInfo,
-    inspectCharacterWorld, deleteCharacterEntry, deleteWorldbookEntry,
+    inspectCharacterWorld, deleteCharacterEntry, removeUnusedWorld,
 } from './util.js';
 
 let panel = null;
@@ -28,6 +28,8 @@ let charKey = '';
 let notesTimer = 0;
 let advCleanup = null;
 let ovCleanup = null;
+let updateEvents = null;
+const updateTimers = new Set();
 let unsubTags = null;
 let pendingOverrideTs = 0;
 
@@ -210,6 +212,10 @@ export function unmount() {
     unsubTags = null;
     advCleanup?.();
     advCleanup = null;
+    updateEvents?.abort();
+    updateEvents = null;
+    for (const timer of updateTimers) clearTimeout(timer);
+    updateTimers.clear();
     ovCleanup?.();
     ovCleanup = null;
     pendingOverrideTs = 0;
@@ -529,13 +535,11 @@ function openMoreMenu(anchor) {
                 const checkboxes = [
                     { id: 'chats', label: '同时删除该角色的所有聊天记录', checked: true },
                 ];
-                if (world) {
+                if (world && !shared) {
                     checkboxes.push({
                         id: 'world',
-                        label: shared
-                            ? `同时删除绑定的世界书「${world}」（其他角色也在使用）`
-                            : `同时删除绑定的世界书「${world}」`,
-                        checked: !shared,
+                        label: `同时删除绑定世界书「${world}」（无法核对未打开的聊天）`,
+                        checked: false,
                     });
                 }
                 const res = await confirmDialog({
@@ -547,8 +551,9 @@ function openMoreMenu(anchor) {
                 });
                 if (!res.confirmed) return;
                 const deleteWorld = world && res.checks?.world ? world : '';
+                let result;
                 try {
-                    await deleteCharacterEntry(ch.avatar, {
+                    result = await deleteCharacterEntry(ch.avatar, {
                         deleteChats: !!res.checks?.chats,
                         deleteWorld,
                     });
@@ -556,7 +561,8 @@ function openMoreMenu(anchor) {
                     toast('error', `删除失败：${err?.message || err}`);
                     return;
                 }
-                toast('info', deleteWorld
+                if (deleteWorld && !result.worldDeleted) toast('warning', '世界书未删除，请检查引用或稍后重试');
+                toast('info', result.worldDeleted
                     ? `已删除角色「${ch.name || '未命名角色'}」及绑定的世界书`
                     : `已删除角色「${ch.name || '未命名角色'}」`);
                 setInspector(false).catch(() => {});
@@ -1218,7 +1224,7 @@ function enhanceCharWorldPopup(dlg) {
 }
 
 function enhanceWorldUpdatePopup(dlg) {
-    if (!dlg || dlg.dataset.stxWiUpdMounted === '1') return;
+    if (!updateEvents || !dlg || dlg.dataset.stxWiUpdMounted === '1') return;
     const content = dlg.querySelector('.popup-content');
     const controls = dlg.querySelector('.popup-controls');
     if (!content || !controls) return;
@@ -1249,17 +1255,19 @@ function enhanceWorldUpdatePopup(dlg) {
     const row = h('label', 'stx-wi-upd-del');
     const cb = h('input');
     cb.type = 'checkbox';
-    cb.checked = !shared;
+    cb.checked = false;
+    cb.disabled = shared || !curAvatar;
     const txt = h('span', '', shared
         ? `改用新版时同时删除旧世界书「${oldBook}」（其他角色也在使用）`
-        : `改用新版时同时删除旧世界书「${oldBook}」`);
+        : `改用新版时同时删除旧世界书「${oldBook}」（无法核对未打开的聊天）`);
     row.append(cb, txt);
     content.append(row);
 
     useNewBtn.addEventListener('click', () => {
-        if (!cb.checked) return;
+        if (cb.disabled || !cb.checked) return;
         const avatarAtClick = curAvatar;
-        setTimeout(async () => {
+        const timer = setTimeout(async () => {
+            updateTimers.delete(timer);
             try {
                 const nowCtx = ctx();
                 const ch = avatarAtClick
@@ -1267,15 +1275,18 @@ function enhanceWorldUpdatePopup(dlg) {
                     : nowCtx.characters?.[nowCtx.characterId];
                 const boundNow = String(ch?.data?.extensions?.world || '').trim();
                 // Safety check: only delete oldBook if the card actually switched away from it
-                if (boundNow && boundNow === oldBook) return;
-                await deleteWorldbookEntry(oldBook);
+                if (boundNow !== newBook || !await removeUnusedWorld(oldBook)) {
+                    toast('warning', '旧世界书未删除，请检查引用或稍后重试');
+                    return;
+                }
                 toast('info', `已同时删除旧世界书「${oldBook}」`);
             } catch (err) {
                 console.warn('[SlateTavern] failed to delete old worldbook after card update:', err);
                 toast('warning', `新版已应用，但旧世界书「${oldBook}」删除失败`);
             }
         }, 650);
-    }, { once: true });
+        updateTimers.add(timer);
+    }, { once: true, signal: updateEvents.signal });
 }
 
 function enhancePopupTags(dlg) {
@@ -1301,6 +1312,7 @@ function enhancePopupTags(dlg) {
 }
 
 function scanOverridePopups() {
+    if (!updateEvents) return;
     for (const dlg of document.querySelectorAll('dialog.popup')) {
         if (isOverridePopup(dlg)) enhanceOverridePopup(dlg);
         if (isCharWorldPopup(dlg)) enhanceCharWorldPopup(dlg);
@@ -1309,6 +1321,7 @@ function scanOverridePopups() {
 }
 
 function scheduleEnhancePopup(dlg) {
+    const owner = updateEvents;
     enhanceOverridePopup(dlg);
     enhanceCharWorldPopup(dlg);
     enhancePopupTags(dlg);
@@ -1317,11 +1330,13 @@ function scheduleEnhancePopup(dlg) {
         && !dlg.classList.contains('stx-ext-manage-popup')
         && !dlg.classList.contains('stx-qr-popup')) {
         requestAnimationFrame(() => {
+            if (!owner || owner !== updateEvents || !dlg.isConnected) return;
             enhanceOverridePopup(dlg);
             enhanceCharWorldPopup(dlg);
             enhancePopupTags(dlg);
         });
         setTimeout(() => {
+            if (!owner || owner !== updateEvents || !dlg.isConnected) return;
             enhanceOverridePopup(dlg);
             enhanceCharWorldPopup(dlg);
             enhancePopupTags(dlg);
@@ -1330,6 +1345,7 @@ function scheduleEnhancePopup(dlg) {
 }
 
 function mountOverridePopupObserver() {
+    updateEvents = new AbortController();
     const mo = new MutationObserver(recs => {
         for (const r of recs) {
             for (const n of r.addedNodes) {
@@ -1348,6 +1364,10 @@ function mountOverridePopupObserver() {
 
     ovCleanup = () => {
         mo.disconnect();
+        for (const dlg of document.querySelectorAll('dialog.popup[data-stx-wi-upd-mounted]')) {
+            delete dlg.dataset.stxWiUpdMounted;
+            dlg.querySelector('.stx-wi-upd-del')?.remove();
+        }
         for (const el of document.querySelectorAll('dialog.popup .popup-input[data-stx-ph]')) {
             el.removeAttribute('placeholder');
             delete el.dataset.stxPh;

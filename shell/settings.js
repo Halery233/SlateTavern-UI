@@ -4,7 +4,7 @@
 
 import { icon } from './icons.js';
 import {
-    local, appearance, applyAppearance, setAppearance, setEnabled, getNavWidth, setNavWidth, setUiScale, normalizeHexColor,
+    local, appearance, applyAppearance, setAppearance, setCustomAccent, setEnabled, getNavWidth, setNavWidth, setUiScale, normalizeHexColor,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, AVATAR_SIZES, META_MODES, UI_FONTS, READ_FONTS,
     UI_SCALE, UI_SIZE, READ_SIZE, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
@@ -282,11 +282,11 @@ export function unmount() {
     flag.set('stx-set-switching', false);
     unsubUpdate?.();
     unsubUpdate = null;
-    if (openNow) {
-        openNow = false;
-        flag.set('stx-set-open', false);
-        closeOpenDrawers();
-    }
+    openSeq++;
+    openNow = dockMode = openedFromMenu = false;
+    flag.set('stx-set-open', false);
+    // A kept-alive mobile drawer can still be open after the modal has closed.
+    closeOpenDrawers().catch(() => {});
     setComplexPagesCss(false);
     delete document.body.dataset.stxSetMobileView;
     registerSettings(null);
@@ -369,7 +369,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
             if (targetPage.id === 'wi') {
                 const wb = getLoaded('worldbook');
                 if (wb) wb.ensureMounted();
-                else loadMod('worldbook').then(m => m.ensureMounted());
+                else loadMod('worldbook').then(m => { if (seq === openSeq && openNow) m.ensureMounted(); });
             }
             return;
         }
@@ -474,11 +474,14 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
         b.classList.toggle('is-active', b.dataset.page === page.id);
     }
 
+    const seq = openSeq;
+    const stillCurrent = () => modal && seq === openSeq && currentPageId === page.id;
     const body = modal.querySelector('.stx-set-body');
     const keepInsp = !isCompact() && flag.has('stx-insp-open');
     const inspEl = keepInsp ? document.getElementById(INSP_ID) : null;
     if (inspEl) inspEl.classList.add('pinnedOpen');
     await closeOpenDrawers(page.panel);
+    if (!stillCurrent()) return;
     navigating = true;
     const isSwitchingDrawer = !!page.panel && !dockMode;
     if (isSwitchingDrawer) {
@@ -489,17 +492,16 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
         if (page.panel) {
             body.replaceChildren();
             await toggleDrawer(page.panel, true);
-            if (page.id === 'wi') {
-                const wb = getLoaded('worldbook') || await loadMod('worldbook');
-                wb.ensureMounted();
-                const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? wb.getCurrentContextWorldBook() : '');
-                if (targetBook) wb.selectEditorWorldBook(targetBook);
-            } else if (page.id === 'ai') {
-                (getLoaded('prompt') || await loadMod('prompt')).ensureMounted();
-            } else if (page.id === 'api') {
-                (getLoaded('api') || await loadMod('api')).ensureMounted();
-            } else if (page.id === 'user') {
-                (getLoaded('user-settings') || await loadMod('user-settings')).ensureMounted();
+            if (!stillCurrent()) return;
+            const name = { wi: 'worldbook', ai: 'prompt', api: 'api', user: 'user-settings' }[page.id];
+            if (name) {
+                const mod = getLoaded(name) || await loadMod(name);
+                if (!stillCurrent()) return;
+                mod.ensureMounted();
+                if (page.id === 'wi') {
+                    const targetBook = worldBook || (!dockMode && !flag.has('stx-welcome') ? mod.getCurrentContextWorldBook() : '');
+                    if (targetBook) mod.selectEditorWorldBook(targetBook);
+                }
             }
         } else if (page.id === 'look') {
             renderLookPage(body);
@@ -507,13 +509,13 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
             renderAboutPage(body);
         }
     } finally {
-        if (keepInsp && inspEl && !inspEl.classList.contains('openDrawer')) {
+        if (stillCurrent() && keepInsp && inspEl && !inspEl.classList.contains('openDrawer')) {
             inspEl.classList.add('openDrawer', 'pinnedOpen');
             inspEl.classList.remove('closedDrawer');
             flag.set('stx-insp-open', true);
         }
         navigating = false;
-        if (isSwitchingDrawer) {
+        if (isSwitchingDrawer && modal) {
             const release = () => {
                 clearTimeout(switchTimer);
                 switchTimer = 0;
@@ -892,8 +894,7 @@ function renderLookPage(body) {
             presets: ['#5e6ad2', '#d97757', '#3b82f6', '#10b981', '#e5a00d', '#e5484d', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#8a8f98'],
             allowReset: true,
             onChange: hex => {
-                setAppearance('accentCustom', hex);
-                setAppearance('accent', 'custom');
+                setCustomAccent(hex);
                 customAccentBtn.style.background = hex;
                 customAccentBtn.title = `自定义强调色 (${hex})`;
                 for (const b of swatchGroup?.querySelectorAll('[data-val], [data-accent-custom]') || []) {

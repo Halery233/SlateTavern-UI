@@ -660,13 +660,30 @@ export function mount() {
         ['.delete_entry_button', '删除条目', 'trash'],
     ];
 
-    const syncEntries = () => {
-        for (const [opt] of originalLabels) if (!list.contains(opt)) originalLabels.delete(opt);
-        for (const [entry] of summaries) if (!list.contains(entry)) summaries.delete(entry);
-        for (const [cap] of captions) if (!list.contains(cap)) captions.delete(cap);
-        for (const [entry] of filterCtls) if (!list.contains(entry)) filterCtls.delete(entry);
+    const removeSummary = s => {
+        s.btn.removeEventListener('click', s.onOpen);
+        s.openTitle?.removeEventListener('click', s.onCollapse);
+        s.more.removeEventListener('click', s.onMore);
+        s.btn.remove();
+        s.openTitle?.remove();
+        s.more.remove();
+        for (const lb of s.labels || []) lb.remove();
+    };
+    let stopPin = null;
+    const syncEntries = (only = null) => {
+        const scope = only || list;
+        if (!only) {
+            for (const [opt] of originalLabels) if (!list.contains(opt)) originalLabels.delete(opt);
+            for (const [entry, sum] of summaries) {
+                if (list.contains(entry)) continue;
+                removeSummary(sum);
+                summaries.delete(entry);
+            }
+            for (const [cap] of captions) if (!list.contains(cap)) captions.delete(cap);
+            for (const [entry] of filterCtls) if (!list.contains(entry)) filterCtls.delete(entry);
+        }
 
-        for (const cap of list.querySelectorAll('.WIEntryHeaderTitleMobile')) {
+        for (const cap of scope.querySelectorAll('.WIEntryHeaderTitleMobile')) {
             if (captions.has(cap) || cap.childElementCount) continue;
             const clean = cap.textContent.replace(/\s*[:：]\s*$/, '');
             if (clean !== cap.textContent) {
@@ -675,7 +692,7 @@ export function mount() {
             }
         }
 
-        for (const sel of list.querySelectorAll('select[name="entryStateSelector"]')) {
+        for (const sel of scope.querySelectorAll('select[name="entryStateSelector"]')) {
             for (const opt of sel.options) {
                 const kind = classifyOption(opt);
                 if (!kind) continue;
@@ -687,7 +704,7 @@ export function mount() {
             if (sel.dataset.stxState !== state) sel.dataset.stxState = state;
         }
 
-        for (const entry of list.querySelectorAll('.world_entry')) {
+        for (const entry of only ? [only] : list.querySelectorAll('.world_entry')) {
             const header = entry.querySelector('.wi-card-entry > .inline-drawer > .inline-drawer-header, .inline-drawer > .inline-drawer-header');
             const toggle = header?.querySelector('.inline-drawer-toggle');
             const controls = header?.querySelector('.world_entry_thin_controls');
@@ -700,6 +717,11 @@ export function mount() {
             entry.classList.toggle('stx-wi-entry-open', isOpen);
 
             let sum = summaries.get(entry);
+            if (sum && (sum.toggle !== toggle || !header.contains(sum.btn) || !controls.contains(sum.more))) {
+                removeSummary(sum);
+                summaries.delete(entry);
+                sum = null;
+            }
             if (!sum) {
                 const btn = guard(h('button', 'stx-wi-summary'));
                 btn.type = 'button';
@@ -713,30 +735,29 @@ export function mount() {
                     const scroller = entry.closest('#WorldInfo, .drawer-content') || document.getElementById('WorldInfo');
                     const beforeTop = scroller ? entry.getBoundingClientRect().top : null;
                     toggle.click();
-                    setTimeout(schedule, 80);
-                    setTimeout(schedule, 260);
+                    schedule(entry);
                     if (!scroller || beforeTop === null) return;
 
-                    let userMoved = false;
-                    const stop = () => { userMoved = true; };
+                    stopPin?.();
+                    let frame = 0;
+                    const stop = () => {
+                        cancelAnimationFrame(frame);
+                        scroller.removeEventListener('touchstart', stop);
+                        scroller.removeEventListener('wheel', stop);
+                        stopPin = null;
+                    };
+                    stopPin = stop;
                     scroller.addEventListener('touchstart', stop, { passive: true, once: true });
                     scroller.addEventListener('wheel', stop, { passive: true, once: true });
                     const startAt = performance.now();
                     const pinTop = () => {
-                        if (userMoved || !entry.isConnected) {
-                            scroller.removeEventListener('touchstart', stop);
-                            scroller.removeEventListener('wheel', stop);
-                            return;
-                        }
+                        if (!entry.isConnected || !wi.classList.contains('openDrawer')) return stop();
                         const delta = entry.getBoundingClientRect().top - beforeTop;
                         if (Math.abs(delta) > 1) scroller.scrollTop += delta;
-                        if (performance.now() - startAt < 320) requestAnimationFrame(pinTop);
-                        else {
-                            scroller.removeEventListener('touchstart', stop);
-                            scroller.removeEventListener('wheel', stop);
-                        }
+                        if (performance.now() - startAt < 320) frame = requestAnimationFrame(pinTop);
+                        else stop();
                     };
-                    requestAnimationFrame(pinTop);
+                    frame = requestAnimationFrame(pinTop);
                 };
                 btn.addEventListener('click', onOpen);
 
@@ -748,8 +769,7 @@ export function mount() {
                 const onCollapse = e => {
                     e.stopPropagation();
                     toggle.click();
-                    setTimeout(schedule, 80);
-                    setTimeout(schedule, 260);
+                    schedule(entry);
                 };
                 openTitle.addEventListener('click', onCollapse);
 
@@ -780,7 +800,7 @@ export function mount() {
                                     commentEl.dispatchEvent(new Event('input', { bubbles: true }));
                                     commentEl.dispatchEvent(new Event('change', { bubbles: true }));
                                 }
-                                schedule();
+                                schedule(entry);
                             },
                         },
                         { separator: true },
@@ -800,7 +820,7 @@ export function mount() {
                 ];
                 controls.append(openTitle, more, ...labels);
                 header.append(btn);
-                sum = { btn, title, badge, onOpen, openTitle, openTitleText, onCollapse, more, onMore, labels };
+                sum = { toggle, btn, title, badge, onOpen, openTitle, openTitleText, onCollapse, more, onMore, labels };
                 summaries.set(entry, sum);
             }
 
@@ -988,49 +1008,50 @@ export function mount() {
     };
 
     let raf = 0;
-    let inputTimer = 0;
-    const schedule = () => {
-        if (!raf) raf = requestAnimationFrame(() => { raf = 0; syncEntries(); });
+    const dirtyEntries = new Set();
+    const schedule = entry => {
+        if (!entry || !list.contains(entry) || mountedList !== list) return;
+        dirtyEntries.add(entry);
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+            raf = 0;
+            for (const item of dirtyEntries) if (list.contains(item)) syncEntries(item);
+            dirtyEntries.clear();
+        });
     };
-    const isOwnNode = n => n?.nodeType === 1 && typeof n.className === 'string' && n.className.includes('stx-wi-');
+    const own = '.stx-wi-summary, .stx-wi-open-title, .stx-wi-entry-more, .stx-wi-label, .stx-wi-filter-toggle, .stx-wi-char-box, .stx-wi-trigger-chips';
     const mo = new MutationObserver(recs => {
         if (!wi.classList.contains('openDrawer')) return;
-        let hasNewEntries = false;
-        const relevant = recs.some(r => {
-            const changed = [...r.addedNodes, ...r.removedNodes];
-            for (const n of r.addedNodes) {
-                if (n?.nodeType === 1 && (n.classList?.contains('world_entry') || n.querySelector?.('.world_entry'))) {
-                    hasNewEntries = true;
-                }
+        for (const r of recs) {
+            const target = r.target;
+            if (r.type === 'attributes') {
+                // Includes asynchronous native expand/collapse and bulk toggles.
+                if (target.matches('.inline-drawer-toggle, [name="entryKillSwitch"]')) schedule(target.closest('.world_entry'));
+                continue;
             }
-            return !changed.length || changed.some(n => !isOwnNode(n));
-        });
-        if (!relevant) return;
-        // Decorate newly rendered world_entry nodes immediately in the same microtask
-        // so switching worldbooks never flashes raw vanilla entry headers for 1 frame.
-        if (hasNewEntries) syncEntries();
-        else schedule();
+            if (target.closest(own)) continue;
+            if ([...r.addedNodes, ...r.removedNodes].every(n => n.matches?.(own))) continue;
+            const entry = target.closest('.world_entry');
+            if (entry) schedule(entry);
+            else {
+                // Page replacement or list reorder. Decorate before the next paint.
+                dirtyEntries.clear();
+                syncEntries();
+                break;
+            }
+        }
     });
-    mo.observe(list, { childList: true, subtree: true });
+    mo.observe(list, { childList: true, subtree: true, attributeFilter: ['class'] });
 
-    // Only react to inputs that actually appear in the collapsed summary row (title / primary keys);
-    // typing in `textarea[name="content"]` does ZERO work.
     const onInput = e => {
-        const t = e.target;
-        if (!(t instanceof HTMLTextAreaElement)) return;
-        if (t.name !== 'comment' && t.name !== 'key') return;
-        clearTimeout(inputTimer);
-        inputTimer = setTimeout(schedule, 160);
+        if (e.target.matches('textarea[name="comment"], textarea[name="key"]')) schedule(e.target.closest('.world_entry'));
     };
+    const onChange = e => schedule(e.target.closest('.world_entry'));
     const onClick = e => {
-        const t = e.target;
-        if (!(t instanceof Element)) return;
-        if (!t.closest('.inline-drawer-toggle, .inline-drawer-header, .disable_entry, .stx-wi-summary, .stx-wi-filter-toggle')) return;
-        queueMicrotask(schedule);
-        setTimeout(schedule, 120);
+        if (e.target.closest('.inline-drawer-toggle, .inline-drawer-header, .disable_entry')) onChange(e);
     };
     list.addEventListener('input', onInput, true);
-    list.addEventListener('change', schedule, true);
+    list.addEventListener('change', onChange, true);
     list.addEventListener('click', onClick, true);
     syncEntriesFn = syncEntries;
     syncEntries();
@@ -1042,12 +1063,12 @@ export function mount() {
         closeWorldPicker();
         if (document.getElementById('stx-wb-menu') || document.getElementById('stx-wi-entry-menu')) closeMenu();
         if (raf) cancelAnimationFrame(raf);
-        if (inputTimer) clearTimeout(inputTimer);
+        stopPin?.();
+        dirtyEntries.clear();
         raf = 0;
-        inputTimer = 0;
         mo.disconnect();
         list.removeEventListener('input', onInput, true);
-        list.removeEventListener('change', schedule, true);
+        list.removeEventListener('change', onChange, true);
         list.removeEventListener('click', onClick, true);
 
         if (selectCtl) {
@@ -1071,15 +1092,7 @@ export function mount() {
             activeCtl.btn.remove();
             selector.classList.remove('stx-wi-active-open');
         }
-        for (const s of summaries.values()) {
-            s.btn.removeEventListener('click', s.onOpen);
-            s.openTitle?.removeEventListener('click', s.onCollapse);
-            s.more.removeEventListener('click', s.onMore);
-            s.btn.remove();
-            s.openTitle?.remove();
-            s.more.remove();
-            for (const lb of s.labels || []) lb.remove();
-        }
+        for (const sum of summaries.values()) removeSummary(sum);
         summaries.clear();
         for (const entry of list.querySelectorAll('.world_entry')) {
             entry.classList.remove('stx-wi-entry-open');
