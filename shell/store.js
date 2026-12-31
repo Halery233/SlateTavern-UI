@@ -92,6 +92,11 @@ export const READ_FONTS = [
 export const UI_SCALE = { min: 80, max: 150, step: 5, def: 100 };
 export const UI_SIZE = { min: 12, max: 18, step: 0.5, def: 13.5 };
 export const READ_SIZE = { min: 13, max: 24, step: 0.5, def: 16 };
+export const READ_WEIGHTS = [
+    { id: '300', name: '细体' },
+    { id: '400', name: '常规' },
+    { id: '600', name: '半粗' },
+];
 export const READ_LH = { min: 1.3, max: 2.4, step: 0.05, def: 1.85 };
 export const READ_PGAP = { min: 0, max: 2, step: 0.1, def: 0.8 };
 export const READ_WIDTH = { min: 580, max: 1200, step: 20, def: 780 };
@@ -216,6 +221,7 @@ export function appearance() {
         uiScale: getUiScale(),
         uiSize: clamp(s.uiSize, UI_SIZE),
         readSize: clamp(s.readSize, READ_SIZE),
+        readWeight: READ_WEIGHTS.find(w => w.id === String(s.readWeight))?.id ?? '400',
         readLh: clamp(s.readLh, READ_LH),
         readPgap: clamp(s.readPgap, READ_PGAP),
         readWidth: clamp(s.readWidth, READ_WIDTH),
@@ -269,6 +275,7 @@ const BUNDLED_FONT_RULES = {
     inter: `@font-face{font-family:"STX Inter";src:url("${new URL('inter-var.woff2', FONT_BASE).href}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}`,
     serif: `@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 500;font-style:normal;font-display:swap;}@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Bold.woff2', FONT_BASE).href}") format("woff2");font-weight:600 800;font-style:normal;font-display:swap;}`,
     mono: `@font-face{font-family:"STX Anthropic Mono";src:url("${new URL('AnthropicMono-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 700;font-style:normal;font-display:swap;}`,
+    sarasaLight: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Light.woff2', FONT_BASE).href}") format("woff2");font-weight:300;font-style:normal;font-display:swap;}`,
     sarasa: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Regular.woff2?rev=2', FONT_BASE).href}") format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-SemiBold.woff2?rev=2', FONT_BASE).href}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap;}`,
 };
 
@@ -288,12 +295,13 @@ function applyBundledFontRules(keys, sig) {
     st.textContent = keys.map(k => BUNDLED_FONT_RULES[k]).join('\n');
 }
 
-function syncBundledFonts(uiStack, readStack, defer = false) {
+function syncBundledFonts(uiStack, readStack, readWeight, defer = false) {
     const combined = `${uiStack} ${readStack}`;
     const keys = ['mono'];
     if (combined.includes('STX Inter')) keys.push('inter');
     if (combined.includes('STX Anthropic Serif')) keys.push('serif');
     if (combined.includes('STX Sarasa UI SC')) keys.push('sarasa');
+    if (readWeight === '300' && readStack.includes('STX Sarasa UI SC')) keys.push('sarasaLight');
     const sig = keys.join(',');
     if (sig === lastFontSig && document.getElementById('stx-bundled-fonts')) return;
     clearTimeout(fontDeferTimer);
@@ -321,7 +329,7 @@ export function applyAppearance({ deferFonts = false } = {}) {
         ? uiStack
         : resolveFontStack(READ_FONTS, 'read', a.readFont, a.readFontCustom, uiStack);
 
-    syncBundledFonts(uiStack, readStack, deferFonts);
+    syncBundledFonts(uiStack, readStack, a.readWeight, deferFonts);
 
     const nextData = {
         stxPalette: a.palette,
@@ -338,6 +346,7 @@ export function applyAppearance({ deferFonts = false } = {}) {
         '--stx-read-font': readStack,
         '--stx-ui-size': `${a.uiSize}px`,
         '--stx-read-size': `${a.readSize}px`,
+        '--stx-read-weight': a.readWeight,
         '--stx-read-lh': String(a.readLh),
         '--stx-read-pgap': `${a.readPgap}em`,
         '--stx-read-width': `${a.readWidth}px`,
@@ -396,7 +405,7 @@ export function clearAppearance() {
     document.getElementById('stx-bundled-fonts')?.remove();
     const b = document.body;
     for (const k of ['stxPalette', 'stxScheme', 'stxAccent', 'stxChatStyle', 'stxAvatar', 'stxMeta', 'stxWallpaper', 'stxIndent', 'stxZoomed']) delete b.dataset[k];
-    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w', '--stx-accent', '--stx-read-color', '--stx-quote', '--stx-italic']) {
+    for (const p of ['--stx-font', '--stx-read-font', '--stx-ui-size', '--stx-read-size', '--stx-read-weight', '--stx-read-lh', '--stx-read-pgap', '--stx-read-width', '--stx-mobile-pad', '--stx-nav-w', '--stx-accent', '--stx-read-color', '--stx-quote', '--stx-italic']) {
         b.style.removeProperty(p);
     }
     if (initialZoom) document.documentElement.style.setProperty('zoom', ...initialZoom);

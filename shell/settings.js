@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import {
     local, appearance, applyAppearance, setAppearance, setCustomAccent, setEnabled, getNavWidth, setNavWidth, setUiScale, normalizeHexColor,
     PALETTES, ACCENTS, SCHEMES, CHAT_STYLES, AVATAR_SIZES, META_MODES, UI_FONTS, READ_FONTS,
-    UI_SCALE, UI_SIZE, READ_SIZE, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
+    UI_SCALE, UI_SIZE, READ_SIZE, READ_WEIGHTS, READ_LH, READ_PGAP, READ_WIDTH, MOBILE_MARGIN, NAV_WIDTH,
 } from './store.js';
 import { setIsolateThemeCss } from './core-fixes.js';
 import { getLoaded, loadMod } from './lazy.js';
@@ -779,6 +779,12 @@ function renderLookPage(body) {
                     </div>
                 </div>
                 <div class="stx-set-row">
+                    <div class="stx-set-lab">正文字重<small class="stx-weight-preview">微风吹过，树影轻轻摇曳。</small></div>
+                    <div class="stx-seg-inline" data-bind="readWeight" role="group" aria-label="正文字重">
+                        ${READ_WEIGHTS.map(w => `<button type="button" data-val="${w.id}" title="${w.name} ${w.id}" aria-pressed="${a.readWeight === w.id}" class="${a.readWeight === w.id ? 'is-active' : ''}">${w.name}</button>`).join('')}
+                    </div>
+                </div>
+                <div class="stx-set-row">
                     <div class="stx-set-lab">行间距<small>正文行高倍数</small></div>
                     <div class="stx-range-wrap">
                         <input type="range" data-range="readLh" data-unit="" data-fixed="2" min="${READ_LH.min}" max="${READ_LH.max}" step="${READ_LH.step}" value="${a.readLh}">
@@ -861,7 +867,10 @@ function renderLookPage(body) {
             getShellApi()?.refreshFooter?.();
             if (key === 'palette' || key === 'scheme') renderLookPage(body);
             else {
-                for (const b of group.querySelectorAll('[data-val], [data-accent-custom]')) b.classList.toggle('is-active', b === btn);
+                for (const b of group.querySelectorAll('[data-val], [data-accent-custom]')) {
+                    b.classList.toggle('is-active', b === btn);
+                    if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(b === btn));
+                }
                 if (key === 'accent') {
                     const customBtn = group.querySelector('[data-accent-custom]');
                     if (customBtn) {

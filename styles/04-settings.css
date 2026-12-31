@@ -581,6 +581,14 @@ html body.stx-shell .stx-set-lab small {
     color: var(--stx-text-3);
 }
 
+html body.stx-shell .stx-set-lab .stx-weight-preview {
+    font-family: var(--stx-read-font);
+    font-size: var(--stx-read-size);
+    font-weight: var(--stx-read-weight);
+    color: var(--stx-text-1);
+    line-height: 1.5;
+}
+
 html body.stx-shell .stx-seg-inline {
     display: inline-flex;
     padding: 2px;

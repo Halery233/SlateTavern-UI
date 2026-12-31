@@ -374,6 +374,7 @@ html body.stx-shell #chat > .mes .timestamp {
 /* Message Typography — uses independent Reading Font (--stx-read-font) */
 html body.stx-shell #chat > .mes .mes_text {
     font-family: var(--stx-read-font) !important;
+    font-weight: var(--stx-read-weight) !important;
     font-size: var(--stx-read-size) !important;
     line-height: var(--stx-read-lh) !important;
     color: var(--stx-read-color, var(--stx-text-1)) !important;
@@ -383,10 +384,17 @@ html body.stx-shell #chat > .mes .mes_text {
 }
 
 html body.stx-shell #chat > .mes .mes_text > p {
+    font-weight: inherit !important;
     margin: 0 0 var(--stx-read-pgap, 0.8em) !important;
 }
 html body.stx-shell #chat > .mes .mes_text > p:last-child {
     margin-bottom: 0 !important;
+}
+
+/* Keep Markdown emphasis bold even when the browser maps bolder from 300 to 400. */
+html body.stx-shell #chat > .mes .mes_text > :is(p, blockquote, ul, ol) :is(strong, b),
+html body.stx-shell #chat > .mes .mes_text > :is(strong, b) {
+    font-weight: 700;
 }
 
 html body.stx-shell #chat > .mes .mes_text q {
