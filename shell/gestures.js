@@ -2,9 +2,10 @@
 // Chat / screen horizontal swipe gestures have been removed so SillyTavern's native swipe
 // gestures and third-party touch / long-press drag-reorder controls work 100% untouched.
 
+import { closeTagPicker } from './tags.js';
 import { isMenuOpen, closeMenu } from './menu.js';
 import { isDialogOpen, closeDialog } from './dialog.js';
-import { flag, isCompact, isPhone, setInspector, getSettings, getPalette, toast, closeSelect2s } from './util.js';
+import { flag, isCompact, isPhone, setInspector, getSettings, toast, closeSelect2s, hasVisibleNativePopup } from './util.js';
 import { setTab as setMobileDockTab, getTab as getMobileDockTab } from './mobile-dock.js';
 import { getLoaded } from './lazy.js';
 
@@ -14,7 +15,6 @@ let wrappedHandleBack = null;
 let lastRootBackAt = 0;
 let swipeGuard = null;
 
-const NATIVE_POPUP_SELECTOR = 'dialog.popup[open], .TH-popup, #dialogue_popup[style*="display: block"], #completion_prompt_manager_popup[style*="display: block"], #character_popup[style*="display: block"], #select_chat_popup[style*="display: block"]';
 // SillyTavern's RossAscends-mods.js checks `$(e.target).closest('.last_mes') !== null`
 // (which is always truthy in jQuery), so horizontal swipes anywhere inside #sheld—including
 // scrolling the Quick Reply bar (#qr--bar) or composer—mistakenly trigger swipe-reply/greeting!
@@ -31,10 +31,18 @@ function installBackHook(api) {
     };
     wrappedHandleBack = () => {
         if (!mounted) return callOrig();
+        // Back on an overlay must interrupt the double-Back exit sequence.
+        const previousRootBack = lastRootBackAt;
+        lastRootBackAt = 0;
 
-        // 1. Topmost Shell dialogs, menus & Command Palette
+        // 1. Topmost Shell dialogs and menus
         if (isDialogOpen()) {
             closeDialog();
+            return true;
+        }
+        if (closeTagPicker()) return true;
+        if (document.getElementById('stx-color-picker-dim')) {
+            getLoaded('color-picker')?.closeColorPicker();
             return true;
         }
         const wb = getLoaded('worldbook');
@@ -55,15 +63,12 @@ function installBackHook(api) {
             closeMenu();
             return true;
         }
-        const pal = getPalette();
-        if (pal?.isOpen?.()) {
-            pal.close();
-            return true;
-        }
 
         // 2. Native modal popups sit above Settings/Sidebar → let TauriTavern close them first
-        if (document.querySelector(NATIVE_POPUP_SELECTOR)) {
-            if (callOrig()) return true;
+        if (hasVisibleNativePopup()) {
+            // Some hosts dismiss asynchronously and return no value.
+            callOrig();
+            return true;
         }
 
         // 3. Shell Settings (Level 2 detail from menu → Level 1 menu; Dock tab wi/settings → 对话 tab; otherwise close)
@@ -100,20 +105,16 @@ function installBackHook(api) {
         }
 
         // 5. Fallback to TauriTavern native handler
-        if (callOrig()) {
-            lastRootBackAt = 0;
-            return true;
-        }
+        if (callOrig()) return true;
 
         // 6. Guard against accidental single edge-swipe killing the Android app
         if (isCompact()) {
             const now = Date.now();
-            if (now - lastRootBackAt > 2000) {
+            if (now - previousRootBack > 2000) {
                 lastRootBackAt = now;
                 toast('info', '再返回一次退出应用');
                 return true;
             }
-            lastRootBackAt = 0;
         }
         return false;
     };

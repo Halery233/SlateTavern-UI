@@ -62,6 +62,21 @@ export const flag = {
     has: name => document.body.hasAttribute('data-' + name),
 };
 
+// Only inspect layout when handling Back/Escape. The host may hide a popup
+// through a parent, a class, or an inline style, and may open it with flex.
+export function hasVisibleNativePopup() {
+    const selector = 'dialog.popup[open], .TH-popup, #dialogue_popup, #completion_prompt_manager_popup, #character_popup, #select_chat_popup';
+    for (const popup of document.querySelectorAll(selector)) {
+        if (popup.checkVisibility) {
+            if (popup.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return true;
+        } else if (popup.getClientRects().length) {
+            const style = getComputedStyle(popup);
+            if (style.visibility === 'visible' && style.opacity !== '0') return true;
+        }
+    }
+    return false;
+}
+
 export function h(tag, cls, text) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -686,8 +701,6 @@ let shellApi = null;
 let settingsMod = null;
 let settingsBooting = null;
 let inspectorMod = null;
-let paletteMod = null;
-let paletteBooting = null;
 let extraDrawerPagesCache = [];
 
 export function setShellApi(api) { shellApi = api; }
@@ -696,8 +709,6 @@ export function registerSettings(m) { settingsMod = m; }
 export function getSettings() { return settingsMod; }
 export function registerInspector(m) { inspectorMod = m; }
 export function getInspector() { return inspectorMod; }
-export function registerPalette(m) { paletteMod = m; }
-export function getPalette() { return paletteMod; }
 export function setExtraDrawerPagesCache(list) {
     extraDrawerPagesCache = Array.isArray(list) ? list : [];
     settingsMod?.setExtraDrawerPages?.(extraDrawerPagesCache);
@@ -720,23 +731,6 @@ export async function ensureSettingsMounted() {
         });
     }
     return settingsBooting;
-}
-
-export async function ensurePaletteMounted() {
-    if (paletteMod) return paletteMod;
-    if (!paletteBooting) {
-        paletteBooting = loadMod('palette').then(m => {
-            if (!paletteMod && document.body.classList.contains('stx-shell')) {
-                m.mount();
-            }
-            paletteBooting = null;
-            return paletteMod;
-        }, err => {
-            paletteBooting = null;
-            throw err;
-        });
-    }
-    return paletteBooting;
 }
 
 export async function openSettings(pageId = null, opts) {
@@ -764,11 +758,6 @@ export async function setInspector(wantOpen, { persist = true } = {}) {
     if (!next) restoreInspectorPin();
     inspectorMod?.sync?.();
     shellApi?.syncHeaderInspector?.(next);
-}
-
-export async function openPalette() {
-    const p = paletteMod || await ensurePaletteMounted();
-    p?.open?.();
 }
 
 export function isFloatingOpen(id) {

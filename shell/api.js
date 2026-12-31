@@ -11,6 +11,7 @@ let hub = null;
 let advCard = null;
 let menuEl = null;
 let menuOpen = false;
+const profileItems = new WeakMap();
 let openSelectPop = null;
 let sheetDim = null;
 const enhancedSelects = new Map(); // select -> { wrap, btn, pop, sync }
@@ -19,6 +20,7 @@ let mode = 'modern'; // 'modern' | 'native'
 let advOpen = false;
 let syncing = false;
 let clickTimer = 0;
+const syncTimers = new Set();
 let rafId = 0;
 let mo = null;
 let onDocClick = null;
@@ -68,8 +70,8 @@ function isNativelyActive(el) {
 function triggerChange(el) {
     if (!el) return;
     el.dispatchEvent(new Event('input', { bubbles: true }));
+    // The bubbling native change also reaches jQuery handlers.
     el.dispatchEvent(new Event('change', { bubbles: true }));
-    try { window.jQuery?.(el).trigger('change'); } catch { /* ignore */ }
 }
 
 function findProfileSelect() {
@@ -199,14 +201,11 @@ function readLiveStatus() {
             const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
             if (g > 110 && g > r * 1.25 && g > b * 1.15) online = true;
         }
-        if (/green|online|valid/.test(cls)) online = true;
+        if (/(?:^|\s)(?:green|online|valid|is-online)(?:\s|$)/.test(cls)) online = true;
     }
-    if (!online && rawText) {
-        if (/^(有效|已连接|Valid|Connected)/i.test(rawText)) online = true;
-        else if (!/(未连接|断开|失败|错误|Not connected|No connection|Error|Invalid)/i.test(rawText) && rawText.length > 0) {
-            // Many ST APIs display the connected model name directly inside .online_status_text
-            online = true;
-        }
+    if (rawText) {
+        // Some providers report just the model name after connecting.
+        online = !/(未连接|断开|失败|无连接|无效|错误|Not connected|No connection|Disconnected|Offline|Error|Invalid)/i.test(rawText);
     }
     return { online, text: rawText || (online ? '已连接' : '未连接') };
 }
@@ -231,9 +230,11 @@ function readActiveMeta() {
     if (!model && root) {
         const modelSelects = root.querySelectorAll('select[id^="model_"], select[id$="_model"], select[id*="model_select"]');
         for (const s of modelSelects) {
-            if (!isNativelyActive(s)) continue;
+            // Modern mode hides the native select itself, so check its visible proxy.
+            const proxy = mode === 'modern' && enhancedSelects.get(s)?.wrap;
+            if (!isNativelyActive(proxy || s)) continue;
             const val = s.value?.trim();
-            const txt = s.selectedOptions?.[0]?.textContent?.trim();
+            const txt = s.selectedOptions?.[0]?.label?.trim();
             if (val && txt && !/^(none|未选择|请选择|--)$/i.test(txt)) {
                 model = txt;
                 break;
@@ -331,10 +332,14 @@ function tagNativeDom() {
 
 function closeMenu() {
     menuOpen = false;
-    if (menuEl) menuEl.hidden = true;
+    if (!menuEl || menuEl.hidden) return;
+    const manage = hub?.querySelector('[data-act="manage-profiles"]');
+    manage?.setAttribute('aria-expanded', 'false');
+    if (menuEl.contains(document.activeElement)) manage?.focus({ preventScroll: true });
+    menuEl.hidden = true;
 }
 
-function openAsMobileSheet(wrap, pop, list) {
+function openAsMobileSheet(pop, list) {
     sheetDim?.remove();
     const dim = guard(h('div'));
     dim.id = 'stx-api-sel-dim';
@@ -347,17 +352,19 @@ function openAsMobileSheet(wrap, pop, list) {
     dim.append(pop);
     document.body.append(dim);
     sheetDim = dim;
-    openSelectPop = { wrap, pop, list, sheet: true };
 }
 
-export const isSelectOpen = () => !!openSelectPop;
+export const isSelectOpen = () => !!openSelectPop || menuOpen;
 export function closeSelect() {
+    closeMenu();
     closeSelectPop();
 }
 
 function closeSelectPop() {
     if (!openSelectPop) return;
-    const { wrap, pop, list, sheet } = openSelectPop;
+    const { wrap, pop, list, sheet, dispose } = openSelectPop;
+    openSelectPop = null;
+    dispose();
     pop.hidden = true;
     pop.classList.remove('is-sheet', 'is-up');
     if (list) list.style.maxHeight = '';
@@ -367,12 +374,193 @@ function closeSelectPop() {
     sheetDim?.remove();
     sheetDim = null;
     wrap.classList.remove('is-open');
-    openSelectPop = null;
+}
+
+// Models and profiles share the same selection lifecycle. Only the open popup
+// retains rows or observes the native options.
+function bindPicker(wrap, getSelect, profile = false) {
+    const btn = wrap.querySelector('.stx-api-sel-btn');
+    const pop = wrap.querySelector('.stx-api-sel-pop');
+    const searchWrap = pop.querySelector('.stx-api-sel-search');
+    const input = searchWrap.querySelector('input');
+    const list = pop.querySelector('.stx-api-sel-list');
+    btn.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-label', profile ? '筛选配置' : '筛选选项');
+
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const wasOpen = openSelectPop?.wrap === wrap;
+        closeMenu();
+        closeSelectPop();
+        const sel = getSelect();
+        if (wasOpen || !sel || !root?.contains(sel) || sel.matches(':disabled')) return;
+
+        const rows = new Map();
+        const byButton = new WeakMap();
+        const groups = [];
+        const empty = h('div', 'stx-api-sel-empty', profile ? '无匹配配置' : '无匹配项');
+        const check = h('span');
+        check.innerHTML = icon('check', 13);
+        let selected = null;
+        let needle = '';
+        let scrollFrame = 0;
+        let focusTimer = 0;
+        const sheet = isPhone();
+        const current = () => root?.isConnected && root.classList.contains('openDrawer')
+            && root.contains(sel) && root.contains(wrap) && getSelect() === sel
+            && !sel.multiple && !sel.matches(':disabled') && !sel.hidden && !wrap.hidden
+            && (profile || (sel.style.display !== 'none' && !sel.classList.contains('displayNone')))
+            && !wrap.closest('[hidden], .displayNone');
+        const labelOf = opt => {
+            const text = opt.label.trim();
+            return profile && (!opt.value || /^(<none>|none)$/i.test(text)) ? '未选择配置（无）' : text;
+        };
+        function syncSelection() {
+            if (!current()) return closeSelectPop();
+            const next = rows.get(sel.selectedOptions[0])?.item;
+            if (selected === next) return;
+            selected?.classList.remove('is-active');
+            check.remove();
+            selected = next;
+            if (selected) {
+                selected.classList.add('is-active');
+                selected.append(check);
+            }
+        }
+        function filter() {
+            let count = 0;
+            for (const group of groups) group.shown = false;
+            for (const { item, key, group } of rows.values()) {
+                const show = !needle || key.includes(needle);
+                if (item.hidden === show) item.hidden = !show;
+                if (!show) continue;
+                if (group && !group.shown) {
+                    group.shown = true;
+                    group.heading.hidden = !group.label && !count;
+                }
+                count++;
+            }
+            for (const group of groups) if (!group.shown) group.heading.hidden = true;
+            empty.hidden = count > 0;
+            searchWrap.hidden = rows.size <= 8 && !input.value;
+        }
+        function build() {
+            if (!current()) return closeSelectPop();
+            const frag = document.createDocumentFragment();
+            groups.length = 0;
+            rows.clear();
+            function add(opt, group = null) {
+                if (opt.tagName !== 'OPTION' || opt.hidden) return;
+                const label = labelOf(opt);
+                if (!label) return;
+                const item = h('button', 'stx-api-sel-opt');
+                item.type = 'button';
+                item.disabled = opt.matches(':disabled');
+                item.append(h('span', 'stx-api-sel-opt-txt', label));
+                const value = opt.value;
+                const key = (profile ? label : label + '\n' + value).toLowerCase();
+                rows.set(opt, { item, key, group, label, value });
+                byButton.set(item, opt);
+                frag.append(item);
+            }
+            for (const child of sel.children) {
+                if (child.hidden) continue;
+                if (child.tagName === 'OPTGROUP') {
+                    const label = child.label.trim();
+                    const heading = h('div', label ? 'stx-api-sel-group' : 'stx-api-sel-sep', label);
+                    const group = { heading, label };
+                    groups.push(group);
+                    frag.append(heading);
+                    for (const opt of child.children) add(opt, group);
+                } else add(child);
+            }
+            frag.append(empty);
+            filter();
+            syncSelection();
+            list.replaceChildren(frag);
+        }
+        function choose(event) {
+            event.stopPropagation();
+            const item = event.target.closest('.stx-api-sel-opt');
+            const opt = byButton.get(item);
+            const row = rows.get(opt);
+            if (!row || row.item !== item || item.hidden) return;
+            if (!current() || !isNativelyActive(wrap) || (!profile && sel.classList.contains('select2-hidden-accessible'))) return closeSelectPop();
+            // Guard against native changes before the observer callback runs.
+            if (!sel.contains(opt) || opt.matches(':disabled') || opt.hidden || opt.parentElement.hidden
+                || opt.value !== row.value || labelOf(opt) !== row.label) return;
+            closeSelectPop();
+            if (!opt.selected) {
+                sel.selectedIndex = opt.index;
+                triggerChange(sel);
+            }
+            scheduleSync();
+        }
+        function onInput(event) {
+            if (event.isComposing) return;
+            const next = input.value.trim().toLowerCase();
+            if (needle === next) return;
+            needle = next;
+            filter();
+            if (!scrollFrame) scrollFrame = requestAnimationFrame(() => {
+                scrollFrame = 0;
+                list.scrollTop = 0;
+            });
+        }
+        const observer = new MutationObserver(() => {
+            build();
+            scheduleSync();
+        });
+        function dispose() {
+            observer.disconnect();
+            clearTimeout(focusTimer);
+            cancelAnimationFrame(scrollFrame);
+            list.removeEventListener('click', choose);
+            input.removeEventListener('input', onInput);
+            input.removeEventListener('compositionend', onInput);
+            btn.setAttribute('aria-expanded', 'false');
+            rows.clear();
+            list.replaceChildren();
+        }
+
+        openSelectPop = { wrap, pop, list, sheet, dispose, syncSelection };
+        input.value = '';
+        build();
+        if (!openSelectPop) return;
+        observer.observe(sel, {
+            childList: true, characterData: true, subtree: true,
+            attributeFilter: ['selected', 'value', 'hidden', 'disabled', 'label'],
+        });
+        list.addEventListener('click', choose);
+        input.addEventListener('input', onInput);
+        input.addEventListener('compositionend', onInput);
+        btn.setAttribute('aria-expanded', 'true');
+        pop.hidden = false;
+        wrap.classList.add('is-open');
+        if (sheet) {
+            openAsMobileSheet(pop, list);
+        } else {
+            const rect = btn.getBoundingClientRect();
+            const host = root.getBoundingClientRect();
+            const below = Math.min(window.innerHeight, host.bottom) - rect.bottom - 12;
+            const above = rect.top - Math.max(0, host.top) - 12;
+            const up = below < 260 && above > below;
+            pop.classList.toggle('is-up', up);
+            const available = (up ? above : below) - (searchWrap.hidden ? 0 : 44) - 12;
+            list.style.maxHeight = Math.max(120, Math.min(280, Math.floor(available))) + 'px';
+            if (!searchWrap.hidden) focusTimer = setTimeout(() => {
+                if (current() && !searchWrap.hidden) input.focus();
+            }, 0);
+        }
+        list.scrollTop = 0;
+        selected?.scrollIntoView({ block: sheet ? 'center' : 'nearest' });
+    });
+    input.addEventListener('click', e => e.stopPropagation());
 }
 
 function enhanceSelect(sel) {
     if (!sel || !sel.isConnected || enhancedSelects.has(sel)) return;
-    if (sel.classList.contains('select2-hidden-accessible')) return;
+    if (sel.multiple || sel.classList.contains('select2-hidden-accessible')) return;
 
     const wrap = h('div', 'stx-api-sel');
     const btn = h('button', 'stx-api-sel-btn');
@@ -397,105 +585,14 @@ function enhanceSelect(sel) {
     sel.after(wrap);
     sel.classList.add('stx-api-sel-native');
 
-    const renderList = (query = '') => {
-        const q = query.trim().toLowerCase();
-        list.replaceChildren();
-        const totalOpts = sel.options.length;
-        searchWrap.hidden = totalOpts <= 8;
-
-        let shown = 0;
-        const addOption = opt => {
-            if (opt.hidden) return;
-            const text = (opt.textContent || '').trim();
-            if (!text) return;
-            if (q && !text.toLowerCase().includes(q) && !String(opt.value || '').toLowerCase().includes(q)) return;
-            const item = h('button', 'stx-api-sel-opt' + (opt.selected ? ' is-active' : ''));
-            item.type = 'button';
-            item.disabled = !!opt.disabled;
-            item.innerHTML = `<span class="stx-api-sel-opt-txt"></span>${opt.selected ? icon('check', 13) : ''}`;
-            item.querySelector('.stx-api-sel-opt-txt').textContent = text;
-            item.addEventListener('click', e => {
-                e.stopPropagation();
-                if (sel.value !== opt.value) {
-                    sel.value = opt.value;
-                    triggerChange(sel);
-                }
-                closeSelectPop();
-                scheduleSync();
-            });
-            list.append(item);
-            shown++;
-        };
-
-        for (const child of sel.children) {
-            if (child.tagName === 'OPTGROUP') {
-                const grpOpts = Array.from(child.children).filter(o => {
-                    if (o.hidden) return false;
-                    const t = (o.textContent || '').trim();
-                    if (!t) return false;
-                    return !q || t.toLowerCase().includes(q) || String(o.value || '').toLowerCase().includes(q);
-                });
-                if (!grpOpts.length) continue;
-                const gl = (child.label || '').trim();
-                if (gl) {
-                    list.append(h('div', 'stx-api-sel-group', gl));
-                } else if (shown > 0) {
-                    list.append(h('div', 'stx-api-sel-sep'));
-                }
-                grpOpts.forEach(addOption);
-            } else if (child.tagName === 'OPTION') {
-                addOption(child);
-            }
-        }
-        if (shown === 0) {
-            list.append(h('div', 'stx-api-sel-empty', '无匹配项'));
-        }
-    };
-
+    bindPicker(wrap, () => sel);
     const syncLabel = () => {
         const cur = sel.selectedOptions?.[0];
-        lab.textContent = (cur?.textContent || sel.value || '请选择').trim();
-        btn.disabled = !!sel.disabled;
-        wrap.hidden = sel.hidden || sel.style.display === 'none';
+        const label = (cur?.label || sel.value || '请选择').trim();
+        if (lab.textContent !== label) lab.textContent = label;
+        btn.disabled = sel.matches(':disabled');
+        wrap.hidden = sel.hidden || sel.style.display === 'none' || sel.classList.contains('displayNone');
     };
-
-    btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const wasOpen = openSelectPop?.wrap === wrap;
-        closeMenu();
-        closeSelectPop();
-        if (wasOpen) return;
-        searchInput.value = '';
-        renderList('');
-        pop.hidden = false;
-        wrap.classList.add('is-open');
-        if (isPhone()) {
-            // Mobile: open as a clean bottom sheet & NEVER auto-focus search (avoids forced keyboard popup)
-            openAsMobileSheet(wrap, pop, list);
-        } else {
-            openSelectPop = { wrap, pop, list, sheet: false };
-            // Flip upward based on actual #rm_api_block scroll viewport (not window.innerHeight) so it never clips
-            const rect = btn.getBoundingClientRect();
-            const hostRect = root?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
-            const spaceBelow = Math.min(window.innerHeight, hostRect.bottom) - rect.bottom - 12;
-            const spaceAbove = rect.top - Math.max(0, hostRect.top) - 12;
-            const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
-            pop.classList.toggle('is-up', openUp);
-            const avail = openUp ? spaceAbove : spaceBelow;
-            const searchH = searchWrap.hidden ? 0 : 44;
-            list.style.maxHeight = `${Math.max(120, Math.min(280, Math.floor(avail - searchH - 12)))}px`;
-            if (!searchWrap.hidden) {
-                setTimeout(() => searchInput.focus(), 0);
-            }
-        }
-        const act = list.querySelector('.is-active');
-        if (act) act.scrollIntoView({ block: isPhone() ? 'center' : 'nearest' });
-    });
-
-    searchInput.addEventListener('input', () => renderList(searchInput.value));
-    searchInput.addEventListener('click', e => e.stopPropagation());
-
-    syncLabel();
     enhancedSelects.set(sel, { wrap, btn, pop, sync: syncLabel });
 }
 
@@ -510,6 +607,14 @@ function syncEnhancedSelects() {
             inp.setAttribute('autocomplete', 'new-password');
         }
     }
+    for (const [sel, entry] of enhancedSelects) {
+        if (root.contains(sel) && root.contains(entry.wrap) && sel.parentElement === entry.wrap.parentElement
+            && !sel.multiple && !sel.classList.contains('select2-hidden-accessible')) continue;
+        if (openSelectPop?.wrap === entry.wrap) closeSelectPop();
+        sel.classList.remove('stx-api-sel-native');
+        entry.wrap.remove();
+        enhancedSelects.delete(sel);
+    }
     const targets = root.querySelectorAll(
         '#main_api, #chat_completion_source, select[id^="model_"], select[id$="_model"], select[id*="model_select"], #custom_prompt_post_processing, #openai_prompt_post_processing'
     );
@@ -517,12 +622,6 @@ function syncEnhancedSelects() {
         if (hub?.contains(sel) || advCard?.contains(sel)) continue;
         if (!enhancedSelects.has(sel)) enhanceSelect(sel);
         enhancedSelects.get(sel)?.sync();
-    }
-    for (const [sel, entry] of enhancedSelects) {
-        if (!sel.isConnected) {
-            entry.wrap.remove();
-            enhancedSelects.delete(sel);
-        }
     }
 }
 
@@ -535,39 +634,67 @@ function renderProfiles() {
 
     const profSel = findProfileSelect();
     if (!profSel) {
+        closeMenu();
+        if (menuEl?.childElementCount) menuEl.replaceChildren();
         sec.hidden = true;
         return;
     }
     sec.hidden = false;
+    selSlot.querySelector('.stx-api-profile-btn').disabled = profSel.matches(':disabled');
 
     const curOpt = profSel.selectedOptions?.[0];
-    const curLabel = (curOpt && curOpt.value !== '' && !/^(<none>|none)$/i.test(curOpt.textContent.trim()))
-        ? curOpt.textContent.trim()
+    const curLabel = (curOpt && curOpt.value !== '' && !/^(<none>|none)$/i.test(curOpt.label.trim()))
+        ? curOpt.label.trim()
         : '未选择配置';
     const labelEl = selSlot.querySelector('.stx-api-sel-label');
-    if (labelEl) labelEl.textContent = curLabel;
+    if (labelEl && labelEl.textContent !== curLabel) labelEl.textContent = curLabel;
 
-    // Build profile management dropdown from real native buttons
+    // Preserve focus while the host refreshes connection status or button labels.
     const profRow = findProfileRow(profSel);
-    const nativeBtns = profRow
-        ? Array.from(profRow.querySelectorAll('.menu_button, button')).filter(b => b !== profSel && !hub.contains(b))
+    const nativeBtns = profRow && profRow !== root
+        ? Array.from(profRow.querySelectorAll('.menu_button, button')).filter(b => !b.hidden && !b.classList.contains('displayNone') && b.style.display !== 'none')
         : [];
-    if (manageBtn) manageBtn.hidden = nativeBtns.length === 0;
-    if (menuEl) {
-        menuEl.replaceChildren();
-        for (const nb of nativeBtns) {
-            const info = describeProfileBtn(nb);
-            const item = h('button', 'stx-api-menu-item' + (info.danger ? ' is-danger' : ''));
+    if (!nativeBtns.length) closeMenu();
+    if (manageBtn) manageBtn.hidden = !nativeBtns.length;
+    if (!menuEl) return;
+    const focused = document.activeElement;
+    const hadFocus = menuEl.contains(focused);
+    const keep = new Set();
+    for (const nb of nativeBtns) {
+        const info = describeProfileBtn(nb);
+        let item = profileItems.get(nb);
+        if (!item) {
+            item = h('button', 'stx-api-menu-item');
             item.type = 'button';
-            item.innerHTML = `${icon(info.ic, 14)}<span>${info.label}</span>`;
             item.addEventListener('click', e => {
                 e.stopPropagation();
+                if (!menuOpen || !menuEl?.contains(item) || !root?.contains(nb) || nb.matches(':disabled, [aria-disabled="true"], [hidden], .displayNone') || nb.style.display === 'none') return;
                 closeMenu();
                 nb.click();
-                setTimeout(scheduleSync, 120);
+                syncLater(120);
             });
-            menuEl.append(item);
+            profileItems.set(nb, item);
         }
+        if (item.dataset.icon !== info.ic) {
+            item.dataset.icon = info.ic;
+            item.innerHTML = icon(info.ic, 14) + '<span></span>';
+        }
+        const text = item.querySelector('span');
+        if (text.textContent !== info.label) text.textContent = info.label;
+        item.classList.toggle('is-danger', info.danger);
+        const disabled = nb.matches(':disabled, [aria-disabled="true"]');
+        if (item.disabled !== disabled) item.disabled = disabled;
+        keep.add(item);
+    }
+    for (const item of [...menuEl.children]) if (!keep.has(item)) item.remove();
+    let next = menuEl.firstElementChild;
+    for (const item of keep) {
+        if (item !== next) menuEl.insertBefore(item, next);
+        next = item.nextElementSibling;
+    }
+    if (hadFocus && (focused.disabled || focused !== document.activeElement)) {
+        const target = keep.has(focused) && !focused.disabled ? focused : manageBtn;
+        target?.focus({ preventScroll: true });
     }
 }
 
@@ -648,10 +775,19 @@ export function sync() {
         renderHero();
         renderProfiles();
         renderAdvCard();
+        openSelectPop?.syncSelection();
     } finally {
         mo?.takeRecords?.();
         syncing = false;
     }
+}
+
+function syncLater(delay) {
+    const timer = setTimeout(() => {
+        syncTimers.delete(timer);
+        scheduleSync();
+    }, delay);
+    syncTimers.add(timer);
 }
 
 export function scheduleSync() {
@@ -700,7 +836,7 @@ function buildHub() {
                     </div>
                 </div>
                 <div class="stx-api-manage-wrap">
-                    <button type="button" class="stx-api-manage-btn" data-act="manage-profiles">
+                    <button type="button" class="stx-api-manage-btn" data-act="manage-profiles" aria-expanded="false">
                         <span>管理</span>${icon('chevron-down', 12)}
                     </button>
                     <div class="stx-api-menu" hidden></div>
@@ -712,73 +848,14 @@ function buildHub() {
     menuEl = el.querySelector('.stx-api-menu');
 
     // Wire modern searchable profile selector dropdown
-    const profWrap = el.querySelector('.stx-api-profile-select');
-    const profBtn = profWrap.querySelector('.stx-api-profile-btn');
-    const profPop = profWrap.querySelector('.stx-api-sel-pop');
-    const profSearchWrap = profWrap.querySelector('.stx-api-sel-search');
-    const profSearch = profWrap.querySelector('.stx-api-sel-search-inp');
-    const profList = profWrap.querySelector('.stx-api-sel-list');
-
-    const renderProfList = (query = '') => {
-        const profSel = findProfileSelect();
-        profList.replaceChildren();
-        if (!profSel) return;
-        const opts = Array.from(profSel.options);
-        profSearchWrap.hidden = opts.length <= 8;
-        const q = query.trim().toLowerCase();
-        let shown = 0;
-        for (const opt of opts) {
-            const raw = (opt.textContent || '').trim();
-            const label = (opt.value === '' || /^(<none>|none)$/i.test(raw)) ? '未选择配置（无）' : raw;
-            if (q && !label.toLowerCase().includes(q)) continue;
-            const isAct = opt.selected || opt.value === profSel.value;
-            const item = h('button', 'stx-api-sel-opt' + (isAct ? ' is-active' : ''));
-            item.type = 'button';
-            item.innerHTML = `<span class="stx-api-sel-opt-txt"></span>${isAct ? icon('check', 13) : ''}`;
-            item.querySelector('.stx-api-sel-opt-txt').textContent = label;
-            item.addEventListener('click', e => {
-                e.stopPropagation();
-                if (profSel.value !== opt.value) {
-                    profSel.value = opt.value;
-                    triggerChange(profSel);
-                }
-                closeSelectPop();
-                scheduleSync();
-            });
-            profList.append(item);
-            shown++;
-        }
-        if (shown === 0) profList.append(h('div', 'stx-api-sel-empty', '无匹配配置'));
-    };
-
-    profBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        const wasOpen = openSelectPop?.wrap === profWrap;
-        closeMenu();
-        closeSelectPop();
-        if (wasOpen) return;
-        profSearch.value = '';
-        renderProfList('');
-        profPop.hidden = false;
-        profWrap.classList.add('is-open');
-        if (isPhone()) {
-            openAsMobileSheet(profWrap, profPop, profList);
-        } else {
-            openSelectPop = { wrap: profWrap, pop: profPop, list: profList, sheet: false };
-            if (!profSearchWrap.hidden) setTimeout(() => profSearch.focus(), 0);
-        }
-        const act = profList.querySelector('.is-active');
-        if (act) act.scrollIntoView({ block: isPhone() ? 'center' : 'nearest' });
-    });
-    profSearch.addEventListener('input', () => renderProfList(profSearch.value));
-    profSearch.addEventListener('click', e => e.stopPropagation());
+    bindPicker(el.querySelector('.stx-api-profile-select'), findProfileSelect, true);
 
     el.querySelector('[data-act="connect"]').addEventListener('click', () => {
         const nb = findActiveConnectBtn() || findActiveLoadingBtn();
         if (nb) {
             nb.click();
-            setTimeout(scheduleSync, 150);
-            setTimeout(scheduleSync, 900);
+            syncLater(150);
+            syncLater(900);
         }
     });
     el.querySelector('[data-act="test"]').addEventListener('click', () => {
@@ -794,8 +871,11 @@ function buildHub() {
     el.querySelector('[data-act="manage-profiles"]').addEventListener('click', e => {
         e.stopPropagation();
         closeSelectPop();
-        menuOpen = !menuOpen;
-        if (menuEl) menuEl.hidden = !menuOpen;
+        if (menuOpen) return closeMenu();
+        if (!menuEl.childElementCount || e.currentTarget.hidden) return;
+        menuOpen = true;
+        e.currentTarget.setAttribute('aria-expanded', 'true');
+        menuEl.hidden = false;
     });
 
     return el;
@@ -867,7 +947,7 @@ export function mount() {
         if (e.target?.id === 'custom_model_id' || e.target?.id?.includes('model')) scheduleSync();
     };
     onRootClick = e => {
-        if (hub?.contains(e.target) || advCard?.contains(e.target)) return;
+        if (hub?.contains(e.target) || advCard?.contains(e.target) || e.target.closest?.('.stx-api-sel')) return;
         clearTimeout(clickTimer);
         clickTimer = setTimeout(scheduleSync, 80);
     };
@@ -883,24 +963,29 @@ export function mount() {
 
     // Watch profile options & online status updates only while API panel is open (cheap, loop-free)
     mo = new MutationObserver(records => {
-        if (syncing || !root?.classList.contains('openDrawer')) return;
+        if (syncing) return;
+        if (!root?.classList.contains('openDrawer')) {
+            if (menuOpen) closeMenu();
+            closeSelectPop();
+            return;
+        }
         const external = records.some(r => {
             const t = r.target;
             if (!t || hub?.contains(t) || advCard?.contains(t)) return false;
-            for (const entry of enhancedSelects.values()) {
-                if (entry.wrap.contains(t)) return false;
-            }
-            return true;
+            const el = t.nodeType === Node.ELEMENT_NODE ? t : t.parentElement;
+            return !el?.closest('.stx-api-sel');
         });
         if (external) scheduleSync();
     });
-    mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
+    mo.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'disabled', 'aria-disabled', 'hidden', 'selected', 'label', 'multiple', 'title', 'aria-label'] });
 
     scheduleSync();
 }
 
 export function unmount() {
     clearTimeout(clickTimer);
+    for (const timer of syncTimers) clearTimeout(timer);
+    syncTimers.clear();
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
     mo?.disconnect();

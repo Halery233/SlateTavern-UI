@@ -133,7 +133,6 @@ html body.stx-shell {
     --stx-z-backdrop: 3001;
     --stx-z-modal: 3002;
     --stx-z-menu: 3060;
-    --stx-z-palette: 3080;
 
     /* Normalize ST root font scale & theme variables so native widgets match 100% */
     --mainFontSize: var(--stx-ui-size);

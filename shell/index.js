@@ -29,6 +29,7 @@ let timers = [];
 let decorateRaf = 0;
 let decorateTimer = 0;
 let decorateFull = false;
+let decorateHistory = false;
 let compactMq = null;
 let onCompactChange = null;
 let phoneMq = null;
@@ -133,33 +134,42 @@ function updateWelcome() {
     if (isWel !== was) mobileDock.syncWelcomeState(isWel);
 }
 
+function flushDecorations() {
+    if (decorateFull || decorateHistory) {
+        const historyOnly = !decorateFull;
+        decorateFull = decorateHistory = false;
+        reading.decorate(historyOnly);
+    } else reading.decorateLast();
+}
+
 function scheduleDecorate(full = true) {
     if (!on) return;
     if (full) decorateFull = true;
+    // Finish pending history/group updates immediately once streaming stops.
+    if (decorateTimer && !flag.has('stx-generating')) {
+        clearTimeout(decorateTimer);
+        decorateTimer = 0;
+    }
     if (decorateRaf || decorateTimer) return;
     if (flag.has('stx-generating')) {
         decorateTimer = setTimeout(safe(() => {
             decorateTimer = 0;
-            if (decorateFull && !flag.has('stx-generating')) {
-                decorateFull = false;
-                reading.decorate();
-            } else reading.decorateLast();
+            if (flag.has('stx-generating')) reading.decorateLast();
+            else flushDecorations();
         }), 220);
         return;
     }
     decorateRaf = requestAnimationFrame(safe(() => {
         decorateRaf = 0;
-        const runFull = decorateFull;
-        decorateFull = false;
-        if (runFull) reading.decorate();
-        else reading.decorateLast();
+        flushDecorations();
     }));
 }
 
 function onPhoneChange() {
     if (!on) return;
     applyAppearance();
-    if (flag.has('stx-welcome') && isPhone()) mobileDock.syncWelcomeState(true);
+    getSettings()?.syncLayout()?.catch(handleError);
+    if (isPhone() && flag.has('stx-welcome')) mobileDock.syncWelcomeState(true);
     sidebar.render();
 }
 
@@ -286,25 +296,31 @@ export async function enable({ appReady = false } = {}) {
         updateWelcome();
 
         const { eventTypes: E } = ctx();
-        const refreshRecent = debounced(() => sidebar.refresh(), 260);
-        const refreshRecentSlow = debounced(() => sidebar.refresh(), 950);
-        const refreshSoon = debounced(() => sidebar.refresh(), 1200);
+        const settleTail = debounced(() => reading.decorateLast(), 120);
 
         listen(E.APP_READY, safe(onReady));
         listen(E.CHAT_CHANGED, safe(() => {
-            header.updateTitle();
+            header.setGenerating(false);
             updateWelcome();
             sidebar.render();
             inspector.sync();
-            if (isPhone()) refreshRecentSlow();
-            else refreshRecent();
+            sidebar.scheduleRefresh(isPhone() ? 950 : 260);
             scheduleDecorate();
+            settleTail();
             composer.syncText();
         }));
 
-        for (const t of [E.MESSAGE_DELETED, E.MORE_MESSAGES_LOADED]) listen(t, () => scheduleDecorate(true));
+        listen(E.MESSAGE_DELETED, () => scheduleDecorate(true));
         for (const t of [
-            E.MESSAGE_SWIPED, E.MESSAGE_UPDATED, E.MESSAGE_EDITED, E.MESSAGE_RECEIVED,
+            E.MESSAGE_SENT, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED, E.MESSAGE_SWIPED,
+            E.CHARACTER_MESSAGE_RENDERED, E.USER_MESSAGE_RENDERED, E.GENERATION_ENDED, E.GENERATION_STOPPED,
+        ]) listen(t, inspector.scheduleChatCount);
+        listen(E.MORE_MESSAGES_LOADED, safe(() => {
+            decorateHistory = true;
+            scheduleDecorate(false);
+        }));
+        for (const t of [
+            E.MESSAGE_SWIPED, E.MESSAGE_UPDATED, E.MESSAGE_EDITED,
             E.CHARACTER_MESSAGE_RENDERED, E.USER_MESSAGE_RENDERED,
         ]) listen(t, () => scheduleDecorate(false));
 
@@ -318,28 +334,40 @@ export async function enable({ appReady = false } = {}) {
         }
 
         for (const t of [E.MESSAGE_SENT, E.GENERATION_ENDED, E.GENERATION_STOPPED, E.IMPERSONATE_READY]) {
-            listen(t, safe(() => setTimeout(composer.syncText, 0)));
+            listen(t, safe(() => later(composer.syncText, 0)));
         }
 
         for (const t of [
             E.CHAT_CREATED, E.CHAT_DELETED, E.CHAT_RENAMED, E.GROUP_CHAT_CREATED, E.GROUP_CHAT_DELETED,
             E.CHARACTER_DELETED, E.CHARACTER_EDITED, E.CHARACTER_RENAMED, E.CHARACTER_DUPLICATED,
             E.CHARACTER_PAGE_LOADED, E.GROUP_UPDATED,
-        ]) listen(t, safe(() => { sidebar.render(); refreshRecent(); inspector.sync(); }));
+        ]) listen(t, safe(() => {
+            if (t === E.CHARACTER_EDITED || t === E.CHARACTER_RENAMED || t === E.GROUP_UPDATED) {
+                header.updateTitle(true);
+            }
+            sidebar.render();
+            sidebar.scheduleRefresh(260);
+            inspector.sync();
+        }));
 
         listen(E.CHARACTER_EDITOR_OPENED, safe(() => inspector.sync()));
         listen(E.WORLDINFO_SETTINGS_UPDATED, safe(() => { header.updateTitle(); inspector.sync(); }));
 
-        for (const t of [E.MESSAGE_SENT, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED, E.MESSAGE_SWIPED]) {
-            listen(t, safe(() => { header.updateTitle(); refreshSoon(); }));
+        for (const t of [E.MESSAGE_SENT, E.MESSAGE_DELETED, E.MESSAGE_SWIPED]) {
+            listen(t, safe(() => { header.updateTitle(); sidebar.scheduleRefresh(1200); }));
         }
 
         listen(E.PERSONA_CHANGED, safe(() => { sidebar.updateFooter(); header.renderWelcome(); inspector.sync(); }));
         listen(E.GENERATION_STARTED, safe((type, _opts, dryRun) => {
             if (!dryRun && type !== 'quiet') header.setGenerating(true);
         }));
-        for (const t of [E.GENERATION_ENDED, E.GENERATION_STOPPED, E.MESSAGE_RECEIVED, E.CHAT_CHANGED]) {
-            listen(t, safe(() => { header.setGenerating(false); scheduleDecorate(t === E.CHAT_CHANGED); later(() => reading.decorateLast(), 120); }));
+        for (const t of [E.GENERATION_ENDED, E.GENERATION_STOPPED, E.MESSAGE_RECEIVED]) {
+            listen(t, safe(() => {
+                header.setGenerating(false);
+                if (t === E.MESSAGE_RECEIVED) sidebar.scheduleRefresh(1200);
+                scheduleDecorate(false);
+                settleTail();
+            }));
         }
 
         const chat = document.getElementById('chat');
@@ -347,7 +375,8 @@ export async function enable({ appReady = false } = {}) {
             const welDeb = debounced(updateWelcome, 40);
             const mo = new MutationObserver(recs => {
                 welDeb();
-                const hasRemove = recs.some(r => r.removedNodes.length > 0);
+                // SillyTavern may replace the “load more” button alongside a prepend.
+                const hasRemove = recs.some(r => Array.from(r.removedNodes).some(n => n.classList?.contains('mes')));
                 scheduleDecorate(hasRemove);
             });
             mo.observe(chat, { childList: true });
@@ -456,7 +485,7 @@ export function disable({ reload = true } = {}) {
     if (compactMq && onCompactChange) compactMq.removeEventListener?.('change', onCompactChange);
     phoneMq?.removeEventListener?.('change', onPhoneChange);
     phoneMq = compactMq = onCompactChange = null;
-    decorateFull = false;
+    decorateFull = decorateHistory = false;
     clearDeleteGuards();
 
     try { getLoaded('color-picker')?.closeColorPicker(); } catch { /* ignore */ }
@@ -464,7 +493,6 @@ export function disable({ reload = true } = {}) {
     try { closeMenu(); } catch { /* ignore */ }
     try { keys.unmount(); } catch { /* ignore */ }
     try { gestures.unmount(); } catch { /* ignore */ }
-    try { getLoaded('palette')?.unmount?.(); } catch { /* ignore */ }
     try { compat.unmount(); } catch { /* ignore */ }
     try { getLoaded('worldbook')?.unmount?.(); } catch { /* ignore */ }
     try { getLoaded('prompt')?.unmount?.(); } catch { /* ignore */ }

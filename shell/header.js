@@ -12,6 +12,7 @@ import { getRecent, isLoaded, byLastMes, avatarEl } from './sidebar.js';
 let header = null;
 let welcome = null;
 let generating = false;
+let titleAvatar = null;
 
 export function mount(shell, api) {
     header = guard(h('header'));
@@ -89,6 +90,8 @@ export function unmount() {
     header?.remove();
     welcome?.remove();
     header = welcome = null;
+    titleAvatar = null;
+    generating = false;
 }
 
 export function setGenerating(on) {
@@ -153,7 +156,7 @@ function charWorld(c) {
     return c.characters?.[c.characterId]?.data?.extensions?.world || '';
 }
 
-export function updateTitle() {
+export function updateTitle(refreshAvatar = false) {
     if (!header) return;
     const c = ctx();
     const avBox = header.querySelector('.stx-title-av');
@@ -169,9 +172,17 @@ export function updateTitle() {
         name = ch?.name || name;
         avItem = { avatar: ch?.avatar, name };
     }
-    avBox.replaceChildren(avatarEl(avItem, 24));
+    // Keep the decoded avatar across message and generation events.
+    const source = avItem.group ? avItem.groupAvatar || avItem.members?.[0] : avItem.avatar;
+    if (refreshAvatar || !titleAvatar || titleAvatar.source !== source || titleAvatar.name !== name
+        || titleAvatar.group !== avItem.group || !avBox.firstChild) {
+        titleAvatar = { source, name, group: avItem.group };
+        avBox.replaceChildren(avatarEl(avItem, 24));
+    }
     const chatTitle = chatDisplayTitle(getCurrentChatId(), name);
-    header.querySelector('.stx-title-name').textContent = chatTitle || name || '未选择对话';
+    const title = header.querySelector('.stx-title-name');
+    const nextTitle = chatTitle || name || '未选择对话';
+    if (title.textContent !== nextTitle) title.textContent = nextTitle;
 
     const world = c.chatMetadata?.world_info || charWorld(c);
     const count = Array.isArray(c.chat) ? c.chat.length : 0;
@@ -180,7 +191,8 @@ export function updateTitle() {
     if (chatTitle && name) subParts.push(name);
     subParts.push(`${fmtNum(count)} 条消息`);
     if (world) subParts.push(world);
-    subEl.textContent = generating ? '正在生成回复…' : subParts.join(' · ');
+    const nextSub = generating ? '正在生成回复…' : subParts.join(' · ');
+    if (subEl.textContent !== nextSub) subEl.textContent = nextSub;
     subEl.classList.toggle('is-gen', generating);
 
     header.querySelector('[data-act="wi"]')?.classList.toggle('has-data', !!world);

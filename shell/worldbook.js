@@ -14,14 +14,25 @@ import { ctx, h, guard, isPhone, closeSelect2s } from './util.js';
 let cleanup = null;
 let mountedWi = null;
 let mountedList = null;
-let syncEntriesFn = null;
+let flushEntriesFn = null;
 let pickerDim = null;
+let disposePicker = null;
+let editorRetry = 0;
+
+function cancelEditorRetry() {
+    if (!editorRetry) return;
+    clearTimeout(editorRetry);
+    editorRetry = 0;
+}
 
 export function isWorldPickerOpen() {
     return !!pickerDim;
 }
 
 export function closeWorldPicker() {
+    cancelEditorRetry();
+    disposePicker?.();
+    disposePicker = null;
     pickerDim?.remove();
     pickerDim = null;
 }
@@ -49,225 +60,41 @@ export function getCurrentContextWorldBook() {
 }
 
 export function selectEditorWorldBook(bookName, { retry = true } = {}) {
+    cancelEditorRetry();
     const target = String(bookName || '').trim();
     if (!target) return false;
     const apply = () => {
         const sel = document.getElementById('world_editor_select');
         if (!sel) return false;
-        const hit = [...sel.options].find(o => o.value !== '' && o.textContent.trim() === target);
+        const hit = Array.prototype.find.call(sel.options, o => o.value !== '' && o.textContent.trim() === target);
         if (!hit) return false;
         const list = document.getElementById('world_popup_entries_list');
         if (sel.value !== hit.value || !list?.children.length) {
             sel.value = hit.value;
-            if (window.jQuery) window.jQuery(sel).trigger('change');
-            else sel.dispatchEvent(new Event('change', { bubbles: true }));
+            triggerSelectChange(sel);
         }
         return true;
     };
     if (apply()) return true;
-    if (retry) setTimeout(() => apply(), 140);
+    if (retry) {
+        const previous = document.getElementById('world_editor_select')?.value;
+        editorRetry = setTimeout(() => {
+            editorRetry = 0;
+            const value = document.getElementById('world_editor_select')?.value;
+            if (!value || value === previous) apply();
+        }, 140);
+    }
     return false;
 }
 
 export function openChatWorldPicker({ current = '', onSelect, onEdit } = {}) {
-    closeSelect2s();
-    closeWorldPicker();
-
-    const editorSelect = document.getElementById('world_editor_select');
-    const names = [];
-    if (editorSelect) {
-        for (const opt of editorSelect.options) {
-            const label = opt.textContent.trim();
-            if (opt.value !== '' && label && !names.includes(label)) names.push(label);
-        }
-    }
-
-    const activeNames = new Set(
-        [...(document.getElementById('world_info')?.selectedOptions || [])]
-            .filter(o => o.value !== '')
-            .map(o => o.textContent.trim()),
-    );
-
-    const dim = guard(h('div'));
-    dim.id = 'stx-wb-picker-dim';
-    dim.innerHTML = `
-        <div id="stx-wb-picker" role="dialog" aria-modal="true" aria-label="聊天世界书">
-            <div class="stx-wb-picker-head">
-                <span class="stx-wb-picker-title">聊天世界书</span>
-                <div class="stx-wb-picker-head-actions">
-                    <button type="button" class="stx-wb-picker-clear" data-picker-edit hidden>去编辑</button>
-                    <button type="button" class="stx-ib" data-picker-close aria-label="关闭">${icon('x', 17)}</button>
-                </div>
-            </div>
-            <div class="stx-wb-picker-search-wrap">
-                ${icon('search', 14)}
-                <input type="text" class="stx-wb-picker-search" placeholder="搜索世界书…" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="stx-wb-picker-list"></div>
-        </div>
-    `;
-
-    const listEl = dim.querySelector('.stx-wb-picker-list');
-    const searchEl = dim.querySelector('.stx-wb-picker-search');
-    const editBtn = dim.querySelector('[data-picker-edit]');
-    if (editBtn && current && typeof onEdit === 'function') {
-        editBtn.hidden = false;
-        editBtn.addEventListener('click', () => {
-            closeWorldPicker();
-            onEdit(current);
-        });
-    }
-
-    const renderOptions = (q = '') => {
-        const needle = q.trim().toLowerCase();
-        const frag = document.createDocumentFragment();
-        let count = 0;
-
-        if (!needle) {
-            const unbind = h('button', 'stx-wb-picker-item is-placeholder');
-            unbind.type = 'button';
-            if (!current) unbind.classList.add('is-selected');
-            unbind.append(h('span', 'stx-wb-picker-name', current ? '取消绑定（不使用聊天世界书）' : '未绑定（不使用聊天世界书）'));
-            if (!current) {
-                const ck = h('span', 'stx-wb-picker-check');
-                ck.innerHTML = icon('check', 16);
-                unbind.append(ck);
-            }
-            unbind.addEventListener('click', () => {
-                closeWorldPicker();
-                onSelect?.('');
-            });
-            frag.append(unbind);
-            count++;
-        }
-
-        for (const label of names) {
-            if (needle && !label.toLowerCase().includes(needle)) continue;
-            const selected = label === current;
-            const btn = h('button', 'stx-wb-picker-item');
-            btn.type = 'button';
-            if (selected) btn.classList.add('is-selected');
-            btn.append(h('span', 'stx-wb-picker-name', label));
-            if (activeNames.has(label)) btn.append(h('span', 'stx-wb-picker-tag', '全局已启用'));
-            if (selected) {
-                const ck = h('span', 'stx-wb-picker-check');
-                ck.innerHTML = icon('check', 16);
-                btn.append(ck);
-            }
-            btn.addEventListener('click', () => {
-                closeWorldPicker();
-                onSelect?.(label);
-            });
-            frag.append(btn);
-            count++;
-        }
-
-        if (!count) frag.append(h('div', 'stx-empty-note', '没有匹配的世界书'));
-        listEl.replaceChildren(frag);
-    };
-
-    dim.addEventListener('pointerdown', e => {
-        if (e.target === dim) closeWorldPicker();
-    });
-    dim.querySelector('[data-picker-close]')?.addEventListener('click', closeWorldPicker);
-    searchEl.addEventListener('input', () => renderOptions(searchEl.value));
-
-    renderOptions('');
-    document.body.append(dim);
-    pickerDim = dim;
-    requestAnimationFrame(() => {
-        listEl.querySelector('.stx-wb-picker-item.is-selected')?.scrollIntoView({ block: 'center' });
+    showPicker(document.getElementById('world_editor_select'), {
+        chat: true, title: '聊天世界书', current, onSelect, onEdit,
     });
 }
 
 function openWorldPicker(editorSelect, syncBtnLabel) {
-    if (!editorSelect) return;
-    closeSelect2s();
-    closeWorldPicker();
-
-    const activeNames = new Set(
-        [...(document.getElementById('world_info')?.selectedOptions || [])]
-            .filter(o => o.value !== '')
-            .map(o => o.textContent.trim()),
-    );
-
-    const dim = guard(h('div'));
-    dim.id = 'stx-wb-picker-dim';
-    dim.innerHTML = `
-        <div id="stx-wb-picker" role="dialog" aria-modal="true" aria-label="选择要编辑的世界书">
-            <div class="stx-wb-picker-head">
-                <span class="stx-wb-picker-title">选择要编辑的世界书</span>
-                <button type="button" class="stx-ib" data-picker-close aria-label="关闭">${icon('x', 17)}</button>
-            </div>
-            <div class="stx-wb-picker-search-wrap">
-                ${icon('search', 14)}
-                <input type="text" class="stx-wb-picker-search" placeholder="搜索世界书…" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="stx-wb-picker-list"></div>
-        </div>
-    `;
-
-    const listEl = dim.querySelector('.stx-wb-picker-list');
-    const searchEl = dim.querySelector('.stx-wb-picker-search');
-
-    const renderOptions = (q = '') => {
-        const needle = q.trim().toLowerCase();
-        const curVal = editorSelect.value;
-        const frag = document.createDocumentFragment();
-        let count = 0;
-
-        for (const opt of editorSelect.options) {
-            const label = opt.textContent.trim();
-            if (needle && !label.toLowerCase().includes(needle)) continue;
-            const selected = opt.value === curVal;
-            const isEmpty = opt.value === '';
-            const isActiveBook = !isEmpty && activeNames.has(label);
-
-            const btn = h('button', 'stx-wb-picker-item');
-            btn.type = 'button';
-            if (selected) btn.classList.add('is-selected');
-            if (isEmpty) btn.classList.add('is-placeholder');
-
-            const nameSpan = h('span', 'stx-wb-picker-name', isEmpty ? '不选择（清空）' : label);
-            btn.append(nameSpan);
-            if (isActiveBook) btn.append(h('span', 'stx-wb-picker-tag', '已启用'));
-            if (selected) {
-                const ck = h('span', 'stx-wb-picker-check');
-                ck.innerHTML = icon('check', 16);
-                btn.append(ck);
-            }
-            btn.addEventListener('click', () => {
-                if (editorSelect.value !== opt.value) {
-                    editorSelect.value = opt.value;
-                    if (window.jQuery) window.jQuery(editorSelect).trigger('change');
-                    else editorSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                }
-                syncBtnLabel?.();
-                closeWorldPicker();
-            });
-            frag.append(btn);
-            count++;
-        }
-
-        if (!count) {
-            frag.append(h('div', 'stx-empty-note', '没有匹配的世界书'));
-        }
-        listEl.replaceChildren(frag);
-    };
-
-    dim.addEventListener('pointerdown', e => {
-        if (e.target === dim) closeWorldPicker();
-    });
-    dim.querySelector('[data-picker-close]')?.addEventListener('click', closeWorldPicker);
-    searchEl.addEventListener('input', () => renderOptions(searchEl.value));
-
-    renderOptions('');
-    document.body.append(dim);
-    pickerDim = dim;
-    // Scroll active item into view without focusing search input (never auto-pops mobile keyboard)
-    requestAnimationFrame(() => {
-        listEl.querySelector('.stx-wb-picker-item.is-selected')?.scrollIntoView({ block: 'center' });
-    });
+    if (editorSelect) showPicker(editorSelect, { title: '选择要编辑的世界书', onChange: syncBtnLabel });
 }
 
 function triggerSelectChange(sel) {
@@ -276,20 +103,27 @@ function triggerSelectChange(sel) {
     else sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function openMultiPicker(selectEl, { title = '选择项目', placeholder = '搜索…', emptyText = '没有匹配项', onChange } = {}) {
-    if (!selectEl) return;
+function openMultiPicker(selectEl, options) {
+    if (selectEl) showPicker(selectEl, { ...options, multi: true });
+}
+
+function showPicker(select, {
+    title, placeholder = '搜索世界书…', emptyText = '没有匹配的世界书',
+    chat = false, multi = false, current, onSelect, onEdit, onChange,
+}) {
     closeSelect2s();
     closeWorldPicker();
-
     const dim = guard(h('div'));
     dim.id = 'stx-wb-picker-dim';
     dim.innerHTML = `
-        <div id="stx-wb-picker" class="stx-wb-picker-multi" role="dialog" aria-modal="true">
+        <div id="stx-wb-picker" role="dialog" aria-modal="true">
             <div class="stx-wb-picker-head">
                 <span class="stx-wb-picker-title"></span>
                 <div class="stx-wb-picker-head-actions">
-                    <button type="button" class="stx-wb-picker-clear" data-picker-clear>清空</button>
-                    <button type="button" class="stx-wb-picker-done" data-picker-close>完成</button>
+                    ${multi ? `<button type="button" class="stx-wb-picker-clear" data-picker-clear>清空</button>
+                        <button type="button" class="stx-wb-picker-done" data-picker-close>完成</button>`
+                        : `<button type="button" class="stx-wb-picker-clear" data-picker-edit hidden>去编辑</button>
+                        <button type="button" class="stx-ib" data-picker-close aria-label="关闭">${icon('x', 17)}</button>`}
                 </div>
             </div>
             <div class="stx-wb-picker-search-wrap">
@@ -299,89 +133,204 @@ function openMultiPicker(selectEl, { title = '选择项目', placeholder = '搜�
             <div class="stx-wb-picker-list"></div>
         </div>
     `;
-    dim.querySelector('#stx-wb-picker')?.setAttribute('aria-label', title);
-    const titleEl = dim.querySelector('.stx-wb-picker-title');
-    if (titleEl) titleEl.textContent = title;
+    const dialog = dim.querySelector('#stx-wb-picker');
+    dialog.classList.toggle('stx-wb-picker-multi', multi);
+    dialog.setAttribute('aria-label', title);
+    dim.querySelector('.stx-wb-picker-title').textContent = title;
+    const list = dim.querySelector('.stx-wb-picker-list');
+    const search = dim.querySelector('.stx-wb-picker-search');
+    search.placeholder = placeholder;
+    search.setAttribute('aria-label', placeholder);
+    const clear = dim.querySelector('[data-picker-clear]');
+    const empty = h('div', 'stx-empty-note', emptyText);
+    const active = multi ? null : document.getElementById('world_info');
+    const rows = new Map();
+    const groups = [];
+    const buttons = new Map();
+    const selected = new Set();
+    let needle = '';
+    let scrollFrame = 0;
 
-    const listEl = dim.querySelector('.stx-wb-picker-list');
-    const searchEl = dim.querySelector('.stx-wb-picker-search');
-    if (searchEl) searchEl.placeholder = placeholder;
-    const clearBtn = dim.querySelector('[data-picker-clear]');
-
-    const syncClearState = () => {
-        const anySel = [...selectEl.options].some(o => o.selected);
-        if (clearBtn) clearBtn.hidden = !anySel;
-    };
-
-    const renderOptions = (q = '') => {
-        const needle = q.trim().toLowerCase();
-        const frag = document.createDocumentFragment();
+    // Only the native option list can invalidate this index. Typing keeps the
+    // buttons, their checkmarks and the user's selection intact.
+    function filter() {
         let count = 0;
-
-        const appendOpt = (opt) => {
-            const label = opt.textContent.trim();
-            if (!label) return;
-            if (needle && !label.toLowerCase().includes(needle)) return;
+        for (const group of groups) group.visible = false;
+        for (const [btn, row] of rows) {
+            const match = !needle || row.key.includes(needle);
+            if (btn.hidden === match) btn.hidden = !match;
+            if (!match) continue;
+            if (row.group) row.group.visible = true;
+            count++;
+        }
+        for (const group of groups) group.heading.hidden = !group.visible;
+        empty.hidden = count > 0;
+    }
+    function updateFilter() {
+        const next = search.value.trim().toLowerCase();
+        if (needle === next) return;
+        needle = next;
+        filter();
+        // Delay scrolling until the next paint to avoid a forced layout per input.
+        cancelAnimationFrame(scrollFrame);
+        scrollFrame = requestAnimationFrame(() => { list.scrollTop = 0; });
+    }
+    function mark(btn, selected) {
+        btn.classList.toggle('is-selected', selected);
+        btn.setAttribute('aria-pressed', String(selected));
+        if (multi) {
+            btn.firstElementChild.innerHTML = selected ? icon('check', 13) : '';
+        } else if (selected) {
+            const check = h('span', 'stx-wb-picker-check');
+            check.innerHTML = icon('check', 16);
+            btn.append(check);
+        } else {
+            btn.querySelector('.stx-wb-picker-check')?.remove();
+        }
+    }
+    function syncSelection() {
+        // Most multi-select changes touch only one row, even in a large library.
+        for (const opt of selected) {
+            if (opt.selected && select.contains(opt)) continue;
+            selected.delete(opt);
+            mark(buttons.get(opt), false);
+        }
+        for (const opt of select.selectedOptions) {
+            if (selected.has(opt) || !buttons.has(opt)) continue;
+            selected.add(opt);
+            mark(buttons.get(opt), true);
+        }
+        if (clear) clear.hidden = !select.selectedOptions.length;
+    }
+    function build() {
+        rows.clear();
+        buttons.clear();
+        selected.clear();
+        groups.length = 0;
+        const frag = document.createDocumentFragment();
+        const seen = chat ? new Set() : null;
+        const enabled = new Set(Array.from(active?.selectedOptions || [], o => o.value && o.textContent.trim()));
+        function add(opt, group = null) {
+            const label = opt?.textContent.trim() || '';
+            if (multi && !label) return;
+            if (chat && opt) {
+                if (!opt.value || !label || seen.has(label)) return;
+                seen.add(label);
+            }
             const btn = h('button', 'stx-wb-picker-item');
             btn.type = 'button';
-            btn.classList.toggle('is-selected', opt.selected);
-            btn.setAttribute('aria-pressed', String(opt.selected));
-
-            const box = h('span', 'stx-wb-picker-box');
-            box.innerHTML = opt.selected ? icon('check', 13) : '';
-            const nameSpan = h('span', 'stx-wb-picker-name', label);
-            btn.append(box, nameSpan);
-
-            btn.addEventListener('click', () => {
-                opt.selected = !opt.selected;
-                btn.classList.toggle('is-selected', opt.selected);
-                btn.setAttribute('aria-pressed', String(opt.selected));
-                box.innerHTML = opt.selected ? icon('check', 13) : '';
-                triggerSelectChange(selectEl);
-                syncClearState();
-                onChange?.();
-            });
+            let name = label;
+            if (!multi && !opt?.value) {
+                btn.classList.add('is-placeholder');
+                name = chat ? (current ? '取消绑定（不使用聊天世界书）' : '未绑定（不使用聊天世界书）') : '不选择（清空）';
+            }
+            if (opt && opt.matches(':disabled')) btn.disabled = true;
+            if (multi) btn.append(h('span', 'stx-wb-picker-box'));
+            btn.append(h('span', 'stx-wb-picker-name', name));
+            if (opt?.value && enabled.has(label)) btn.append(h('span', 'stx-wb-picker-tag', chat ? '全局已启用' : '已启用'));
+            if (!chat) {
+                buttons.set(opt, btn);
+                if (opt.selected) selected.add(opt);
+            }
+            mark(btn, chat ? label === current : opt.selected);
+            rows.set(btn, { opt, label, group, key: label.toLowerCase() });
             frag.append(btn);
-            count++;
-        };
+        }
+        if (chat) add(null);
+        if (multi) {
+            for (const el of select.children) {
+                if (el.tagName !== 'OPTGROUP') continue;
+                const group = el.label ? { heading: h('div', 'stx-wb-picker-group', el.label) } : null;
+                if (group) {
+                    groups.push(group);
+                    frag.append(group.heading);
+                }
+                for (const opt of el.children) if (opt.tagName === 'OPTION') add(opt, group);
+            }
+            for (const el of select.children) if (el.tagName === 'OPTION') add(el);
+        } else if (select) {
+            for (const opt of select.options) add(opt);
+        }
+        frag.append(empty);
+        if (clear) clear.hidden = !select.selectedOptions.length;
+        filter();
+        list.replaceChildren(frag);
+    }
 
-        const groups = [...selectEl.children].filter(el => el.tagName === 'OPTGROUP');
-        if (groups.length) {
-            for (const grp of groups) {
-                const opts = [...grp.children].filter(el => el.tagName === 'OPTION' && (!needle || el.textContent.trim().toLowerCase().includes(needle)));
-                if (!opts.length) continue;
-                if (grp.label) frag.append(h('div', 'stx-wb-picker-group', grp.label));
-                for (const opt of opts) appendOpt(opt);
-            }
-            for (const el of selectEl.children) {
-                if (el.tagName === 'OPTION') appendOpt(el);
-            }
+    list.addEventListener('click', e => {
+        const btn = e.target.closest('.stx-wb-picker-item');
+        const row = rows.get(btn);
+        if (!row || btn.hidden || pickerDim !== dim) return;
+        const { opt, label } = row;
+        if (opt && (!select.isConnected || !select.contains(opt) || opt.matches(':disabled'))) return;
+        if (chat) {
+            closeWorldPicker();
+            onSelect?.(label);
+        } else if (multi) {
+            opt.selected = !opt.selected;
+            triggerSelectChange(select);
+            syncSelection();
+            onChange?.();
         } else {
-            for (const opt of selectEl.options) appendOpt(opt);
+            closeWorldPicker();
+            if (select.value !== opt.value) {
+                select.value = opt.value;
+                triggerSelectChange(select);
+            }
+            onChange?.();
         }
-
-        if (!count) {
-            frag.append(h('div', 'stx-empty-note', emptyText));
-        }
-        listEl.replaceChildren(frag);
-        syncClearState();
-    };
-
+    });
+    clear?.addEventListener('click', () => {
+        if (!select.isConnected || pickerDim !== dim) return;
+        select.selectedIndex = -1;
+        triggerSelectChange(select);
+        syncSelection();
+        onChange?.();
+    });
+    if (chat && current && typeof onEdit === 'function') {
+        const edit = dim.querySelector('[data-picker-edit]');
+        edit.hidden = false;
+        edit.addEventListener('click', () => {
+            closeWorldPicker();
+            onEdit(current);
+        });
+    }
     dim.addEventListener('pointerdown', e => {
         if (e.target === dim) closeWorldPicker();
     });
-    dim.querySelector('[data-picker-close]')?.addEventListener('click', closeWorldPicker);
-    clearBtn?.addEventListener('click', () => {
-        for (const opt of selectEl.options) opt.selected = false;
-        triggerSelectChange(selectEl);
-        renderOptions(searchEl.value);
-        onChange?.();
-    });
-    searchEl.addEventListener('input', () => renderOptions(searchEl.value));
+    dim.querySelector('[data-picker-close]').addEventListener('click', closeWorldPicker);
+    search.addEventListener('input', e => { if (!e.isComposing) updateFilter(); });
+    search.addEventListener('compositionend', updateFilter);
 
-    renderOptions('');
+    build();
     document.body.append(dim);
     pickerDim = dim;
+    // Never focus the input automatically on mobile.
+    if (!multi) scrollFrame = requestAnimationFrame(() => {
+        list.querySelector('.is-selected')?.scrollIntoView({ block: 'center' });
+    });
+    const observer = new MutationObserver(build);
+    const config = { childList: true, subtree: true, characterData: true, attributeFilter: ['value', 'label', 'selected', 'disabled'] };
+    if (select) observer.observe(select, config);
+    if (active) observer.observe(active, config);
+    const $ = window.jQuery;
+    const watch = (el, fn) => {
+        if (!el) return;
+        if ($) {
+            $(el).on('change.stxPicker', fn);
+            return () => $(el).off('change.stxPicker', fn);
+        }
+        el.addEventListener('change', fn);
+        return () => el.removeEventListener('change', fn);
+    };
+    const stopSelection = !chat && watch(select, syncSelection);
+    const stopActive = watch(active, build);
+    disposePicker = () => {
+        cancelAnimationFrame(scrollFrame);
+        observer.disconnect();
+        if (stopSelection) stopSelection();
+        stopActive?.();
+    };
 }
 
 const STATE_LABELS = {
@@ -411,10 +360,8 @@ function entryKeywords(entry) {
 
 export function ensureMounted() {
     if (mountedWi?.isConnected && mountedList?.isConnected && mountedWi.classList.contains('stx-wb-enhanced')) {
-        // Fast-path for warm tab switches: skip full-list rescan when all entries are already decorated
-        if (mountedList.querySelector('.world_entry .inline-drawer-header:not(.stx-wi-has-sum)')) {
-            syncEntriesFn?.();
-        }
+        // The observer tracks changes even while hidden. No DOM scan on clean tab switches.
+        flushEntriesFn?.();
         return;
     }
     mount();
@@ -480,13 +427,24 @@ export function mount() {
             if (selRaf) return;
             selRaf = requestAnimationFrame(() => { selRaf = 0; syncPickLabel(); });
         };
+        const onEditorChange = () => {
+            cancelEditorRetry();
+            scheduleSelLabel();
+        };
         const $ = window.jQuery;
-        if ($) $(editorSelect).on('change.stxwb', scheduleSelLabel);
-        else editorSelect.addEventListener('change', scheduleSelLabel);
+        if ($) $(editorSelect).on('change.stxwb', onEditorChange);
+        else editorSelect.addEventListener('change', onEditorChange);
         const selMo = new MutationObserver(scheduleSelLabel);
         selMo.observe(editorSelect, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
         syncPickLabel();
-        selectCtl = { pickBtn, onPickClick, syncPickLabel: scheduleSelLabel, selMo, $ };
+        selectCtl = () => {
+            cancelAnimationFrame(selRaf);
+            selMo.disconnect();
+            if ($) $(editorSelect).off('.stxwb');
+            else editorSelect.removeEventListener('change', onEditorChange);
+            pickBtn.removeEventListener('click', onPickClick);
+            pickBtn.remove();
+        };
 
         moreBtn = guard(h('button', 'stx-wb-more', '操作'));
         moreBtn.type = 'button';
@@ -544,8 +502,29 @@ export function mount() {
         let searchUnlocked = false;
 
         const getSearchField = () => selector.querySelector('.select2-search__field');
+        let lockedField = null;
+        let original = null;
+        let blurFrame = 0;
+        let blurTimer = 0;
+        const cancelBlur = () => {
+            cancelAnimationFrame(blurFrame);
+            clearTimeout(blurTimer);
+        };
+        const restoreField = () => {
+            if (!lockedField) return;
+            for (const [key, value] of original) {
+                if (value === null) lockedField.removeAttribute(key);
+                else lockedField.setAttribute(key, value);
+            }
+            lockedField = null;
+        };
         const syncSearchLock = () => {
             const field = getSearchField();
+            if (field !== lockedField) {
+                restoreField();
+                lockedField = field;
+                if (field) original = ['readonly', 'inputmode', 'placeholder'].map(key => [key, field.getAttribute(key)]);
+            }
             if (!field) return;
             if (isPhone() && !searchUnlocked) {
                 field.readOnly = true;
@@ -554,17 +533,14 @@ export function mount() {
             } else {
                 field.readOnly = false;
                 field.removeAttribute('inputmode');
-                field.setAttribute('placeholder', '搜索或添加世界书…');
+                field.setAttribute('placeholder', searchUnlocked ? '输入关键词搜索…' : '搜索或添加世界书…');
             }
         };
         const unlockSearch = () => {
-            const field = getSearchField();
-            if (!field) return;
+            cancelBlur();
             searchUnlocked = true;
-            field.readOnly = false;
-            field.removeAttribute('inputmode');
-            field.setAttribute('placeholder', '输入关键词搜索…');
-            field.focus();
+            syncSearchLock();
+            getSearchField()?.focus();
         };
 
         const onSelectorPointerDown = e => {
@@ -584,6 +560,7 @@ export function mount() {
         selector.addEventListener('pointerdown', onSelectorPointerDown, true);
 
         const onS2Open = () => {
+            cancelBlur();
             dropdownOpen = true;
             dropdownOpenAt = Date.now();
             searchUnlocked = false;
@@ -594,11 +571,12 @@ export function mount() {
                     if (!searchUnlocked) getSearchField()?.blur();
                 };
                 blurField();
-                requestAnimationFrame(blurField);
-                setTimeout(blurField, 40);
+                blurFrame = requestAnimationFrame(blurField);
+                blurTimer = setTimeout(blurField, 40);
             }
         };
         const onS2Close = () => {
+            cancelBlur();
             dropdownOpen = false;
             searchUnlocked = false;
             syncSearchLock();
@@ -609,8 +587,7 @@ export function mount() {
             const chosen = [...(books.selectedOptions || [])]
                 .filter(o => o.value !== '')
                 .map(o => o.textContent.trim());
-            const hasAny = [...(books.options || [])].some(o => o.value !== '');
-            const name = chosen[0] || (hasAny ? '未启用' : '暂无世界书');
+            const name = chosen[0] || (Array.prototype.some.call(books.options, o => o.value !== '') ? '未启用' : '暂无世界书');
             const count = chosen.length ? `${chosen.length} 本` : '';
             if (nameEl.textContent !== name) nameEl.textContent = name;
             if (countEl.textContent !== count) countEl.textContent = count;
@@ -628,7 +605,7 @@ export function mount() {
         btn.addEventListener('click', toggleActive);
         selector.classList.add('stx-wi-active-open');
         selector.prepend(btn);
-        requestAnimationFrame(syncSearchLock);
+        const lockFrame = requestAnimationFrame(syncSearchLock);
         let activeRaf = 0;
         const scheduleActive = () => {
             if (activeRaf) return;
@@ -646,7 +623,22 @@ export function mount() {
         const activeMo = new MutationObserver(scheduleActive);
         activeMo.observe(books, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
         updateActive();
-        activeCtl = { btn, toggleActive, updateActive: scheduleActive, activeMo, onSelectorPointerDown, getSearchField, $ };
+        activeCtl = () => {
+            cancelAnimationFrame(lockFrame);
+            cancelAnimationFrame(activeRaf);
+            cancelBlur();
+            restoreField();
+            selector.removeEventListener('pointerdown', onSelectorPointerDown, true);
+            activeMo.disconnect();
+            if ($) $(books).off('.stxwb');
+            else {
+                books.removeEventListener('change', scheduleActive);
+                books.removeEventListener('input', scheduleActive);
+            }
+            btn.removeEventListener('click', toggleActive);
+            btn.remove();
+            selector.classList.remove('stx-wi-active-open');
+        };
     }
 
     // 3. Per-entry Strategy Labels + Mobile Collapsed Summary Rows + Entry Overflow Menu + Collapsible Filters
@@ -902,8 +894,8 @@ export function mount() {
 
                     const syncFilterUI = () => {
                         const excl = !!entry.querySelector('input[name="character_exclusion"]')?.checked;
-                        const selChars = charSel ? [...charSel.options].filter(o => o.selected) : [];
-                        const selTrigs = trigSel ? [...trigSel.options].filter(o => o.selected) : [];
+                        const selChars = charSel ? [...charSel.selectedOptions] : [];
+                        const selTrigs = trigSel ? [...trigSel.selectedOptions] : [];
 
                         const parts = [];
                         if (selChars.length) parts.push(`${excl ? '排除' : '绑定'} ${selChars.length} 项`);
@@ -1009,19 +1001,29 @@ export function mount() {
 
     let raf = 0;
     const dirtyEntries = new Set();
+    let listChanged = false;
+    const flushEntries = () => {
+        if (!wi.classList.contains('openDrawer')) return;
+        if (listChanged) {
+            listChanged = false;
+            syncEntries();
+        } else {
+            for (const item of dirtyEntries) if (list.contains(item)) syncEntries(item);
+        }
+        dirtyEntries.clear();
+    };
     const schedule = entry => {
-        if (!entry || !list.contains(entry) || mountedList !== list) return;
+        if (listChanged || !entry || !list.contains(entry) || mountedList !== list) return;
         dirtyEntries.add(entry);
-        if (raf) return;
+        if (raf || !wi.classList.contains('openDrawer')) return;
         raf = requestAnimationFrame(() => {
             raf = 0;
-            for (const item of dirtyEntries) if (list.contains(item)) syncEntries(item);
-            dirtyEntries.clear();
+            flushEntries();
         });
     };
     const own = '.stx-wi-summary, .stx-wi-open-title, .stx-wi-entry-more, .stx-wi-label, .stx-wi-filter-toggle, .stx-wi-char-box, .stx-wi-trigger-chips';
-    const mo = new MutationObserver(recs => {
-        if (!wi.classList.contains('openDrawer')) return;
+    const trackChanges = recs => {
+        if (listChanged) return;
         for (const r of recs) {
             const target = r.target;
             if (r.type === 'attributes') {
@@ -1036,10 +1038,14 @@ export function mount() {
             else {
                 // Page replacement or list reorder. Decorate before the next paint.
                 dirtyEntries.clear();
-                syncEntries();
+                listChanged = true;
                 break;
             }
         }
+    };
+    const mo = new MutationObserver(recs => {
+        trackChanges(recs);
+        if (listChanged) flushEntries();
     });
     mo.observe(list, { childList: true, subtree: true, attributeFilter: ['class'] });
 
@@ -1053,14 +1059,17 @@ export function mount() {
     list.addEventListener('input', onInput, true);
     list.addEventListener('change', onChange, true);
     list.addEventListener('click', onClick, true);
-    syncEntriesFn = syncEntries;
+    flushEntriesFn = () => {
+        // A native drawer may be opened in the same task that populated its entries.
+        trackChanges(mo.takeRecords());
+        flushEntries();
+    };
     syncEntries();
 
     cleanup = () => {
         mountedWi = null;
         mountedList = null;
-        syncEntriesFn = null;
-        closeWorldPicker();
+        flushEntriesFn = null;
         if (document.getElementById('stx-wb-menu') || document.getElementById('stx-wi-entry-menu')) closeMenu();
         if (raf) cancelAnimationFrame(raf);
         stopPin?.();
@@ -1071,27 +1080,8 @@ export function mount() {
         list.removeEventListener('change', onChange, true);
         list.removeEventListener('click', onClick, true);
 
-        if (selectCtl) {
-            selectCtl.selMo.disconnect();
-            if (selectCtl.$) selectCtl.$(editorSelect).off('.stxwb');
-            else editorSelect?.removeEventListener('change', selectCtl.syncPickLabel);
-            selectCtl.pickBtn.removeEventListener('click', selectCtl.onPickClick);
-            selectCtl.pickBtn.remove();
-        }
-        if (activeCtl) {
-            selector.removeEventListener('pointerdown', activeCtl.onSelectorPointerDown, true);
-            const f = activeCtl.getSearchField();
-            if (f) { f.readOnly = false; f.removeAttribute('inputmode'); }
-            activeCtl.activeMo.disconnect();
-            if (activeCtl.$) activeCtl.$(books).off('.stxwb');
-            else {
-                books.removeEventListener('change', activeCtl.updateActive);
-                books.removeEventListener('input', activeCtl.updateActive);
-            }
-            activeCtl.btn.removeEventListener('click', activeCtl.toggleActive);
-            activeCtl.btn.remove();
-            selector.classList.remove('stx-wi-active-open');
-        }
+        selectCtl?.();
+        activeCtl?.();
         for (const sum of summaries.values()) removeSummary(sum);
         summaries.clear();
         for (const entry of list.querySelectorAll('.world_entry')) {
@@ -1128,6 +1118,7 @@ export function mount() {
 }
 
 export function unmount() {
+    closeWorldPicker();
     cleanup?.();
     cleanup = null;
 }

@@ -16,6 +16,7 @@ export function closeDialog() {
 function openBase({ title, message, confirmText = '确定', cancelText = '取消', danger = false, input = null, checkbox = null, checkboxes = null }) {
     closeDialog();
     return new Promise(resolve => {
+        const opener = document.activeElement;
         const dim = guard(h('div'));
         dim.id = 'stx-dialog-dim';
 
@@ -25,6 +26,8 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
         box.setAttribute('aria-modal', 'true');
 
         const head = h('div', 'stx-dlg-title', title || '确认操作');
+        head.id = 'stx-dialog-title';
+        box.setAttribute('aria-labelledby', head.id);
         box.append(head);
 
         if (message) {
@@ -82,7 +85,9 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
             if (settled) return;
             settled = true;
             if (activeClose === cancel) activeClose = null;
+            const restore = dim.contains(document.activeElement) || document.activeElement === document.body;
             dim.remove();
+            if (restore && opener?.isConnected && opener !== document.body) opener.focus?.({ preventScroll: true });
             resolve(value);
         };
         const cancel = () => finish(null);
@@ -100,7 +105,22 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
         activeClose = cancel;
         cancelBtn.addEventListener('click', cancel);
         okBtn.addEventListener('click', submit);
-        dim.addEventListener('pointerdown', e => { if (e.target === dim) cancel(); });
+        dim.addEventListener('pointerdown', e => {
+            if (e.target !== dim) return;
+            e.preventDefault();
+            cancel();
+        });
+        box.addEventListener('keydown', e => {
+            if (e.key !== 'Tab') return;
+            const first = box.querySelector('input, button');
+            if (e.shiftKey && e.target === first) {
+                e.preventDefault();
+                okBtn.focus();
+            } else if (!e.shiftKey && e.target === okBtn) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
 
         if (inputEl) {
             inputEl.addEventListener('keydown', e => {
@@ -108,9 +128,10 @@ function openBase({ title, message, confirmText = '确定', cancelText = '取消
                 if (e.key === 'Enter') { e.preventDefault(); submit(); }
                 else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel(); }
             });
-            requestAnimationFrame(() => { inputEl.focus(); inputEl.select(); });
+            inputEl.focus();
+            inputEl.select();
         } else {
-            requestAnimationFrame(() => okBtn.focus());
+            (danger ? cancelBtn : okBtn).focus({ preventScroll: true });
         }
     });
 }

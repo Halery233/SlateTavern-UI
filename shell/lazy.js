@@ -1,6 +1,6 @@
 // SlateTavern UI · Dynamic Lazy Module Loader.
 // Keeps non-first-paint modules (settings, worldbook, api, user-settings, prompt,
-// color-picker, updater, palette, fonts) out of the cold-boot HTTP waterfall.
+// color-picker, updater, fonts) out of the cold-boot HTTP waterfall.
 
 const cache = new Map();
 const inflight = new Map();

@@ -24,11 +24,13 @@ export function isMenuOpen() {
 export function closeMenu() {
     for (const fn of outsideCleanups) fn();
     outsideCleanups = [];
+    const restore = activeMenu?.contains(document.activeElement);
     activeMenu?.remove();
     activeMenu = null;
     if (activeAnchor) {
         activeAnchor.classList.remove('is-open');
         activeAnchor.setAttribute('aria-expanded', 'false');
+        if (restore && activeAnchor.isConnected) activeAnchor.focus?.({ preventScroll: true });
         activeAnchor = null;
     }
 }

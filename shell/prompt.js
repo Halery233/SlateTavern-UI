@@ -13,20 +13,16 @@ export function ensureMounted() {
 export function mount() {
     unmount();
     const popup = document.getElementById('completion_prompt_manager_popup');
-    const select = document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger');
-    if (!popup || !select) {
-        // Scope fallback wait strictly to #left-nav-panel direct children (NEVER document.body subtree!)
-        const host = document.getElementById('left-nav-panel');
-        if (!host) return;
-        const waitMo = new MutationObserver(() => {
-            if (document.getElementById('completion_prompt_manager_popup')
-                && document.getElementById('completion_prompt_manager_popup_entry_form_injection_trigger')) {
-                waitMo.disconnect();
-                mount();
-            }
+    const selector = 'select#completion_prompt_manager_popup_entry_form_injection_trigger';
+    const select = popup?.querySelector(selector);
+    if (!select) {
+        const host = popup || document.getElementById('left-nav-panel') || document.body;
+        const wait = new MutationObserver(() => {
+            if (popup ? popup.querySelector(selector) : document.getElementById('completion_prompt_manager_popup')) mount();
         });
-        waitMo.observe(host, { childList: true });
-        cleanup = () => waitMo.disconnect();
+        wait.observe(host, { childList: true, subtree: !!popup });
+        if (!popup && host !== document.body) wait.observe(document.body, { childList: true });
+        cleanup = () => wait.disconnect();
         return;
     }
     mountedPopup = popup;
@@ -34,18 +30,49 @@ export function mount() {
     const group = document.createElement('div');
     group.className = 'stx-prompt-triggers';
     group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', '触发条件');
+    const items = new Map();
+    const hidden = option => option.hidden || option.parentElement?.hidden;
+    const disabled = option => select.matches(':disabled') || option.matches(':disabled');
 
-    const items = [];
-    for (const option of select.options) {
-        const label = document.createElement('label');
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.value = option.value;
-        const text = document.createElement('span');
-        text.textContent = option.textContent;
-        label.append(input, text);
-        group.append(label);
-        items.push({ input, option, text });
+    function sync() {
+        group.hidden = select.hidden;
+        const focus = document.activeElement;
+        for (const [option, item] of items) {
+            if (select.contains(option)) continue;
+            item.label.remove();
+            items.delete(option);
+        }
+        let cursor = group.firstElementChild;
+        for (const option of select.options) {
+            if (!items.has(option)) {
+                const label = document.createElement('label');
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                const text = document.createElement('span');
+                label.append(input, text);
+                items.set(option, { label, input, text });
+                input.addEventListener('change', () => {
+                    if (!popup.isConnected || !popup.contains(select) || !popup.contains(label)
+                        || !select.contains(option) || select.hidden || hidden(option) || disabled(option)
+                        || input.value !== option.value || text.textContent !== option.label) {
+                        sync();
+                        return;
+                    }
+                    option.selected = input.checked;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
+            const { label, input, text } = items.get(option);
+            label.hidden = hidden(option);
+            input.value = option.value;
+            input.checked = option.selected;
+            input.disabled = disabled(option);
+            if (text.textContent !== option.label) text.textContent = option.label;
+            if (label !== cursor) group.insertBefore(label, cursor);
+            cursor = label.nextElementSibling;
+        }
+        if (group.contains(focus) && focus !== document.activeElement) focus.focus({ preventScroll: true });
     }
 
     select.after(group);
@@ -69,32 +96,27 @@ export function mount() {
         editTitle.after(closeBtn);
     }
 
-    const sync = () => {
-        for (const { input, option, text } of items) {
-            input.checked = option.selected;
-            input.disabled = select.disabled || option.disabled;
-            text.textContent = option.textContent;
-        }
-    };
-
-    const onChange = e => {
-        const hit = items.find(x => x.input === e.target);
-        if (!hit) return;
-        hit.option.selected = hit.input.checked;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-
-    group.addEventListener('change', onChange);
     select.addEventListener('change', sync);
+    select.addEventListener('input', sync);
+    const jq = window.jQuery?.(select);
+    const onJquery = e => { if (!e.originalEvent) sync(); };
+    jq?.on('change.stxPrompt', onJquery);
     const mo = new MutationObserver(sync);
-    mo.observe(popup, { attributes: true, attributeFilter: ['style'] });
-    mo.observe(select, { attributes: true, childList: true, subtree: true, characterData: true });
+    mo.observe(popup, { attributeFilter: ['style', 'class', 'hidden', 'open'] });
+    mo.observe(select, { childList: true, subtree: true, characterData: true,
+        attributeFilter: ['disabled', 'hidden', 'label', 'selected', 'value'] });
+    const host = new MutationObserver(() => {
+        if (!popup.contains(select) || !popup.contains(group)) mount();
+    });
+    host.observe(popup, { childList: true, subtree: true });
     sync();
 
     cleanup = () => {
         mountedPopup = null;
+        host.disconnect();
         mo.disconnect();
-        group.removeEventListener('change', onChange);
+        jq?.off('change.stxPrompt', onJquery);
+        select.removeEventListener('input', sync);
         select.removeEventListener('change', sync);
         select.classList.remove('stx-prompt-native');
         group.remove();

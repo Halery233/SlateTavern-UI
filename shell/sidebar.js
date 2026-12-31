@@ -5,11 +5,11 @@ import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 import { confirmDialog, promptDialog } from './dialog.js';
 import { local, isPinned, setPinned, pinList, setAppearance, setNavWidth, NAV_WIDTH } from './store.js';
-import { buildTagIndex, getCharTags, getAllTagsWithCounts, openTagPicker, openTagManager, onTagsChanged, closeTagPicker } from './tags.js';
+import { getSidebarTags, openTagPicker, openTagManager, onTagsChanged, closeTagPicker } from './tags.js';
 import {
     ctx, h, guard, toast, fmtTime, ageDays, summary, stem, chatDisplayTitle, thumb, charIndex, clickSt, toDate, fmtNum,
     openSettings, openEntry, openCharacter, openGroup, renameEntry, deleteEntry, deleteCharacterEntry,
-    deleteGroupEntry, inspectCharacterWorld, removeUnusedWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector, openPalette,
+    deleteGroupEntry, inspectCharacterWorld, removeUnusedWorld, getCurrentChatId, personaAvatar, onlineStatus, setInspector,
     modCombo, isTauri, isCompact, isPhone, uiZoom, avatarColor, initials, flag,
 } from './util.js';
 
@@ -41,6 +41,8 @@ let root = null;
 let mobileDim = null;
 let recent = [];
 let loadSeq = 0;
+let refreshTimer = 0;
+let refreshDelay = 0;
 let loaded = false;
 let loadFailed = false;
 let mouseIn = false;
@@ -52,10 +54,19 @@ let selectedTagIds = new Set();
 let filterFavOnly = false;
 let filterUntaggedOnly = false;
 let unsubTags = null;
+let barSignature = null;
 let tagFitRo = null;
 let tagFitRaf = 0;
+let fitAllTags = false;
+const pendingTags = new Set();
 let endResize = null;
+let chatRows = new Map();
 let charRows = new Map();
+let charWindow = null;
+let charFrame = 0;
+let filteredAvatars = [];
+const WINDOW_THRESHOLD = 100;
+const OVERSCAN = 10;
 const byName = new Intl.Collator('zh-CN');
 let batchKind = ''; // '' | 'chats' | 'chars'
 let batchSelected = new Set();
@@ -99,7 +110,6 @@ export function mount(shell, api) {
         <div class="stx-rail-group">
             <button type="button" class="stx-rail-logo" data-rail="toggle-nav" aria-label="展开 / 收起导航栏" title="展开 / 收起导航栏 (${modCombo('\\')})">${icon('panel-left', 17)}</button>
             <button type="button" class="stx-rail-btn" data-rail="wi" title="世界书">${icon('book-marked', 17)}</button>
-            <button type="button" class="stx-rail-btn" data-rail="search" title="命令面板 (${modCombo('K')})">${icon('search', 17)}</button>
         </div>
         <div class="stx-rail-group">
             <div id="stx-rail-ext" aria-label="第三方扩展入口"></div>
@@ -116,7 +126,6 @@ export function mount(shell, api) {
         if (act === 'toggle-nav') { api.setCollapsed(!flag.has('stx-side-collapsed')); return; }
         if (isCompact() && act !== 'scheme') api.setCollapsed(true);
         if (act === 'wi') openSettings('wi');
-        else if (act === 'search') openPalette();
         else if (act === 'scheme') toggleScheme();
         else if (act === 'tauri') openSettings('tauri');
         else if (act === 'settings') openSettings(null);
@@ -233,6 +242,9 @@ export function mount(shell, api) {
 
     const list = root.querySelector('.stx-side-list');
     list.addEventListener('click', onListClick);
+    list.addEventListener('scroll', queueCharWindow, { passive: true });
+    list.addEventListener('keydown', onListKey);
+    document.fonts?.addEventListener('loadingdone', scheduleFitRowTags);
     list.addEventListener('contextmenu', onListContext);
     list.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') mouseIn = true; });
     list.addEventListener('pointerleave', e => {
@@ -262,6 +274,7 @@ export function mount(shell, api) {
             if (selectedTagIds.has(id)) selectedTagIds.delete(id);
             else selectedTagIds.add(id);
         }
+        list.scrollTop = 0;
         render(true);
     });
     tagBar.addEventListener('wheel', e => {
@@ -273,7 +286,10 @@ export function mount(shell, api) {
 
     unsubTags = onTagsChanged(() => { if (root?.dataset.segment === 'chars') render(); });
     if ('ResizeObserver' in window) {
-        tagFitRo = new ResizeObserver(() => scheduleFitRowTags());
+        tagFitRo = new ResizeObserver(() => {
+            queueCharWindow();
+            scheduleFitRowTags();
+        });
         tagFitRo.observe(list);
     }
 
@@ -284,11 +300,15 @@ export function mount(shell, api) {
 export function unmount() {
     endResize?.();
     ++loadSeq;
-    charRows.clear();
+    cancelRefresh();
+    document.fonts?.removeEventListener('loadingdone', scheduleFitRowTags);
+    resetCharWindow();
     if (tagFitRaf) cancelAnimationFrame(tagFitRaf);
     tagFitRaf = 0;
+    fitAllTags = false;
     tagFitRo?.disconnect();
     tagFitRo = null;
+    barSignature = null;
     unsubTags?.();
     unsubTags = null;
     closeTagPicker();
@@ -297,6 +317,7 @@ export function unmount() {
     root?.remove();
     mobileDim = rail = root = null;
     recent = [];
+    chatRows.clear();
     loaded = loadFailed = mouseIn = false;
     pending = null;
     selectedTagIds.clear();
@@ -343,6 +364,7 @@ export function setSegment(seg, silent = false) {
     const changed = root.dataset.segment !== seg;
     if (!changed && silent && !dirty) return;
     if (changed && batchKind) exitBatchMode(false);
+    if (changed) root.querySelector('.stx-side-list').scrollTop = 0;
     root.dataset.segment = seg;
     root.querySelector('.stx-side-heading').textContent = SECTIONS[seg].title;
     for (const b of root.querySelectorAll('.stx-seg-capsule button[data-seg]')) {
@@ -383,7 +405,11 @@ function openSortMenu(anchor) {
         label,
         icon: id === cur ? 'check' : undefined,
         checked: id === cur,
-        onSelect: () => { local.set(`sort.${seg}`, id); render(); },
+        onSelect: () => {
+            local.set(`sort.${seg}`, id);
+            root.querySelector('.stx-side-list').scrollTop = 0;
+            render();
+        },
     })), { align: 'start' });
 }
 
@@ -431,6 +457,8 @@ function exitBatchMode(shouldRender = true) {
 
 function getVisibleBatchKeys() {
     if (!root || !batchKind) return [];
+    // Batch selection covers the filtered data, including unmounted rows.
+    if (batchKind === 'chars') return filteredAvatars;
     return [...root.querySelectorAll(`.stx-side-list .stx-row[data-batch-key]`)]
         .map(el => el.dataset.batchKey)
         .filter(Boolean);
@@ -594,8 +622,26 @@ async function runBatchDelete() {
     }
 }
 
+function cancelRefresh() {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = 0;
+}
+
+// Share a single pending refresh. Message bursts must not postpone a faster
+// character or chat update, and a direct refresh supersedes queued work.
+export function scheduleRefresh(delay) {
+    if (!root || (refreshTimer && refreshDelay < delay)) return;
+    cancelRefresh();
+    refreshDelay = delay;
+    refreshTimer = setTimeout(() => {
+        refreshTimer = 0;
+        refresh().catch(err => console.error('[SlateTavern] recent refresh failed:', err));
+    }, delay);
+}
+
 export async function refresh({ hold = true, force = false } = {}) {
     if (!root) return;
+    cancelRefresh();
     // Skip background /api/chats/recent network fetches while sidebar is collapsed in chat (PC, tablet & phone);
     // flushed automatically on sidebar open or return to Welcome/Hub.
     if (!force && loaded && !flag.has('stx-welcome') && flag.has('stx-side-collapsed')) {
@@ -613,6 +659,7 @@ export async function refresh({ hold = true, force = false } = {}) {
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (seq !== loadSeq || !root) return;
         next = { list: enrich(Array.isArray(data) ? data : []), failed: false };
     } catch (e) {
         console.warn('[SlateTavern] recent chats fetch failed', e);
@@ -641,6 +688,16 @@ const ST_EMPTY = new Set(['[The chat is empty]', '[The message is empty]']);
 function enrich(list) {
     const c = ctx();
     const out = [];
+    // One pass over the library per response, even with many chats for the same character.
+    const owners = new Map();
+    const needed = new Set(list.filter(r => !r.group && r.avatar).map(r => r.avatar));
+    if (needed.size) {
+        for (const ch of c.characters || []) {
+            if (!needed.delete(ch?.avatar)) continue;
+            owners.set(ch.avatar, ch);
+            if (!needed.size) break;
+        }
+    }
     for (const r of list) {
         const e = { ...r };
         if (e.group) {
@@ -650,7 +707,7 @@ function enrich(list) {
             e.members = (g.members || []).slice(0, 3);
             e.groupAvatar = g.avatar_url || '';
         } else {
-            const ch = (c.characters || [])[charIndex(e.avatar)];
+            const ch = owners.get(e.avatar);
             if (!ch) continue;
             e.name = ch.name;
         }
@@ -663,9 +720,7 @@ function enrich(list) {
     return out;
 }
 
-function isChatActive(e) {
-    const c = ctx();
-    const cur = getCurrentChatId();
+function isChatActive(e, c, cur) {
     if (!cur || stem(e.file_name) !== cur) return false;
     if (e.group) return String(c.groupId) === String(e.group);
     return !c.groupId && c.characters?.[c.characterId]?.avatar === e.avatar;
@@ -674,24 +729,43 @@ function isChatActive(e) {
 export function flushIfDirty() {
     if (!root) return;
     if (dirty) render(true);
+    else if (root.dataset.segment === 'chars') {
+        queueCharWindow();
+        scheduleFitRowTags();
+    }
     if (recentDirty) refresh({ hold: false, force: true }).catch(() => {});
 }
 
-function renderTagFilterBar() {
+function renderTagFilterBar(used) {
     const bar = root?.querySelector('.stx-tag-bar');
     if (!bar) return;
-    const isChars = (root.dataset.segment || 'chats') === 'chars';
-    bar.hidden = !isChars;
-    if (!isChars) return;
+    if (bar.hidden !== !used) bar.hidden = !used;
+    if (!used) return;
 
-    const used = getAllTagsWithCounts().filter(x => x.count > 0);
     // Drop stale tag IDs that no longer exist
-    const validIds = new Set(used.map(x => String(x.tag.id)));
-    for (const id of [...selectedTagIds]) {
-        if (!validIds.has(id)) selectedTagIds.delete(id);
+    if (selectedTagIds.size) {
+        const validIds = new Set(used.map(x => String(x.tag.id)));
+        for (const id of selectedTagIds) {
+            if (!validIds.has(id)) selectedTagIds.delete(id);
+        }
     }
 
     const hasFilter = filterFavOnly || filterUntaggedOnly || selectedTagIds.size > 0;
+    // Preserve focus and the horizontal scroll position when only selection changes.
+    const signature = JSON.stringify(used.map(({ tag }) => [String(tag.id), tag.name]));
+    if (barSignature === signature) {
+        for (const chip of bar.children) {
+            const kind = chip.dataset.tagFilter;
+            const active = kind === 'all' ? !hasFilter : kind === 'fav' ? filterFavOnly
+                : kind === 'untagged' ? filterUntaggedOnly : selectedTagIds.has(chip.dataset.tagId);
+            if (chip.getAttribute('aria-pressed') !== String(active)) {
+                chip.classList.toggle('is-active', active);
+                chip.setAttribute('aria-pressed', String(active));
+            }
+        }
+        return;
+    }
+    barSignature = signature;
     const frag = document.createDocumentFragment();
 
     const makeChip = (label, filterKind, active, extra = {}) => {
@@ -730,32 +804,38 @@ export function render(force = false) {
         return;
     }
     dirty = false;
-    renderTagFilterBar();
     const listEl = root.querySelector('.stx-side-list');
     const seg = root.dataset.segment || 'chats';
     const frag = document.createDocumentFragment();
 
-    if (seg === 'chats') renderChats(frag);
-    else if (seg === 'chars') return renderChars(listEl, frag);
-    else renderGroups(frag);
-
-    charRows.clear();
-    listEl.replaceChildren(frag);
+    if (seg !== 'chats') chatRows.clear();
+    if (seg === 'chars') return renderChars(listEl, frag);
+    renderTagFilterBar(null);
+    resetCharWindow();
+    if (seg === 'chats') renderChats(listEl);
+    else {
+        renderGroups(frag);
+        listEl.replaceChildren(frag);
+    }
     syncBatchBar();
 }
 
-function scheduleFitRowTags() {
-    if (tagFitRaf || !root || endResize) return;
+function scheduleFitRowTags(onlyNew = false) {
+    if (!root || endResize || root.dataset.segment !== 'chars') return;
+    if (onlyNew !== true) fitAllTags = true;
+    if (tagFitRaf) return;
     tagFitRaf = requestAnimationFrame(() => {
         tagFitRaf = 0;
-        fitRowTags();
+        if (root?.dataset.segment === 'chars' && (!flag.has('stx-side-collapsed') || flag.has('stx-welcome'))) {
+            const rows = fitAllTags ? root.querySelectorAll('.stx-row-tags') : [...pendingTags].filter(row => row.isConnected);
+            fitRowTags(rows);
+        }
+        pendingTags.clear();
+        fitAllTags = false;
     });
 }
 
-function fitRowTags() {
-    if (!root || (root.dataset.segment || 'chats') !== 'chars') return;
-    if (!flag.has('stx-welcome') && flag.has('stx-side-collapsed')) return;
-    const rows = [...root.querySelectorAll('.stx-row-tags')];
+function fitRowTags(rows) {
     if (!rows.length) return;
     const gap = 4;
     const moreReserve = 30;
@@ -800,19 +880,23 @@ function fitRowTags() {
     }
 }
 
-function renderChats(frag) {
-    if (!loaded) { frag.append(h('div', 'stx-empty-note', '正在加载最近对话…')); return; }
-    if (loadFailed && !recent.length) {
-        const box = h('div', 'stx-empty-note');
-        box.innerHTML = `<p>无法加载最近对话</p><button type="button" class="stx-btn" data-act="retry">重试</button>`;
-        frag.append(box);
-        return;
-    }
-
+function renderChats(listEl) {
     if (!recent.length) {
-        frag.append(h('div', 'stx-empty-note', '还没有对话记录'));
+        chatRows.clear();
+        const note = h('div', 'stx-empty-note');
+        if (!loaded) note.textContent = '正在加载最近对话…';
+        else if (loadFailed) {
+            note.innerHTML = '<p>无法加载最近对话</p><button type="button" class="stx-btn" data-act="retry">重试</button>';
+        } else note.textContent = '还没有对话记录';
+        listEl.replaceChildren(note);
         return;
     }
+    const rows = [];
+    const nextRows = new Map();
+    const indices = new Map(recent.map((e, i) => [e, i]));
+    const inBatch = batchKind === 'chats';
+    const current = getCurrentChatId();
+    const c = ctx();
 
     const sortMode = getSegSort('chats');
     const sorted = recent.slice().sort((a, b) => {
@@ -836,17 +920,30 @@ function renderChats(frag) {
 
     for (const [label, items] of groups) {
         if (!items.length) continue;
-        frag.append(h('div', 'stx-list-group', label));
+        rows.push(h('div', 'stx-list-group', label));
         for (const e of items) {
-            const idx = recent.indexOf(e);
-            const row = h('div', 'stx-row');
+            const idx = indices.get(e);
             const bKey = chatBatchKey(e);
-            const inBatch = batchKind === 'chats';
             const checked = inBatch && batchSelected.has(bKey);
-            if (!inBatch && isChatActive(e)) row.classList.add('is-active');
+            const active = !inBatch && isChatActive(e, c, current);
+            const time = fmtTime(e.last_mes);
+            const signature = JSON.stringify([inBatch, e.name, e.displayName, e.pinned, time,
+                e.text, e.chat_items, e.members?.[0]]);
+            const old = chatRows.get(bKey);
+            // Avoid serializing embedded group avatars during each refresh.
+            const reuse = old?.signature === signature && old.groupAvatar === e.groupAvatar && !nextRows.has(bKey);
+            const row = reuse ? old.row : h('div', 'stx-row');
+            nextRows.set(bKey, { row, signature, groupAvatar: e.groupAvatar });
+            rows.push(row);
+            // Click and menu actions use the index in the latest server response.
+            if (row.dataset.idx !== String(idx)) row.dataset.idx = String(idx);
+            row.classList.toggle('is-active', active);
+            if (reuse) {
+                if (inBatch && row.classList.contains('is-batch-selected') !== checked) setRowChecked(row, checked);
+                continue;
+            }
             if (checked) row.classList.add('is-batch-selected');
             row.dataset.kind = 'chat';
-            row.dataset.idx = String(idx);
             if (inBatch) row.dataset.batchKey = bKey;
             row.tabIndex = 0;
 
@@ -858,7 +955,7 @@ function renderChats(frag) {
                 p.innerHTML = icon('pin', 11);
                 top.append(p);
             }
-            top.append(h('span', 'stx-row-time', fmtTime(e.last_mes)));
+            top.append(h('span', 'stx-row-time', time));
 
             const preview = e.text || (e.chat_items ? `${fmtNum(e.chat_items)} 条消息` : '空对话');
             const sub = h('div', 'stx-row-sub', e.chatTitle ? `${e.name} · ${preview}` : preview);
@@ -876,39 +973,35 @@ function renderChats(frag) {
                 row.append(ck);
             }
             row.append(avatarEl(e, 32), body, more);
-            frag.append(row);
         }
     }
+    reconcileRows(listEl, rows, chatRows.size > 0);
+    chatRows = nextRows;
 }
 
 function renderChars(listEl, frag) {
     const c = ctx();
-    const tagIndex = buildTagIndex();
+    const source = c.characters || [];
+    const { used, byCharacter } = getSidebarTags(source);
+    renderTagFilterBar(used);
     const hasTagFilter = filterFavOnly || filterUntaggedOnly || selectedTagIds.size > 0;
-    const chars = (c.characters || [])
-        .map((ch, idx) => {
-            if (!ch) return null;
-            const tags = getCharTags(ch.avatar, tagIndex);
-            const isFav = ch.fav === true || ch.fav === 'true';
-            return { ch, idx, tags, isFav };
-        })
-        .filter(x => {
-            if (!x) return false;
-            if (filterFavOnly && !x.isFav) return false;
-            if (filterUntaggedOnly && x.tags.length > 0) return false;
-            if (selectedTagIds.size > 0) {
-                const idSet = new Set(x.tags.map(t => String(t.id)));
-                for (const reqId of selectedTagIds) {
-                    if (!idSet.has(reqId)) return false;
-                }
-            }
-            return true;
-        });
+    const chars = [];
+    source.forEach((ch, idx) => {
+        if (!ch) return;
+        const isFav = ch.fav === true || ch.fav === 'true';
+        if (filterFavOnly && !isFav) return;
+        const tags = byCharacter[idx];
+        if (filterUntaggedOnly && tags.length) return;
+        for (const id of selectedTagIds) {
+            if (!tags.some(t => String(t.id) === id)) return;
+        }
+        chars.push({ ch, idx, tags, isFav });
+    });
     const phoneGroups = (isPhone() && !hasTagFilter) ? (c.groups || []).filter(Boolean) : [];
 
     if (!chars.length && !phoneGroups.length) {
         frag.append(h('div', 'stx-empty-note', hasTagFilter ? '没有匹配的角色' : '还没有角色卡'));
-        charRows.clear();
+        resetCharWindow();
         listEl.replaceChildren(frag);
         syncBatchBar();
         return;
@@ -930,27 +1023,151 @@ function renderChars(listEl, frag) {
         return byName.compare(a.ch.name || '', b.ch.name || '');
     });
 
+    const windowed = chars.length > WINDOW_THRESHOLD && !!tagFitRo;
+    if (charWindow && !windowed) resetCharWindow();
+    filteredAvatars = batchKind === 'chars' ? chars.map(x => x.ch.avatar).filter(Boolean) : [];
+    if (windowed) {
+        // Keep group headings outside the scrolling window of character rows.
+        let host = charWindow?.host;
+        if (!host) {
+            host = h('div', 'stx-char-window');
+            host.setAttribute('role', 'list');
+            charRows.clear();
+            frag.append(host);
+            listEl.replaceChildren(frag);
+            tagFitRo?.observe(host);
+        } else if (frag.childElementCount || host.previousElementSibling) {
+            while (host.previousElementSibling) host.previousElementSibling.remove();
+            host.before(frag);
+        }
+        host.style.height = 'calc(var(--stx-char-step) * ' + chars.length + ')';
+        const anchor = charWindow?.anchor;
+        charWindow = { host, listEl, chars, start: -1, end: -1, anchor };
+        syncBatchBar();
+        updateCharWindow();
+        return;
+    }
+    paintChars(listEl, frag, chars);
+    syncBatchBar();
+}
+
+function resetCharWindow() {
+    pendingTags.clear();
+    if (charFrame) cancelAnimationFrame(charFrame);
+    charFrame = 0;
+    if (charWindow) tagFitRo?.unobserve(charWindow.host);
+    charWindow = null;
+    charRows.clear();
+    filteredAvatars = [];
+}
+
+function queueCharWindow() {
+    if (!charWindow || charFrame) return;
+    charFrame = requestAnimationFrame(() => {
+        charFrame = 0;
+        updateCharWindow();
+    });
+}
+
+function updateCharWindow() {
+    const state = charWindow;
+    if (!state || !root || root.dataset.segment !== 'chars') return;
+    if (flag.has('stx-side-collapsed') && !flag.has('stx-welcome')) return;
+    const { host, listEl, chars } = state;
+    // Both measurements are in local CSS pixels, including at non-default UI zoom.
+    const step = host.offsetHeight / chars.length;
+    if (!step) return;
+    // Keep the same row (or the bottom) across phone/desktop row-height changes.
+    // The browser may already have clamped scrollTop to the shorter list.
+    const offset = host.offsetTop;
+    const anchor = state.anchor;
+    if (anchor && anchor.step !== step && anchor.count === chars.length && anchor.row >= 0) {
+        listEl.scrollTop = anchor.atEnd ? listEl.scrollHeight : offset + anchor.row * step;
+    }
+    const scroll = listEl.scrollTop;
+    const height = listEl.clientHeight;
+    const top = scroll - offset;
+    const start = Math.max(0, Math.floor(top / step) - OVERSCAN);
+    const end = Math.min(chars.length, Math.max(0, Math.ceil((top + height) / step)) + OVERSCAN);
+    state.anchor = {
+        step, count: chars.length, row: top / step,
+        atEnd: end === chars.length && scroll > 0 && listEl.scrollHeight - height - scroll <= 2,
+    };
+    if (start === state.start && end === state.end) return;
+    state.start = start;
+    state.end = end;
+    paintChars(host, document.createDocumentFragment(), chars, start, end);
+}
+
+function onListKey(e) {
+    if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    const row = e.target;
+    if (!row.matches('.stx-row[data-kind]')) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) row.click();
+        return;
+    }
+    if (!charWindow || !row.hasAttribute('data-char-pos')) return;
+    const pos = Number(row.dataset.charPos);
+    const { host, listEl, chars } = charWindow;
+    const next = { ArrowUp: pos - 1, ArrowDown: pos + 1, Home: 0, End: chars.length - 1 }[e.key];
+    if (!Number.isInteger(next) || next < 0 || next >= chars.length) return;
+    e.preventDefault();
+    const step = host.offsetHeight / chars.length;
+    const y = host.offsetTop + step * next;
+    // On phones the list reserves bottom padding for the floating dock.
+    const inset = isPhone() ? parseFloat(getComputedStyle(listEl).paddingBottom) : 0;
+    const bottom = y + step + inset - listEl.clientHeight;
+    if (y < listEl.scrollTop) listEl.scrollTop = y;
+    else if (bottom > listEl.scrollTop) listEl.scrollTop = bottom;
+    updateCharWindow();
+    host.querySelector('[data-char-pos="' + next + '"]')?.focus({ preventScroll: true });
+}
+
+function paintChars(listEl, frag, chars, start = 0, end = chars.length) {
+    const c = ctx();
     // Keep unchanged rows attached, preserving focus, decoded images and fitted tags.
     const nextRows = new Map();
     const rows = [...frag.children];
     const inBatch = batchKind === 'chars';
-    let needsFit = false;
-    for (const { ch, idx, tags, isFav } of chars) {
+    const positions = [];
+    for (let i = start; i < end; i++) positions.push(i);
+    // Retain one focused row during wheel/touch scrolling, without mounting the gap.
+    if (charWindow && listEl.contains(document.activeElement)) {
+        const focused = document.activeElement.closest('[data-char-pos]');
+        const pos = Number(focused?.dataset.charPos);
+        if (chars[pos]?.idx === Number(focused?.dataset.idx)) {
+            if (pos < start) positions.unshift(pos);
+            if (pos >= end) positions.push(pos);
+        }
+    }
+    for (const pos of positions) {
+        const { ch, idx, tags, isFav } = chars[pos];
         const checked = inBatch && batchSelected.has(ch.avatar);
         const active = !inBatch && !c.groupId && c.characterId != null && String(c.characterId) === String(idx);
         const old = charRows.get(ch.avatar);
-        const signature = JSON.stringify([idx, ch.name, isFav, ...tags.map(t => t.name)]);
-        if (!inBatch && old?.signature === signature && old.row.parentNode === listEl) {
-            old.row.classList.toggle('is-active', active);
-            nextRows.set(ch.avatar, old);
-            rows.push(old.row);
+        const signature = JSON.stringify([idx, ch.name, isFav, inBatch, ...tags.map(t => t.name)]);
+        const reuse = old?.signature === signature && old.row.parentNode === listEl;
+        const row = reuse ? old.row : h('div', 'stx-row');
+        if (ch.avatar) nextRows.set(ch.avatar, { row, signature });
+        if (charWindow && (row.dataset.charPos !== String(pos) || row.getAttribute('aria-setsize') !== String(chars.length))) {
+            row.dataset.charPos = String(pos);
+            row.style.top = 'calc(var(--stx-char-step) * ' + pos + ')';
+            row.setAttribute('role', 'listitem');
+            row.setAttribute('aria-posinset', String(pos + 1));
+            row.setAttribute('aria-setsize', String(chars.length));
+        }
+        if (reuse) {
+            row.classList.toggle('is-active', active);
+            if (inBatch && row.classList.contains('is-batch-selected') !== checked) setRowChecked(row, checked);
+            rows.push(row);
             continue;
         }
-        const row = h('div', 'stx-row');
-        if (!inBatch && ch.avatar) nextRows.set(ch.avatar, { row, signature });
         if (active) row.classList.add('is-active');
         if (checked) row.classList.add('is-batch-selected');
         row.dataset.kind = 'char';
+        if (ch.avatar) row.dataset.avatar = ch.avatar;
         row.dataset.idx = String(idx);
         if (inBatch) row.dataset.batchKey = ch.avatar;
         row.tabIndex = 0;
@@ -970,8 +1187,8 @@ function renderChars(listEl, frag) {
         body.append(top);
 
         if (tags.length) {
-            needsFit = true;
             const tagRow = h('div', 'stx-row-tags');
+            if (!endResize) pendingTags.add(tagRow);
             tagRow.title = tags.map(t => t.name).join(' · ');
             for (const t of tags) {
                 tagRow.append(h('span', 'stx-row-tag', t.name));
@@ -994,9 +1211,14 @@ function renderChars(listEl, frag) {
         rows.push(row);
     }
 
-    if (!charRows.size || !nextRows.size) {
-        for (const row of rows) frag.append(row);
-        listEl.replaceChildren(frag);
+    reconcileRows(listEl, rows, charRows.size > 0 && nextRows.size > 0);
+    charRows = nextRows;
+    if (pendingTags.size) scheduleFitRowTags(true);
+}
+
+function reconcileRows(listEl, rows, reuse) {
+    if (!reuse) {
+        listEl.replaceChildren(...rows);
     } else {
         const keep = new Set(rows);
         for (let item = listEl.firstElementChild, next; item; item = next) {
@@ -1009,9 +1231,6 @@ function renderChars(listEl, frag) {
             else cursor = cursor.nextElementSibling;
         }
     }
-    charRows = nextRows;
-    syncBatchBar();
-    if (needsFit) scheduleFitRowTags();
 }
 
 function renderGroups(frag, inline = false) {
@@ -1050,6 +1269,15 @@ function renderGroups(frag, inline = false) {
     }
 }
 
+function setRowChecked(row, checked) {
+    row.classList.toggle('is-batch-selected', checked);
+    const ck = row.querySelector('.stx-row-check');
+    if (ck) {
+        ck.classList.toggle('is-checked', checked);
+        ck.innerHTML = checked ? icon('check', 12) : '';
+    }
+}
+
 async function onListClick(e) {
     const more = e.target.closest('[data-row-more]');
     const row = e.target.closest('.stx-row');
@@ -1059,12 +1287,7 @@ async function onListClick(e) {
         const next = !batchSelected.has(key);
         if (next) batchSelected.add(key);
         else batchSelected.delete(key);
-        row.classList.toggle('is-batch-selected', next);
-        const ck = row.querySelector('.stx-row-check');
-        if (ck) {
-            ck.classList.toggle('is-checked', next);
-            ck.innerHTML = next ? icon('check', 12) : '';
-        }
+        setRowChecked(row, next);
         syncBatchBar();
         return;
     }
@@ -1074,7 +1297,7 @@ async function onListClick(e) {
             const entry = recent[Number(row.dataset.idx)];
             if (entry) openChatContextMenu(more, entry);
         } else if (row.dataset.kind === 'char') {
-            openCharContextMenu(more, Number(row.dataset.idx));
+            openCharContextMenu(more, row);
         } else if (row.dataset.kind === 'group') {
             openGroupContextMenu(more, row.dataset.gid);
         }
@@ -1100,7 +1323,7 @@ async function onListClick(e) {
         const entry = recent[Number(row.dataset.idx)];
         if (entry) await runOpen(() => openEntry(entry));
     } else if (row.dataset.kind === 'char') {
-        await runOpen(() => openCharacter(Number(row.dataset.idx)));
+        await runOpen(() => openCharacter(row.dataset.avatar || Number(row.dataset.idx)));
     } else if (row.dataset.kind === 'group') {
         await runOpen(() => openGroup(row.dataset.gid));
     }
@@ -1115,13 +1338,15 @@ function onListContext(e) {
         const entry = recent[Number(row.dataset.idx)];
         if (entry) openChatContextMenu(pt, entry);
     } else if (row.dataset.kind === 'char') {
-        openCharContextMenu(pt, Number(row.dataset.idx));
+        openCharContextMenu(pt, row);
     } else if (row.dataset.kind === 'group') {
         openGroupContextMenu(pt, row.dataset.gid);
     }
 }
 
-function openCharContextMenu(anchor, idx) {
+function openCharContextMenu(anchor, row) {
+    // Host imports/deletions may have shifted indices since this row was painted.
+    const idx = row.dataset.avatar ? charIndex(row.dataset.avatar) : Number(row.dataset.idx);
     const ch = (ctx().characters || [])[idx];
     if (!ch) return;
     const align = anchor instanceof Element ? 'end' : 'start';
@@ -1136,7 +1361,7 @@ function openCharContextMenu(anchor, idx) {
             icon: 'pencil',
             onSelect: async () => {
                 if (isCompact()) flag.set('stx-side-collapsed', true);
-                await openCharacter(idx);
+                await openCharacter(ch.avatar || idx);
                 await setInspector(true);
             },
         },

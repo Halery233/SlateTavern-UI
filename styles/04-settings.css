@@ -113,6 +113,14 @@ html body.stx-shell .stx-set-nav-list {
     gap: 2px;
 }
 
+html body.stx-shell #stx-settings .stx-set-nav-list > [hidden] {
+    display: none !important;
+}
+@media (min-width: 641px) {
+    html body.stx-shell .stx-set-nav-group.stx-set-about-only {
+        display: none;
+    }
+}
 html body.stx-shell .stx-set-nav-group {
     padding: 10px 8px 4px;
     font-size: var(--stx-ui-xs);

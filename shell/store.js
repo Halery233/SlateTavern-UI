@@ -273,7 +273,8 @@ const THEME_COLOR = {
 const FONT_BASE = new URL('../fonts/', import.meta.url);
 const BUNDLED_FONT_RULES = {
     inter: `@font-face{font-family:"STX Inter";src:url("${new URL('inter-var.woff2', FONT_BASE).href}") format("woff2");font-weight:100 900;font-style:normal;font-display:swap;}`,
-    serif: `@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 500;font-style:normal;font-display:swap;}@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Bold.woff2', FONT_BASE).href}") format("woff2");font-weight:600 800;font-style:normal;font-display:swap;}`,
+    // The bundled Serif is a variable font. All existing weights share one URL.
+    serif: `@font-face{font-family:"STX Anthropic Serif";src:url("${new URL('AnthropicSerif-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 800;font-style:normal;font-display:swap;}`,
     mono: `@font-face{font-family:"STX Anthropic Mono";src:url("${new URL('AnthropicMono-Regular.woff2', FONT_BASE).href}") format("woff2");font-weight:400 700;font-style:normal;font-display:swap;}`,
     sarasaLight: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Light.woff2', FONT_BASE).href}") format("woff2");font-weight:300;font-style:normal;font-display:swap;}`,
     sarasa: `@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-Regular.woff2?rev=2', FONT_BASE).href}") format("woff2");font-weight:400;font-style:normal;font-display:swap;}@font-face{font-family:"STX Sarasa UI SC";src:url("${new URL('SarasaUiSC-SemiBold.woff2?rev=2', FONT_BASE).href}") format("woff2");font-weight:500 800;font-style:normal;font-display:swap;}`,

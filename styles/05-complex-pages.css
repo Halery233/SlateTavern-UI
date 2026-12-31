@@ -1466,6 +1466,14 @@ html body.stx-shell .stx-prompt-triggers label {
     white-space: nowrap;
     cursor: pointer;
 }
+html body.stx-shell .stx-prompt-triggers[hidden],
+html body.stx-shell .stx-prompt-triggers label[hidden] {
+    display: none;
+}
+html body.stx-shell .stx-prompt-triggers label:has(input:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
 html body.stx-shell .stx-prompt-triggers label:has(input:checked) {
     background: var(--stx-accent-soft);
     border-color: var(--stx-accent-border);
@@ -1677,6 +1685,7 @@ html body.stx-shell .stx-api-menu {
     flex-direction: column;
     gap: 2px;
 }
+html body.stx-shell .stx-api-manage-btn[hidden],
 html body.stx-shell .stx-api-menu[hidden] {
     display: none !important;
 }
@@ -1695,7 +1704,11 @@ html body.stx-shell .stx-api-menu-item {
     cursor: pointer;
     white-space: nowrap;
 }
-html body.stx-shell .stx-api-menu-item:hover {
+html body.stx-shell .stx-api-menu-item:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+html body.stx-shell .stx-api-menu-item:enabled:hover {
     background: var(--stx-bg-hover);
 }
 html body.stx-shell .stx-api-menu-item.is-danger {
@@ -1930,6 +1943,9 @@ html body.stx-shell .stx-api-sel-list {
     display: flex;
     flex-direction: column;
     gap: 1px;
+}
+html body.stx-shell .stx-api-sel-list > [hidden] {
+    display: none;
 }
 html body.stx-shell .stx-api-sel-group {
     padding: 6px 9px 3px;
@@ -2387,13 +2403,14 @@ html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings
     align-items: stretch !important;
     box-sizing: border-box !important;
 }
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] [name="userSettingsRowOne"][data-stx-us-hidden="1"],
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content > [data-stx-us-hidden="1"] {
     display: none !important;
 }
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"] #user-settings-block-content [data-stx-us-match="0"] {
     display: none !important;
 }
-html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="search"] #user-settings-block-content h4,
+html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="search"] #user-settings-block-content h4:not(.title_restorable),
 html body.stx-shell #user-settings-block[data-stx-us-mounted="1"][data-stx-us-tab="search"] #user-settings-block-content hr {
     display: none !important;
 }

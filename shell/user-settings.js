@@ -11,6 +11,7 @@ import { h, guard, openSettings } from './util.js';
 
 let mounted = false;
 let rootEl = null;
+let mountedContent = null;
 let toolbarEl = null;
 let themeBannerEl = null;
 let emptyStateEl = null;
@@ -26,12 +27,6 @@ const TABS = [
     { id: 'all',   label: '全部' },
 ];
 
-const COL_MAP = {
-    chat:  '#power-user-options-block',
-    misc:  '#UI-Customization',
-    theme: '#UI-Theme-Block',
-};
-
 function getColumns(root) {
     const content = root.querySelector('#user-settings-block-content');
     if (!content) return { content: null, chat: null, misc: null, theme: null, extras: [] };
@@ -43,107 +38,139 @@ function getColumns(root) {
     return { content, chat, misc, theme, extras };
 }
 
+function setHidden(el, hidden) {
+    const value = hidden ? '1' : '0';
+    if (el.dataset.stxUsHidden !== value) el.dataset.stxUsHidden = value;
+}
+
 function applyTabVisibility() {
-    if (!rootEl) return;
-    const { chat, misc, theme, extras } = getColumns(rootEl);
-    const searching = searchQuery.length > 0;
-    const showAll = searching || activeTab === 'all';
-
-    if (chat)  chat.dataset.stxUsHidden  = (showAll || activeTab === 'chat')  ? '0' : '1';
-    if (misc)  misc.dataset.stxUsHidden  = (showAll || activeTab === 'misc')  ? '0' : '1';
-    if (theme) theme.dataset.stxUsHidden = (showAll || activeTab === 'theme') ? '0' : '1';
-    // Keep any third-party injected columns visible in 'misc' & 'all' (and during search)
-    for (const ex of extras) {
-        ex.dataset.stxUsHidden = (showAll || activeTab === 'misc') ? '0' : '1';
+    const searching = !!searchQuery;
+    if (!searching) {
+        const { chat, misc, theme, extras } = getColumns(rootEl);
+        const all = activeTab === 'all';
+        if (chat) setHidden(chat, !all && activeTab !== 'chat');
+        if (misc) setHidden(misc, !all && activeTab !== 'misc');
+        if (theme) setHidden(theme, !all && activeTab !== 'theme');
+        for (const ex of extras) setHidden(ex, !all && activeTab !== 'misc');
     }
-
     rootEl.dataset.stxUsTab = searching ? 'search' : activeTab;
-
-    if (toolbarEl) {
-        for (const btn of toolbarEl.querySelectorAll('[data-us-tab]')) {
-            const on = !searching && btn.dataset.usTab === activeTab;
-            btn.classList.toggle('is-active', on);
-            btn.setAttribute('aria-selected', String(on));
-        }
+    for (const btn of toolbarEl.querySelectorAll('[data-us-tab]')) {
+        const on = !searching && btn.dataset.usTab === activeTab;
+        btn.classList.toggle('is-active', on);
+        if (btn.getAttribute('aria-selected') !== String(on)) btn.setAttribute('aria-selected', String(on));
     }
 }
 
-function clearFilterMarks(root) {
-    root.querySelectorAll('[data-stx-us-match]').forEach(el => {
-        delete el.dataset.stxUsMatch;
-    });
-    root.querySelectorAll('[data-stx-us-drawer-match]').forEach(el => {
-        delete el.dataset.stxUsDrawerMatch;
-    });
-    if (emptyStateEl) emptyStateEl.hidden = true;
+const ITEM_GROUPS = new Set([
+    'ChatMessageHandlingToggles', 'STscriptToggles', 'themeElements', 'AvatarAndChatDisplay',
+    'FontBlurChatWidthBlock', 'themeToggles', 'CharacterHandlingToggles', 'MiscellaneousToggles',
+]);
+
+function itemText(item) {
+    const parts = [item.textContent, item.title, item.getAttribute('placeholder')];
+    for (const el of item.querySelectorAll('[title], [placeholder]')) {
+        parts.push(el.getAttribute('title'), el.getAttribute('placeholder'));
+    }
+    return parts.join(' ').toLowerCase();
 }
 
-function getFilterableItems(col) {
+function indexColumn(col) {
     const items = [];
     const walk = container => {
         for (const ch of container.children) {
-            if (ch.classList.contains('stx-us-x') || ch.tagName === 'HR' || ch.tagName === 'SCRIPT' || ch.tagName === 'STYLE') {
-                continue;
-            }
-            if (ch.classList.contains('inline-drawer')) {
-                items.push(ch);
-                continue;
-            }
-            if (ch.id === 'power-user-option-checkboxes'
-                || ch.getAttribute('name') === 'ChatMessageHandlingToggles'
-                || ch.getAttribute('name') === 'STscriptToggles'
-                || ch.getAttribute('name') === 'themeElements'
-                || ch.getAttribute('name') === 'AvatarAndChatDisplay'
-                || ch.getAttribute('name') === 'FontBlurChatWidthBlock') {
+            if (ch.matches('.stx-us-x, hr, script, style, h3, h4')) continue;
+            if (ch.id === 'power-user-option-checkboxes' || ITEM_GROUPS.has(ch.getAttribute('name'))
+                || ch.classList.contains('stx-us-toggle-unwrap')) {
                 walk(ch);
-                continue;
+            } else {
+                // Keep controls, their labels and inline drawers intact.
+                items.push({ el: ch, text: itemText(ch) });
             }
-            if (ch.tagName === 'H4' || ch.tagName === 'H3') continue;
-            items.push(ch);
         }
     };
     walk(col);
-    return items;
+    return { col, items };
 }
 
-function applySearchFilter(raw) {
-    if (!rootEl) return;
-    searchQuery = String(raw || '').trim().toLowerCase();
-    clearFilterMarks(rootEl);
-    applyTabVisibility();
+// Index only during an active filter. Rebuild on host translations and injected
+// controls, never on our own visibility attributes or ordinary field edits.
+function createFilter(root, content, language) {
+    let columns = [];
+    let languageText = '';
+    let scrollFrame = 0;
+    const observer = new MutationObserver(rebuild);
 
-    if (!searchQuery) return;
-
-    const { chat, misc, theme, extras } = getColumns(rootEl);
-    const cols = [chat, misc, theme, ...extras].filter(Boolean);
-    let totalMatches = 0;
-
-    for (const col of cols) {
-        const items = getFilterableItems(col);
-        let colMatches = 0;
-        for (const item of items) {
-            const text = [
-                item.textContent || '',
-                item.getAttribute('title') || '',
-                ...[...item.querySelectorAll('[title], [placeholder]')].map(n => `${n.getAttribute('title') || ''} ${n.getAttribute('placeholder') || ''}`),
-            ].join(' ').toLowerCase();
-
-            const hit = text.includes(searchQuery);
-            item.dataset.stxUsMatch = hit ? '1' : '0';
-            if (hit) {
-                colMatches++;
-                totalMatches++;
-                if (item.classList.contains('inline-drawer')) {
-                    item.dataset.stxUsDrawerMatch = '1';
-                }
+    function render() {
+        let any = false;
+        for (const { col, items } of columns) {
+            let found = false;
+            for (const { el, text } of items) {
+                const hit = text.includes(searchQuery);
+                const next = hit ? '1' : '0';
+                if (el.dataset.stxUsMatch !== next) el.dataset.stxUsMatch = next;
+                if (hit) found = true;
+            }
+            setHidden(col, !found);
+            if (found) any = true;
+        }
+        if (language) {
+            const hit = languageText.includes(searchQuery);
+            setHidden(language, !hit);
+            if (hit) any = true;
+        }
+        if (emptyStateEl.hidden !== any) emptyStateEl.hidden = any;
+    }
+    function releaseRemoved() {
+        // Extensions sometimes detach a whole group and reinsert it later.
+        for (const { col, items } of columns) {
+            const detached = !content.contains(col);
+            if (detached) delete col.dataset.stxUsHidden;
+            for (const { el } of items) {
+                if (detached || !col.contains(el)) delete el.dataset.stxUsMatch;
             }
         }
-        col.dataset.stxUsHidden = colMatches > 0 ? '0' : '1';
     }
-
-    if (emptyStateEl) {
-        emptyStateEl.hidden = totalMatches > 0;
+    function rebuild() {
+        releaseRemoved();
+        const { chat, misc, theme, extras } = getColumns(root);
+        columns = [chat, misc, theme, ...extras].filter(Boolean).map(indexColumn);
+        languageText = language ? itemText(language) : '';
+        render();
     }
+    function clear() {
+        observer.disconnect();
+        cancelAnimationFrame(scrollFrame);
+        scrollFrame = 0;
+        releaseRemoved();
+        columns = [];
+        searchQuery = '';
+        for (const el of content.querySelectorAll('[data-stx-us-match]')) delete el.dataset.stxUsMatch;
+        if (language) delete language.dataset.stxUsHidden;
+        emptyStateEl.hidden = true;
+    }
+    function apply(raw) {
+        const next = raw.trim().toLowerCase();
+        if (next === searchQuery) return;
+        const wasSearching = !!searchQuery;
+        searchQuery = next;
+        if (!next) {
+            clear();
+            applyTabVisibility();
+        } else if (!wasSearching) {
+            applyTabVisibility();
+            rebuild();
+            const config = { subtree: true, childList: true, characterData: true, attributeFilter: ['title', 'placeholder'] };
+            observer.observe(content, config);
+            if (language) observer.observe(language, config);
+        } else {
+            render();
+        }
+        if (!scrollFrame) scrollFrame = requestAnimationFrame(() => {
+            scrollFrame = 0;
+            root.scrollTop = 0;
+        });
+    }
+    return { apply, clear };
 }
 
 export function mount() {
@@ -154,6 +181,7 @@ export function mount() {
 
     mounted = true;
     rootEl = root;
+    mountedContent = content;
     root.dataset.stxUsMounted = '1';
 
     // 1. Compact single-row toolbar (tabs left + search right)
@@ -173,35 +201,41 @@ export function mount() {
     const searchInput = tb.querySelector('.stx-us-search');
     const clearBtn = tb.querySelector('.stx-us-search-clear');
 
-    const onSearch = () => {
+    const langRow = root.querySelector('[name="userSettingsRowOne"]');
+    const filter = createFilter(root, content, langRow);
+    const onSearch = e => {
+        if (e.isComposing) return;
         const val = searchInput.value;
-        clearBtn.hidden = !val;
-        applySearchFilter(val);
+        if (clearBtn.hidden !== !val) clearBtn.hidden = !val;
+        filter.apply(val);
     };
     const onClear = () => {
         searchInput.value = '';
         clearBtn.hidden = true;
-        applySearchFilter('');
+        filter.apply('');
         searchInput.focus();
     };
     const onTabClick = e => {
         const btn = e.target.closest('[data-us-tab]');
         if (!btn) return;
         activeTab = btn.dataset.usTab;
-        if (searchInput.value) {
+        if (searchQuery || searchInput.value) {
             searchInput.value = '';
             clearBtn.hidden = true;
-            searchQuery = '';
-            clearFilterMarks(root);
+            filter.clear();
         }
         applyTabVisibility();
         root.scrollTo({ top: 0, behavior: 'auto' });
     };
 
     searchInput.addEventListener('input', onSearch);
+    searchInput.addEventListener('compositionend', onSearch);
     clearBtn.addEventListener('click', onClear);
     tb.querySelector('.stx-us-tabs').addEventListener('click', onTabClick);
     cleanups.push(
+        filter.clear,
+        () => tb.querySelector('.stx-us-tabs').removeEventListener('click', onTabClick),
+        () => searchInput.removeEventListener('compositionend', onSearch),
         () => searchInput.removeEventListener('input', onSearch),
         () => clearBtn.removeEventListener('click', onClear),
     );
@@ -211,7 +245,6 @@ export function mount() {
     mainCol.prepend(tb);
 
     // Move low-frequency Language/Version row cleanly below #user-settings-block-content (restored on unmount)
-    const langRow = root.querySelector('[name="userSettingsRowOne"]');
     if (langRow && langRow.parentElement) {
         langRowOrig = { el: langRow, parent: langRow.parentElement, next: langRow.nextSibling };
         content.after(langRow);
@@ -306,6 +339,7 @@ function tagStaticLayoutClasses(root, content) {
 }
 
 export function ensureMounted() {
+    if (mounted && (!mountedContent.isConnected || !rootEl.contains(mountedContent) || !toolbarEl.isConnected)) unmount();
     return mounted || mount();
 }
 
@@ -317,20 +351,19 @@ export function unmount() {
     }
     cleanups = [];
     if (rootEl) {
-        clearFilterMarks(rootEl);
-        for (const cls of US_STATIC_CLASSES) {
-            rootEl.querySelectorAll(`.${cls}`).forEach(el => el.classList.remove(cls));
-        }
-        const { chat, misc, theme, extras } = getColumns(rootEl);
-        for (const el of [chat, misc, theme, ...extras].filter(Boolean)) {
-            delete el.dataset.stxUsHidden;
+        const scope = rootEl.contains(mountedContent) ? [rootEl] : [rootEl, mountedContent];
+        for (const node of scope) {
+            for (const cls of US_STATIC_CLASSES) {
+                node.querySelectorAll(`.${cls}`).forEach(el => el.classList.remove(cls));
+            }
+            for (const el of node.querySelectorAll('[data-stx-us-hidden]')) delete el.dataset.stxUsHidden;
         }
         delete rootEl.dataset.stxUsMounted;
         delete rootEl.dataset.stxUsTab;
     }
     if (langRowOrig) {
         const { el, parent, next } = langRowOrig;
-        if (parent?.isConnected) {
+        if (parent && rootEl.contains(parent) && rootEl.contains(el)) {
             if (next && next.parentNode === parent) parent.insertBefore(el, next);
             else parent.prepend(el);
         }
@@ -343,5 +376,6 @@ export function unmount() {
     themeBannerEl = null;
     emptyStateEl = null;
     rootEl = null;
+    mountedContent = null;
     searchQuery = '';
 }

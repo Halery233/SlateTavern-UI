@@ -125,7 +125,7 @@
         box-shadow: var(--stx-top-sheen), 0 10px 30px rgba(0, 0, 0, 0.44);
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 4px;
+        gap: 8px;
         z-index: 3025;
         pointer-events: auto;
         font-family: var(--stx-font);
@@ -163,13 +163,20 @@
                     color 180ms var(--stx-ease),
                     transform 120ms var(--stx-ease);
     }
+    html body.stx-shell .stx-dock-tab:focus-visible {
+        outline: 2px solid var(--stx-text-1);
+        outline-offset: -2px;
+    }
     html body.stx-shell .stx-dock-tab:active {
         transform: scale(0.95);
     }
     html body.stx-shell .stx-dock-tab.is-active {
         background: var(--stx-bg-active);
-        color: var(--stx-accent);
+        color: var(--stx-text-1);
         font-weight: 600;
+    }
+    html body.stx-shell .stx-dock-tab.is-active svg {
+        color: color-mix(in srgb, var(--stx-accent) 55%, var(--stx-text-1));
     }
 
     /* Mobile Chat Header: compact left menu icon + clear center (camera/Dynamic Island safe)
@@ -265,10 +272,11 @@
     html body.stx-shell .stx-head-sep {
         display: none !important;
     }
-    html body.stx-shell .stx-row-more {
+    html body.stx-shell #stx-sidebar .stx-row-more {
         opacity: 0.72 !important;
-        width: 30px;
-        height: 30px;
+        width: 44px;
+        height: 44px;
+        margin: -1px -8px -1px -5px;
     }
 
     /* Hide scrollbars on all scrollable phone containers & textareas (scoped — NO universal `*`!) */
@@ -741,6 +749,11 @@
         line-height: 22px !important;
         box-sizing: border-box !important;
         overflow-y: auto !important;
+    }
+    @media (max-height: 520px) {
+        html body.stx-shell:not(#_):not(#__) #send_textarea {
+            max-height: clamp(48px, 25vh, 100px) !important;
+        }
     }
     html body.stx-shell:not(#_):not(#__) #send_textarea.tt-chat-input--has-expand {
         padding-right: 28px !important;
@@ -2740,9 +2753,13 @@
         background: var(--stx-bg-canvas) !important;
         padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
     }
-    html body.stx-shell:not(#_):not(#__) #select_chat_popup:not([style*="display: none"]) {
-        display: flex !important;
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup:not([hidden], .displayNone) {
+        display: flex;
         flex-direction: column !important;
+    }
+    /* A legacy .show() can write display:block. Keep the header above the scrollable list. */
+    html body.stx-shell:not(#_):not(#__) #select_chat_popup:not([hidden], .displayNone):is([style*="display: block" i], [style*="display:block" i]) {
+        display: flex !important;
     }
     html body.stx-shell:not(#_):not(#__) #select_chat_popup > .flex-container:first-child,
     html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_popup_header {
@@ -2787,13 +2804,6 @@
     html body.stx-shell:not(#_):not(#__) dialog.popup {
         inset: 0 !important;
         margin: auto !important;
-    }
-    html body.stx-shell #stx-palette-dim {
-        padding-top: 12px;
-    }
-    html body.stx-shell #stx-palette {
-        width: calc(100% - 16px);
-        max-height: calc(100% - 24px);
     }
 
     /* Mobile Extensions Top Toolbar: 2 equal-width action buttons on Row 1 + full-width notify card on Row 2 */

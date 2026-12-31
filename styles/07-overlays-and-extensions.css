@@ -1,6 +1,6 @@
 /* ============================================================================
    SlateTavern UI · 07-overlays-and-extensions.css
-   Context Menus · Command Palette · Native Dialogs · Select2 · Floating Panels
+   Context Menus · Native Dialogs · Select2 · Floating Panels
    Third-Party Extension Compatibility · Responsive Mobile Layout
    ============================================================================ */
 
@@ -173,149 +173,6 @@ html body.stx-shell .stx-dlg-actions {
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-}
-
-/* ----------------------------------------------------------------------------
-   2. Command Palette (Ctrl/⌘ + K)
-   ---------------------------------------------------------------------------- */
-html body.stx-shell #stx-palette-dim {
-    position: fixed;
-    inset: 0;
-    background: var(--stx-bg-backdrop);
-    z-index: var(--stx-z-palette);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding-top: min(12%, 96px);
-}
-
-html body.stx-shell #stx-palette {
-    width: min(640px, calc(100% - 32px));
-    max-height: min(560px, 76%);
-    border-radius: var(--stx-r-modal);
-    border: 1px solid var(--stx-border-strong);
-    background: var(--stx-bg-surface);
-    box-shadow: var(--stx-sh-lg);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    font-family: var(--stx-font);
-}
-
-html body.stx-shell .stx-pal-input-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 58px;
-    min-height: 58px;
-    padding: 0 18px;
-    border-bottom: 1px solid var(--stx-border);
-    color: var(--stx-text-3);
-    flex-shrink: 0;
-}
-html body.stx-shell #stx-palette .stx-pal-input {
-    flex: 1 1 auto !important;
-    width: 100% !important;
-    height: 44px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    color: var(--stx-text-1) !important;
-    font-family: var(--stx-font) !important;
-    font-size: 16px !important;
-    line-height: 1.4 !important;
-}
-html body.stx-shell #stx-palette .stx-pal-input::placeholder {
-    color: var(--stx-text-3) !important;
-}
-
-html body.stx-shell .stx-pal-list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 8px 10px 12px;
-}
-
-html body.stx-shell .stx-pal-group {
-    padding: 12px 12px 6px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--stx-text-3);
-    letter-spacing: 0.03em;
-}
-html body.stx-shell .stx-pal-group:first-child {
-    padding-top: 4px;
-}
-
-html body.stx-shell .stx-pal-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 42px;
-    padding: 8px 12px;
-    margin-bottom: 2px;
-    border: none;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--stx-text-1);
-    font-family: inherit;
-    font-size: 14px;
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--stx-dur-fast) var(--stx-ease);
-}
-html body.stx-shell .stx-pal-item svg {
-    color: var(--stx-text-3);
-    flex-shrink: 0;
-}
-html body.stx-shell .stx-pal-item.is-selected,
-html body.stx-shell .stx-pal-item:hover {
-    background: var(--stx-accent-soft);
-    color: var(--stx-text-1);
-}
-html body.stx-shell .stx-pal-item.is-selected svg {
-    color: var(--stx-accent);
-}
-html body.stx-shell .stx-pal-item-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-html body.stx-shell .stx-pal-item-sub {
-    flex: 0 1 38%;
-    min-width: 0;
-    margin-left: 12px;
-    font-size: 12px;
-    color: var(--stx-text-3);
-    text-align: right;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-html body.stx-shell .stx-pal-foot {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    height: 38px;
-    padding: 0 18px;
-    border-top: 1px solid var(--stx-border-subtle);
-    background: var(--stx-bg-nav);
-    font-size: 12px;
-    color: var(--stx-text-3);
-    flex-shrink: 0;
-}
-html body.stx-shell .stx-pal-foot > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
 }
 
 /* ----------------------------------------------------------------------------
@@ -935,6 +792,11 @@ html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ov-popup .stx-ov-card text
 }
 
 /* Manage Chat Files / Switch Chat History Modal (#shadow_select_chat_popup > #select_chat_popup) */
+/* A host toggle can leave a previous .show() inline display on a hidden control. */
+html body.stx-shell #select_chat_popup:is([hidden], .displayNone),
+html body.stx-shell #select_chat_popup :is([hidden], .displayNone) {
+    display: none !important;
+}
 html body.stx-shell:not(#_):not(#__) #shadow_select_chat_popup {
     background: var(--stx-bg-backdrop) !important;
     backdrop-filter: none !important;
@@ -988,7 +850,7 @@ html body.stx-shell:not(#_):not(#__) #select_chat_popup hr {
     display: none !important;
 }
 html body.stx-shell:not(#_):not(#__) #select_chat_popup > :not(#select_chat_div) :is(.menu_button, #newChatFromManageScreenButton, #chat_import_button) {
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     gap: 6px !important;
@@ -1052,7 +914,7 @@ html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_search:focu
     outline: none !important;
 }
 html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_cross {
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     flex: none !important;
@@ -1076,7 +938,7 @@ html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_cross.fa-ci
     content: "\f00d" !important;
 }
 html body.stx-shell:not(#_):not(#__) #select_chat_popup #select_chat_div {
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     gap: 8px !important;
     padding: 2px 0 4px !important;
@@ -1147,7 +1009,7 @@ html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block :is(
     .fa-trash,
     .fa-trash-can
 ) {
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     width: 26px !important;
@@ -1196,7 +1058,7 @@ html body.stx-shell:not(#_):not(#__) #select_chat_popup .select_chat_block > div
     font-size: 12.5px !important;
     line-height: 1.5 !important;
     color: var(--stx-text-2) !important;
-    display: -webkit-box !important;
+    display: -webkit-box;
     -webkit-line-clamp: 2 !important;
     -webkit-box-orient: vertical !important;
     overflow: hidden !important;
@@ -2180,7 +2042,7 @@ html body.stx-shell #extensions_settings #prompt_template_settings label.flex-co
 }
 
 /* TavernHelper / 酒馆助手 popups keep their native z-index (10000 above 9999 backdrop),
-   which is naturally above our shell modal (3002) and palette (3080). Do NOT lower it! */
+   which is naturally above our shell modal (3002). Do NOT lower it! */
 
 /* Counteract html.style.zoom on third-party body-level floating orbs & overlays
    so plugins computing fixed coordinates from window.innerWidth / clientX
@@ -2286,6 +2148,13 @@ html body.stx-shell .stx-wb-picker-list {
     display: flex;
     flex-direction: column;
     gap: 3px;
+}
+html body.stx-shell #stx-wb-picker [hidden] {
+    display: none;
+}
+html body.stx-shell .stx-wb-picker-item:disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 html body.stx-shell .stx-wb-picker-item {
     display: flex;
@@ -2544,6 +2413,8 @@ html body.stx-shell .stx-tp-create {
     cursor: pointer;
     flex-shrink: 0;
 }
+html body.stx-shell #stx-tag-picker .stx-tp-mgr-row[hidden],
+html body.stx-shell #stx-tag-picker .stx-tp-chip[hidden],
 html body.stx-shell .stx-tp-create[hidden] {
     display: none;
 }
@@ -2715,9 +2586,6 @@ html body.stx-shell[data-stx-drawer-dragging] #stx-mobile-dim {
         opacity: 0.72 !important;
         width: 30px;
         height: 30px;
-    }
-    html body.stx-shell .stx-pal-foot {
-        display: none;
     }
 }
 
@@ -3871,7 +3739,14 @@ html body.stx-shell .stx-cw-opt {
     text-align: left;
     cursor: pointer;
 }
-html body.stx-shell .stx-cw-opt:hover {
+html body.stx-shell .stx-cw-list > [hidden] {
+    display: none;
+}
+html body.stx-shell .stx-cw-opt:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+html body.stx-shell .stx-cw-opt:enabled:hover {
     background: var(--stx-bg-hover);
 }
 html body.stx-shell .stx-cw-opt.is-selected {

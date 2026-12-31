@@ -17,6 +17,8 @@ let loadHandler = null;
 let delClickHandler = null;
 let fittedFrames = new WeakMap();
 let jumpRaf = 0;
+let firstMessage = null;
+let firstId = null;
 
 export function patchTemplate() {
     // Keep SillyTavern's native #message_template .mes_buttons structure intact (no DOM moves).
@@ -36,6 +38,10 @@ export function restoreTemplate() {
 function dayLabel(d, now = new Date()) {
     const md = `${d.getMonth() + 1}月${d.getDate()}日 ${WEEK[d.getDay()]}`;
     return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}年${md}`;
+}
+
+function dayKey(d) {
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
 function speakerKey(m) {
@@ -82,7 +88,15 @@ export function decorateLast() {
         const el = tail[i];
         const m = chat[Number(el.getAttribute('mesid'))];
         const d = toDate(m?.send_date);
-        const key = d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : prevKey;
+        // A missing timestamp at the start of the tail inherits the previous day.
+        if (i > 0 && d && !prevKey) {
+            for (let p = tail[0].previousElementSibling; p; p = p.previousElementSibling) {
+                if (!p.classList.contains('mes')) continue;
+                const prev = toDate(chat[Number(p.getAttribute('mesid'))]?.send_date);
+                if (prev) { prevKey = dayKey(prev); break; }
+            }
+        }
+        const key = d ? dayKey(d) : prevKey;
         const who = speakerKey(m);
         if (i > 0 || !el.previousElementSibling) {
             const newDay = !!d && key !== prevKey;
@@ -107,7 +121,9 @@ export function decorateLast() {
     scheduleJumpUpdate();
 }
 
-export function decorate() {
+// For prepended history, only the old first row can change its predecessor.
+// If its timestamp is missing, carry the new date up to the next dated row.
+export function decorate(historyOnly = false) {
     const chatEl = document.getElementById('chat');
     if (!chatEl) return;
     const chat = ctx().chat || [];
@@ -116,11 +132,22 @@ export function decorate() {
     let prevSpeaker = null;
     let prevEl = null;
 
+    const boundary = historyOnly && firstMessage?.parentElement === chatEl
+        && firstMessage.getAttribute('mesid') === firstId ? firstMessage : null;
+    let reachedBoundary = false;
+    firstMessage = null;
+    firstId = null;
     for (const el of chatEl.children) {
         if (!el.classList.contains('mes')) continue;
-        const m = chat[Number(el.getAttribute('mesid'))];
+        const id = el.getAttribute('mesid');
+        if (!firstMessage) {
+            firstMessage = el;
+            firstId = id;
+        }
+        if (el === boundary) reachedBoundary = true;
+        const m = chat[Number(id)];
         const d = toDate(m?.send_date);
-        const key = d ? `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` : prevKey;
+        const key = d ? dayKey(d) : prevKey;
         const newDay = !!d && key !== prevKey;
 
         el.classList.toggle('stx-day', newDay);
@@ -137,14 +164,18 @@ export function decorate() {
         if (prevEl) prevEl.classList.toggle('stx-before-cont', cont);
 
         syncSwipeState(el, m);
+        if (boundary) el.querySelectorAll('iframe').forEach(fitFrame);
+        // Keep the boundary's relationship to the untouched suffix.
+        if (reachedBoundary && d) break;
 
         prevKey = key;
         prevSpeaker = who;
         prevEl = el;
     }
-    if (prevEl) prevEl.classList.remove('stx-before-cont');
+    if (prevEl && !reachedBoundary) prevEl.classList.remove('stx-before-cont');
 
-    fitCardFrames();
+    if (reachedBoundary) return decorateLast();
+    if (!boundary) fitCardFrames();
     scheduleJumpUpdate();
 }
 
@@ -297,6 +328,7 @@ export function mount() {
 }
 
 export function unmount() {
+    firstMessage = firstId = null;
     if (jumpRaf) cancelAnimationFrame(jumpRaf);
     jumpRaf = 0;
     if (scrollHandler) document.getElementById('chat')?.removeEventListener('scroll', scrollHandler);

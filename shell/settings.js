@@ -24,7 +24,7 @@ function subscribeUpdaterIfLoaded(upd) {
     unsubUpdate = upd.onUpdateState(() => syncUpdateIndicators());
 }
 
-const SHELL_VERSION = '0.5.8';
+const SHELL_VERSION = '0.6.0';
 
 const BASE_PAGES = [
     { id: 'api',     group: '模型与提示', name: '连接 (API)',     icon: 'plug',        panel: SET_PANELS.api,     lead: 'API 来源、地址、密钥与模型。' },
@@ -44,16 +44,19 @@ let modal = null;
 let openNow = false;
 let currentPageId = 'look';
 let mobileView = 'detail';
-let navigating = false;
+let drawerTask = null;
+let switchFrame = 0;
 let openSeq = 0;
 let closeTimer = 0;
 let switchTimer = 0;
 let unsubUpdate = null;
 let extraDrawerPages = []; // Discovered third-party drawers inside #top-settings-holder
 let lastAssistantDetected = null;
+let navGroups = [];
+let navQuery = '';
+let navScrollFrame = 0;
 
-function allPages() {
-    const hasAssistant = hasInAppAssistant();
+function allPages(hasAssistant = hasInAppAssistant()) {
     const pages = BASE_PAGES.map(p => (p.id === 'fmt' && hasAssistant
         ? { ...p, name: '应用助手', icon: 'sparkles', lead: '应用内 AI 助手 · 可切换提示词与高级格式。' }
         : p));
@@ -81,7 +84,7 @@ function allPages() {
 }
 
 export const isOpen = () => openNow;
-export const isNavigating = () => navigating;
+export const isNavigating = () => !!drawerTask;
 export const isMobileDetail = () => openNow && isPhone() && mobileView === 'detail' && !dockMode;
 export const canGoBackToMenu = () => isMobileDetail() && openedFromMenu;
 export const isDockMode = () => dockMode;
@@ -109,22 +112,63 @@ function closePromptManagerPopup() {
     return true;
 }
 
-async function closeOpenDrawers(exceptPanel = null) {
-    navigating = true;
-    try {
+function releaseSwitch() {
+    cancelAnimationFrame(switchFrame);
+    clearTimeout(switchTimer);
+    switchFrame = switchTimer = 0;
+    flag.set('stx-set-switching', false);
+}
+
+// ST's native action toggles rather than sets a drawer. Wait for an in-flight
+// action before reading openDrawer again, and skip superseded destinations.
+function switchDrawers(panel = null, seq = openSeq) {
+    const previous = drawerTask;
+    const run = async () => {
+        if (previous) await previous.catch(() => {});
+        if (seq !== openSeq) return;
         for (const p of allPages()) {
-            if (p.panel && p.panel !== exceptPanel) {
-                const el = document.getElementById(p.panel);
-                if (el?.classList.contains('openDrawer')) await toggleDrawer(p.panel, false);
+            if (!p.panel || p.panel === panel) continue;
+            if (document.getElementById(p.panel)?.classList.contains('openDrawer')) {
+                await toggleDrawer(p.panel, false);
+                if (seq !== openSeq) return;
             }
         }
-    } finally {
-        navigating = false;
+        if (panel) await toggleDrawer(panel, true);
+    };
+    const task = run().finally(() => {
+        if (drawerTask === task) drawerTask = null;
+    });
+    drawerTask = task;
+    return task;
+}
+
+// Retain the phone destination only until the user chooses a different page.
+let resumeDockView = null;
+function syncLayout() {
+    if (!openNow) return;
+    if (isPhone()) {
+        if (!resumeDockView) return;
+        const view = resumeDockView;
+        resumeDockView = null;
+        if (view === 'menu') return showMobileMenu();
+        dockMode = true;
+        flag.set('stx-set-dock', true);
+        return;
     }
+    const view = dockMode ? mobileView : null;
+    dockMode = false;
+    flag.set('stx-set-dock', false);
+    // Fill the wider detail pane without exposing a previous kept-alive drawer.
+    const task = mobileView === 'menu' ? selectPage(currentPageId === 'about' ? 'about' : 'look') : null;
+    resumeDockView = view;
+    return task;
 }
 
 export async function showMobileMenu({ keepDrawers = false } = {}) {
     if (!modal || !openNow) return;
+    openSeq++;
+    releaseSwitch();
+    flag.set('stx-set-open', true);
     closeSelect2s();
     getLoaded('worldbook')?.closeWorldPicker?.();
     if (isPhone() && flag.has('stx-welcome')) {
@@ -133,18 +177,21 @@ export async function showMobileMenu({ keepDrawers = false } = {}) {
         document.dispatchEvent(new CustomEvent('stx-settings-menu'));
     }
     setMobileView('menu');
-    if (!keepDrawers) await closeOpenDrawers();
+    if (!keepDrawers) await switchDrawers();
 }
 
 /** Closes any hidden kept-alive mobile Dock drawers cleanly when leaving the Mobile Hub */
 export async function purgeKeepAlive() {
     if (openNow) return;
-    await closeOpenDrawers();
+    await switchDrawers();
     if (!openNow) setComplexPagesCss(false);
 }
 
 export function setExtraDrawerPages(list) {
-    extraDrawerPages = Array.isArray(list) ? list : [];
+    const pages = Array.isArray(list) ? list : [];
+    if (hasInAppAssistant() === lastAssistantDetected && pages.length === extraDrawerPages.length && pages.every((p, i) =>
+        p.panelId === extraDrawerPages[i].panelId && p.name === extraDrawerPages[i].name)) return;
+    extraDrawerPages = pages.map(({ panelId, name }) => ({ panelId, name }));
     if (modal) renderNav(modal.querySelector('.stx-set-search input')?.value || '');
 }
 
@@ -211,7 +258,10 @@ export function mount() {
         if (closePromptManagerPopup()) return;
         showMobileMenu();
     });
-    modal.querySelector('.stx-set-search input').addEventListener('input', e => renderNav(e.target.value));
+    const filter = modal.querySelector('.stx-set-search input');
+    filter.setAttribute('aria-label', '筛选设置页');
+    filter.addEventListener('input', e => { if (!e.isComposing) filterNav(filter.value); });
+    filter.addEventListener('compositionend', () => filterNav(filter.value));
     modal.querySelector('.stx-set-nav-list').addEventListener('click', e => {
         const item = e.target.closest('[data-page]');
         if (item) selectPage(item.dataset.page);
@@ -225,8 +275,7 @@ export function mount() {
     renderNav('');
     syncSchemeToggle();
     subscribeUpdaterIfLoaded(getLoaded('updater'));
-    syncUpdateIndicators();
-    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode, purgeKeepAlive });
+    registerSettings({ open, close, isOpen, isNavigating, syncDrawerState, setExtraDrawerPages, showMobileMenu, isMobileDetail, canGoBackToMenu, isDockMode, purgeKeepAlive, syncLayout });
 }
 
 export async function checkUpdatesSilent() {
@@ -235,7 +284,7 @@ export async function checkUpdatesSilent() {
     return upd.checkForUpdate(SHELL_VERSION, { silent: true });
 }
 
-function syncUpdateIndicators() {
+function syncUpdateIndicators(refreshAbout = true) {
     if (!modal) return;
     const u = getLoaded('updater')?.getUpdateState?.() || { status: 'idle', hasUpdate: false };
     const footBadge = modal.querySelector('[data-about-badge]');
@@ -260,7 +309,7 @@ function syncUpdateIndicators() {
         }
     }
 
-    if (openNow && currentPageId === 'about') {
+    if (refreshAbout && openNow && currentPageId === 'about') {
         const body = modal.querySelector('.stx-set-body');
         if (body) renderAboutPage(body, false);
     }
@@ -276,38 +325,37 @@ function syncSchemeToggle() {
 export function unmount() {
     getLoaded('color-picker')?.closeColorPicker?.();
     clearTimeout(closeTimer);
-    clearTimeout(switchTimer);
+    releaseSwitch();
     closeTimer = 0;
-    switchTimer = 0;
-    flag.set('stx-set-switching', false);
     unsubUpdate?.();
     unsubUpdate = null;
     openSeq++;
+    resumeDockView = null;
     openNow = dockMode = openedFromMenu = false;
     flag.set('stx-set-open', false);
     // A kept-alive mobile drawer can still be open after the modal has closed.
-    closeOpenDrawers().catch(() => {});
+    switchDrawers().catch(() => {});
     setComplexPagesCss(false);
     delete document.body.dataset.stxSetMobileView;
     registerSettings(null);
     dim?.remove();
     modal?.remove();
     dim = modal = null;
+    cancelAnimationFrame(navScrollFrame);
+    navScrollFrame = 0;
+    navGroups = [];
+    navQuery = '';
 }
 
 function renderNav(filterText) {
     if (!modal) return;
     lastAssistantDetected = hasInAppAssistant();
-    const q = String(filterText || '').trim().toLowerCase();
     const listEl = modal.querySelector('.stx-set-nav-list');
     const frag = document.createDocumentFragment();
-    let lastGroup = null;
-
-    for (const p of allPages()) {
-        if (q && !p.name.toLowerCase().includes(q) && !p.lead.toLowerCase().includes(q)) continue;
-        if (p.group !== lastGroup) {
-            lastGroup = p.group;
-            frag.append(h('div', 'stx-set-nav-group', p.group));
+    const groups = new Map();
+    for (const p of allPages(lastAssistantDetected)) {
+        if (!groups.has(p.group)) {
+            groups.set(p.group, { heading: h('div', 'stx-set-nav-group', p.group), items: [] });
         }
         const btn = h('button', 'stx-set-item');
         btn.type = 'button';
@@ -318,10 +366,48 @@ function renderNav(filterText) {
             + `<span class="stx-set-item-chev">${icon('chevron-right', 15)}</span>`;
         btn.querySelector('.stx-set-item-name').textContent = p.name;
         btn.querySelector('.stx-set-item-sub').textContent = p.lead;
-        frag.append(btn);
+        groups.get(p.group).items.push({ btn, key: [p.name, p.lead].join('\n').toLowerCase() });
     }
+    navGroups = [...groups.values()];
+    for (const { heading, items } of navGroups) {
+        frag.append(heading);
+        for (const { btn } of items) frag.append(btn);
+    }
+    frag.append(h('div', 'stx-empty-note', '没有匹配的设置页'));
     listEl.replaceChildren(frag);
-    syncUpdateIndicators();
+    filterNav(filterText, true);
+    syncUpdateIndicators(false);
+}
+
+function filterNav(raw, rebuilt = false) {
+    const q = raw.trim().toLowerCase();
+    if (!rebuilt && q === navQuery) return;
+    navQuery = q;
+    let any = false;
+    for (const { heading, items } of navGroups) {
+        let matches = 0;
+        let about = false;
+        for (const { btn, key } of items) {
+            const show = !q || key.includes(q);
+            if (btn.hidden !== !show) btn.hidden = !show;
+            if (!show) continue;
+            matches++;
+            if (btn.dataset.page === 'about') about = true;
+        }
+        if (heading.hidden !== !matches) heading.hidden = !matches;
+        // Desktop keeps About pinned in the footer, outside the scrolling list.
+        heading.classList.toggle('stx-set-about-only', matches === 1 && about);
+        if (matches) any = true;
+    }
+    const list = modal.querySelector('.stx-set-nav-list');
+    const empty = list.querySelector('.stx-empty-note');
+    if (empty.hidden !== any) empty.hidden = any;
+    if (!rebuilt && !navScrollFrame) {
+        navScrollFrame = requestAnimationFrame(() => {
+            navScrollFrame = 0;
+            list.scrollTop = 0;
+        });
+    }
 }
 
 export async function open(pageId = null, { dockTab = false, worldBook = null } = {}) {
@@ -330,6 +416,8 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
     clearTimeout(closeTimer);
     closeTimer = 0;
     const seq = ++openSeq;
+    releaseSwitch();
+    resumeDockView = null;
     const wasOpen = openNow;
     openNow = true;
     dockMode = !!(dockTab && isPhone());
@@ -348,7 +436,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
             if (!getLoaded(name)) loadMod(name).catch(() => {});
         }
         // Keep #WorldInfo hydrated on Dock tab switches so hopping 设置 ↔ 世界书 is instant (<2ms)
-        if (!dockMode) await closeOpenDrawers();
+        if (!dockMode) await switchDrawers();
         return;
     }
 
@@ -360,7 +448,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
         // zero async awaits, zero drawer teardown, instant single-frame reveal.
         const targetPage = allPages().find(p => p.id === target);
         const targetPanel = targetPage?.panel ? document.getElementById(targetPage.panel) : null;
-        if (targetPage && targetPanel?.classList.contains('openDrawer') && !worldBook) {
+        if (!drawerTask && targetPage && targetPanel?.classList.contains('openDrawer') && !worldBook) {
             currentPageId = targetPage.id;
             setMobileView('detail');
             modal.querySelector('.stx-set-title').textContent = targetPage.name;
@@ -376,7 +464,7 @@ export async function open(pageId = null, { dockTab = false, worldBook = null } 
         // Reveal modal shell immediately so WorldInfo appears with zero frame delay
         flag.set('stx-set-open', true);
     }
-    await selectPage(target, { worldBook });
+    await showPage(target, worldBook, seq);
     if (seq !== openSeq || !openNow) return;
     if (!wasOpen && !dockMode) {
         // Double-rAF commits pre-reveal state without triggering a forced synchronous reflow
@@ -398,7 +486,9 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
     getLoaded('worldbook')?.closeWorldPicker?.();
     if (!openNow) return;
     const seq = ++openSeq;
+    releaseSwitch();
     openNow = false;
+    resumeDockView = null;
     dockMode = false;
     openedFromMenu = false;
     flag.set('stx-set-dock', false);
@@ -408,10 +498,10 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
         if (!keepDrawers) {
-            await closeOpenDrawers();
+            await switchDrawers();
             if (!openNow) setComplexPagesCss(false);
         }
-        document.dispatchEvent(new CustomEvent('stx-settings-closed'));
+        if (seq === openSeq && !openNow) document.dispatchEvent(new CustomEvent('stx-settings-closed'));
         return;
     }
     closeTimer = setTimeout(async () => {
@@ -420,14 +510,21 @@ export async function close({ instant = false, keepDrawers = false } = {}) {
         delete document.body.dataset.stxSetMobileView;
         modal?.removeAttribute('data-mobile-view');
         if (!keepDrawers) {
-            await closeOpenDrawers();
+            await switchDrawers();
             if (!openNow) setComplexPagesCss(false);
         }
-        document.dispatchEvent(new CustomEvent('stx-settings-closed'));
+        if (seq === openSeq && !openNow) document.dispatchEvent(new CustomEvent('stx-settings-closed'));
     }, 160);
 }
 
 export async function selectPage(pageId, { worldBook = null } = {}) {
+    if (!modal || !openNow) return;
+    releaseSwitch();
+    resumeDockView = null;
+    return showPage(pageId, worldBook, ++openSeq);
+}
+
+async function showPage(pageId, worldBook, seq) {
     getLoaded('color-picker')?.closeColorPicker?.();
     getLoaded('api')?.closeSelect?.();
     closePromptManagerPopup();
@@ -436,6 +533,7 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
     if (pageId === 'tauri') {
         try {
             await (window.__TAURITAVERN__?.ready ?? window.__TAURITAVERN_MAIN_READY__);
+            if (!modal || seq !== openSeq || !openNow) return;
             const btn = document.getElementById('tauritavern_settings_button');
             if (!btn) {
                 toast('warning', '未检测到 TauriTavern 原生设置入口');
@@ -445,6 +543,7 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
             // (browser Top Layer), so closing it returns cleanly to Settings instead of jumping to Chat!
             btn.click();
             const tagTtDialog = () => {
+                if (!modal || seq !== openSeq || !openNow) return;
                 const openDialogs = [...document.querySelectorAll('dialog.popup[open]')];
                 const dlg = openDialogs[openDialogs.length - 1];
                 if (dlg) dlg.classList.add('stx-tt-settings-popup');
@@ -474,25 +573,18 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
         b.classList.toggle('is-active', b.dataset.page === page.id);
     }
 
-    const seq = openSeq;
     const stillCurrent = () => modal && seq === openSeq && currentPageId === page.id;
     const body = modal.querySelector('.stx-set-body');
     const keepInsp = !isCompact() && flag.has('stx-insp-open');
     const inspEl = keepInsp ? document.getElementById(INSP_ID) : null;
     if (inspEl) inspEl.classList.add('pinnedOpen');
-    await closeOpenDrawers(page.panel);
-    if (!stillCurrent()) return;
-    navigating = true;
     const isSwitchingDrawer = !!page.panel && !dockMode;
-    if (isSwitchingDrawer) {
-        clearTimeout(switchTimer);
-        flag.set('stx-set-switching', true);
-    }
+    if (isSwitchingDrawer) flag.set('stx-set-switching', true);
     try {
+        if (page.panel) body.replaceChildren();
+        await switchDrawers(page.panel, seq);
+        if (!stillCurrent()) return;
         if (page.panel) {
-            body.replaceChildren();
-            await toggleDrawer(page.panel, true);
-            if (!stillCurrent()) return;
             const name = { wi: 'worldbook', ai: 'prompt', api: 'api', user: 'user-settings' }[page.id];
             if (name) {
                 const mod = getLoaded(name) || await loadMod(name);
@@ -514,24 +606,23 @@ export async function selectPage(pageId, { worldBook = null } = {}) {
             inspEl.classList.remove('closedDrawer');
             flag.set('stx-insp-open', true);
         }
-        navigating = false;
-        if (isSwitchingDrawer && modal) {
-            const release = () => {
-                clearTimeout(switchTimer);
-                switchTimer = 0;
-                flag.set('stx-set-switching', false);
-            };
-            requestAnimationFrame(release);
-            switchTimer = setTimeout(release, 220);
+        if (isSwitchingDrawer && stillCurrent()) {
+            switchFrame = requestAnimationFrame(releaseSwitch);
+            switchTimer = setTimeout(releaseSwitch, 220);
         }
     }
 }
 
 /** Called when ST or an extension opens a drawer programmatically */
 export function syncDrawerState(panelId, isNowOpen) {
-    if (navigating) return;
+    if (drawerTask || !modal) return;
     const match = allPages().find(p => p.panel === panelId);
     if (!match) return;
+    if (isNowOpen) {
+        resumeDockView = null;
+        openSeq++;
+        releaseSwitch();
+    }
     if (isNowOpen && !openNow) {
         setComplexPagesCss(true);
         openNow = true;
@@ -559,10 +650,11 @@ export function syncDrawerState(panelId, isNowOpen) {
             panelEl.classList.remove('closedDrawer');
             panelEl.style.removeProperty('display');
         }
+        const seq = openSeq;
         requestAnimationFrame(() => {
-            if (openNow && !navigating && currentPageId === match.id && (!isPhone() || mobileView === 'detail')) {
+            if (seq === openSeq && openNow && !drawerTask && currentPageId === match.id && (!isPhone() || mobileView === 'detail')) {
                 const el = document.getElementById(panelId);
-                if (el && !el.classList.contains('openDrawer')) toggleDrawer(panelId, true);
+                if (el && !el.classList.contains('openDrawer')) switchDrawers(panelId, seq);
             }
         });
     }
@@ -1135,7 +1227,7 @@ function renderAboutPage(body, autoCheck = true) {
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">快捷键<small>常用键盘操作</small></div>
-                    <span style="font-family:var(--stx-mono);font-size:12px;color:var(--stx-text-2)">Ctrl+K 命令 · Ctrl+\\ 侧栏 · Ctrl+. 检视器</span>
+                    <span style="font-family:var(--stx-mono);font-size:12px;color:var(--stx-text-2)">Ctrl+\\ 侧栏 · Ctrl+. 检视器</span>
                 </div>
                 <div class="stx-set-row">
                     <div class="stx-set-lab">安全模式<small>在地址栏附加 ?classic 可临时以原生界面启动</small></div>

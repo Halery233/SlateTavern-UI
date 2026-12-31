@@ -5,7 +5,7 @@
 // - Mounts a clean toggle inside ST's native Extensions panel so you can re-enable
 //   the shell anytime after disabling it.
 
-const VERSION = '0.5.8';
+const VERSION = '0.6.0';
 const BASE_URL = new URL('./', import.meta.url);
 const CRITICAL_STYLESHEETS = [
     { rel: 'styles/00-tokens.css' },
@@ -175,7 +175,7 @@ function mountNativeExtensionCard() {
                 <span>启用 SlateTavern UI</span>
             </label>
             <small style="display:block;margin-top:6px;opacity:.75;">
-                地址栏附加 <code>?classic</code> 可临时以原生界面启动；<code>Ctrl+K</code> 打开命令面板。
+                地址栏附加 <code>?classic</code> 可临时以原生界面启动。
             </small>
         </div>
     `;

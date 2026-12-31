@@ -6,17 +6,17 @@
 
 import { icon } from './icons.js';
 import { openMenu, closeMenu } from './menu.js';
-import { ctx, h, guard, clickSt, openSettings, isPhone } from './util.js';
+import { ctx, h, guard, clickSt, openSettings } from './util.js';
 
 let plusBtn = null;
 let ro = null;
-let roRaf = 0;
+let followRaf = 0;
 let fitRaf = 0;
 let qrMo = null;
 let qrBarMo = null;
 let qrRaf = 0;
 let lastHasText = null;
-let lastDockH = 0;
+let appliedHeight = null;
 let lastFitVal = null;
 let cleanups = [];
 
@@ -36,8 +36,16 @@ export function mount() {
     if (!left || !right || !form || !ta) return false;
 
     lastHasText = null;
-    lastDockH = 0;
     lastFitVal = null;
+    if (!SUPPORTS_FIELD_SIZING) {
+        const original = [ta.style.height, ta.style.getPropertyPriority('height')];
+        cleanups.push(() => {
+            if (ta.style.height === appliedHeight && !ta.style.getPropertyPriority('height')) {
+                ta.style.setProperty('height', ...original);
+            }
+            appliedHeight = null;
+        });
+    }
 
     plusBtn = guard(h('button'));
     plusBtn.id = 'stx-plus';
@@ -55,31 +63,17 @@ export function mount() {
     const sync = () => syncText();
     // Only listen to input & change (never keyup/focus/blur which caused 4x forced layouts per keypress)
     for (const evt of ['input', 'change']) on(ta, evt, sync);
-    on(sendBut, 'click', () => setTimeout(sync, 30));
+    let sendTimer;
+    on(sendBut, 'click', () => {
+        clearTimeout(sendTimer);
+        sendTimer = setTimeout(sync, 30);
+    });
+    cleanups.push(() => clearTimeout(sendTimer));
 
     const fs = document.getElementById('form_sheld');
     const chat = document.getElementById('chat');
     if (fs && chat && 'ResizeObserver' in window) {
-        const nearBottom = () => chat.scrollHeight - chat.scrollTop - chat.clientHeight < 28;
-        ro = new ResizeObserver(entries => {
-            const rawH = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize || 0);
-            if (rawH > 0 && Math.abs(rawH - lastDockH) < 2) return;
-            if (roRaf) return;
-            roRaf = requestAnimationFrame(() => {
-                roRaf = 0;
-                const px = Math.round(rawH || fs.getBoundingClientRect().height);
-                if (!px || Math.abs(px - lastDockH) < 2) return;
-                const atBottom = nearBottom();
-                lastDockH = px;
-                chat.style.setProperty('--stx-dock-h', `${px}px`);
-                if (atBottom) {
-                    requestAnimationFrame(() => {
-                        if (chat.isConnected) chat.scrollTop = chat.scrollHeight;
-                    });
-                }
-            });
-        });
-        ro.observe(fs);
+        watchLayout(fs, chat, ta);
     }
 
     watchQr(form);
@@ -87,8 +81,60 @@ export function mount() {
     return true;
 }
 
+function watchLayout(fs, chat, ta) {
+    let dockHeight = 0;
+    let viewportHeight = 0;
+    let viewportWidth = 0;
+    let inputWidth = 0;
+    ro = new ResizeObserver(entries => {
+        let nextHeight = dockHeight;
+        let height = viewportHeight;
+        let width = viewportWidth;
+        for (const entry of entries) {
+            const box = entry.borderBoxSize?.[0];
+            if (entry.target === ta) {
+                // The fallback must re-wrap even if only the available width changed.
+                const available = entry.contentRect.width;
+                if (available !== inputWidth && ta.value) scheduleFit(ta);
+                inputWidth = available;
+            } else if (entry.target === fs) {
+                nextHeight = Math.round(box?.blockSize || fs.offsetHeight);
+            } else {
+                height = Math.round(box?.blockSize || chat.clientHeight);
+                width = Math.round(box?.inlineSize || chat.clientWidth);
+            }
+        }
+        if (!height || !nextHeight) return;
+        const dockChanged = Math.abs(nextHeight - dockHeight) >= 2;
+        const resized = height !== viewportHeight && width === viewportWidth && viewportHeight > 0;
+        // When the viewport grows, the browser may already have clamped scrollTop.
+        const referenceHeight = resized ? Math.max(viewportHeight, height) : height;
+        viewportHeight = height;
+        viewportWidth = width;
+        if (!dockChanged && !resized) return;
+
+        // On keyboard open the viewport is already shorter. Use its previous height
+        // to decide whether the reader was following the last message.
+        const top = chat.scrollTop;
+        const follow = chat.scrollHeight - top - referenceHeight < 28;
+        if (dockChanged) {
+            dockHeight = nextHeight;
+            chat.style.setProperty('--stx-dock-h', dockHeight + 'px');
+        }
+        if (!follow || followRaf) return;
+        followRaf = requestAnimationFrame(() => {
+            followRaf = 0;
+            // Do not undo a scroll back into history between layout and this frame.
+            if (chat.isConnected && chat.scrollTop >= top - 1) chat.scrollTop = chat.scrollHeight;
+        });
+    });
+    ro.observe(fs, { box: 'border-box' });
+    ro.observe(chat, { box: 'border-box' });
+    if (!SUPPORTS_FIELD_SIZING) ro.observe(ta);
+}
+
 export function unmount() {
-    if (roRaf) { cancelAnimationFrame(roRaf); roRaf = 0; }
+    if (followRaf) { cancelAnimationFrame(followRaf); followRaf = 0; }
     if (fitRaf) { cancelAnimationFrame(fitRaf); fitRaf = 0; }
     if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
     ro?.disconnect();
@@ -100,57 +146,40 @@ export function unmount() {
     for (const fn of cleanups) fn();
     cleanups = [];
     lastHasText = null;
-    lastDockH = 0;
     lastFitVal = null;
     plusBtn?.remove();
     plusBtn = null;
     document.getElementById('send_form')?.classList.remove('stx-has-text');
     document.querySelectorAll('#qr--bar, #qr-bar').forEach(b => b.removeAttribute('data-stx-qr-empty'));
-    document.getElementById('send_textarea')?.style.removeProperty('height');
     document.getElementById('chat')?.style.removeProperty('--stx-dock-h');
 }
 
-function fitTextarea(ta) {
-    if (!ta) return;
-    if (SUPPORTS_FIELD_SIZING) {
-        // Browser handles auto-growth natively in layout with ZERO forced JS reflows!
-        if (ta.style.height) ta.style.removeProperty('height');
-        return;
-    }
-    const phone = isPhone();
-    const minH = phone ? 28 : 30;
-    const maxH = phone ? 128 : 200;
-    const val = ta.value;
-    if (!val || (val.length < 18 && !val.includes('\n'))) {
-        if (ta.style.height !== `${minH}px`) ta.style.height = `${minH}px`;
-        return;
-    }
-    ta.style.height = `${minH}px`;
-    const next = Math.min(maxH, Math.max(minH, ta.scrollHeight));
-    ta.style.height = `${next}px`;
+function scheduleFit(ta) {
+    if (fitRaf) return;
+    fitRaf = requestAnimationFrame(() => {
+        fitRaf = 0;
+        // CSS supplies the min/max heights for each breakpoint. Text length alone
+        // cannot predict wrapping with wide glyphs or a narrow composer.
+        ta.style.height = '0px';
+        if (ta.value) ta.style.height = ta.scrollHeight + 'px';
+        appliedHeight = ta.style.height;
+    });
 }
 
 export function syncText() {
     const form = document.getElementById('send_form');
     const ta = document.getElementById('send_textarea');
-    if (!form || !ta) return;
-    const has = ta.value.trim().length > 0;
+    if (!plusBtn || !form || !ta) return;
+    const value = ta.value;
+    const has = /\S/.test(value);
     if (has !== lastHasText) {
         lastHasText = has;
         form.classList.toggle('stx-has-text', has);
     }
-    if (SUPPORTS_FIELD_SIZING) {
-        if (ta.style.height) ta.style.removeProperty('height');
-        return;
-    }
-    if (ta.value === lastFitVal) return;
-    lastFitVal = ta.value;
-    if (!fitRaf) {
-        fitRaf = requestAnimationFrame(() => {
-            fitRaf = 0;
-            fitTextarea(ta);
-        });
-    }
+    // Native field-sizing already uses height:auto !important in the stylesheet.
+    if (SUPPORTS_FIELD_SIZING || value === lastFitVal) return;
+    lastFitVal = value;
+    scheduleFit(ta);
 }
 
 export function updateModel() {}
