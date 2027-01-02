@@ -129,6 +129,7 @@
         z-index: 3025;
         pointer-events: auto;
         font-family: var(--stx-font);
+        transform: translateZ(0);
         transition: opacity 180ms var(--stx-ease), transform 180ms var(--stx-ease);
     }
     html body.stx-shell[data-stx-scheme="light"][data-stx-welcome] #stx-mobile-dock {
@@ -710,6 +711,8 @@
     html body.stx-shell:not(#_):not(#__) #form_sheld {
         padding: 4px 10px calc(12px + env(safe-area-inset-bottom, 0px)) 10px !important;
         background: linear-gradient(to bottom, transparent 0%, var(--stx-bg-canvas) 45%) !important;
+        transform: translateZ(0);
+        contain: layout style;
     }
     html body.stx-shell[data-stx-wallpaper="show"]:not(#_):not(#__) #form_sheld {
         background: transparent !important;
@@ -717,7 +720,7 @@
     html body.stx-shell:not(#_):not(#__) #send_form {
         gap: 5px !important;
     }
-    /* Filled state: full-width 2-row card (zero wasted side pillars) */
+    /* Filled state: full-width 2-row card (zero wasted side pillars; lighter mobile shadow for 120Hz scroll) */
     html body.stx-shell:not(#_):not(#__) #nonQRFormItems {
         grid-template-columns: auto minmax(0, 1fr) auto !important;
         grid-template-rows: auto auto !important;
@@ -727,6 +730,10 @@
         padding: 8px 8px 6px 10px !important;
         border-radius: 18px !important;
         min-height: 0 !important;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22) !important;
+    }
+    html body.stx-shell[data-stx-scheme="light"]:not(#_):not(#__) #nonQRFormItems {
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
     }
     html body.stx-shell:not(#_):not(#__) #leftSendForm {
         grid-column: 1 !important;
@@ -1102,6 +1109,16 @@
         max-height: calc(100% - var(--stx-set-head-h)) !important;
         padding: 10px 10px 24px !important;
         border-radius: 0 !important;
+        touch-action: pan-y;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        will-change: scroll-position;
+    }
+    html body.stx-shell .stx-set-body,
+    html body.stx-shell .stx-set-nav-list {
+        touch-action: pan-y;
+        overscroll-behavior-y: contain;
+        will-change: scroll-position;
     }
     html body.stx-shell[data-stx-set-dock]:not(#_):not(#__) #top-settings-holder #WorldInfo.openDrawer {
         top: var(--stx-hub-head-h) !important;

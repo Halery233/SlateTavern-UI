@@ -17,6 +17,9 @@ let loadHandler = null;
 let delClickHandler = null;
 let fittedFrames = new WeakMap();
 let jumpRaf = 0;
+let jumpTimer = 0;
+let lastJumpRun = 0;
+let lastJumpVis = null;
 let firstMessage = null;
 let firstId = null;
 
@@ -253,15 +256,31 @@ function ensureJumpBtn() {
 
 function updateJumpBtn() {
     jumpRaf = 0;
+    lastJumpRun = performance.now();
     const chat = document.getElementById('chat');
     const btn = ensureJumpBtn();
     if (!chat || !btn) return;
     const dist = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
-    btn.classList.toggle('is-visible', dist > Math.max(480, chat.clientHeight * 0.75));
+    const vis = dist > Math.max(480, chat.clientHeight * 0.75);
+    if (vis !== lastJumpVis) {
+        lastJumpVis = vis;
+        btn.classList.toggle('is-visible', vis);
+    }
 }
 
 export function scheduleJumpUpdate() {
-    if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJumpBtn);
+    if (jumpRaf) return;
+    const elapsed = performance.now() - lastJumpRun;
+    if (elapsed >= 120) {
+        clearTimeout(jumpTimer);
+        jumpTimer = 0;
+        jumpRaf = requestAnimationFrame(updateJumpBtn);
+    } else if (!jumpTimer) {
+        jumpTimer = setTimeout(() => {
+            jumpTimer = 0;
+            if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJumpBtn);
+        }, 120 - elapsed);
+    }
 }
 
 // ---------------------------------------------------------------- Delete-mode uncheck support
@@ -331,6 +350,10 @@ export function unmount() {
     firstMessage = firstId = null;
     if (jumpRaf) cancelAnimationFrame(jumpRaf);
     jumpRaf = 0;
+    clearTimeout(jumpTimer);
+    jumpTimer = 0;
+    lastJumpRun = 0;
+    lastJumpVis = null;
     if (scrollHandler) document.getElementById('chat')?.removeEventListener('scroll', scrollHandler);
     if (loadHandler) document.removeEventListener('load', loadHandler, true);
     if (delClickHandler) document.removeEventListener('click', delClickHandler, true);

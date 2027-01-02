@@ -451,6 +451,10 @@ html body.stx-shell .stx-side-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    will-change: scroll-position;
     position: relative;
     padding: 2px 8px 12px;
     scrollbar-width: none;
