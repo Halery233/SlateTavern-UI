@@ -106,9 +106,11 @@ function watchLayout(fs, chat, ta) {
         }
         if (!height || !nextHeight) return;
         const dockChanged = Math.abs(nextHeight - dockHeight) >= 2;
-        const resized = height !== viewportHeight && width === viewportWidth && viewportHeight > 0;
+        const prevHeight = viewportHeight;
+        const resized = height !== prevHeight && width === viewportWidth && prevHeight > 0;
+        const grew = resized && height > prevHeight + 40;
         // When the viewport grows, the browser may already have clamped scrollTop.
-        const referenceHeight = resized ? Math.max(viewportHeight, height) : height;
+        const referenceHeight = resized ? Math.max(prevHeight, height) : height;
         viewportHeight = height;
         viewportWidth = width;
         if (!dockChanged && !resized) return;
@@ -121,12 +123,40 @@ function watchLayout(fs, chat, ta) {
             dockHeight = nextHeight;
             chat.style.setProperty('--stx-dock-h', dockHeight + 'px');
         }
-        if (!follow || followRaf) return;
-        followRaf = requestAnimationFrame(() => {
-            followRaf = 0;
-            // Do not undo a scroll back into history between layout and this frame.
-            if (chat.isConnected && chat.scrollTop >= top - 1) chat.scrollTop = chat.scrollHeight;
-        });
+        if (followRaf) return;
+        if (follow) {
+            followRaf = requestAnimationFrame(() => {
+                followRaf = 0;
+                // Do not undo a scroll back into history between layout and this frame.
+                if (chat.isConnected && chat.scrollTop >= top - 1) chat.scrollTop = chat.scrollHeight;
+            });
+            return;
+        }
+        // When the mobile keyboard closes while editing a message, keep the active
+        // edit box in view so WebView scroll clamping/anchoring does not jump upward.
+        if (grew) {
+            const editTa = chat.querySelector('.edit_textarea');
+            if (!editTa) return;
+            followRaf = requestAnimationFrame(() => {
+                followRaf = 0;
+                if (!chat.isConnected || !editTa.isConnected) return;
+                const chatRect = chat.getBoundingClientRect();
+                const editRect = editTa.getBoundingClientRect();
+                const mes = editTa.closest('.mes');
+                const btnBar = mes?.querySelector('.mes_edit_buttons');
+                const topEdge = btnBar ? Math.min(btnBar.getBoundingClientRect().top, editRect.top) : editRect.top;
+                const bottomEdge = editRect.bottom;
+                if (bottomEdge > chatRect.bottom - 16) {
+                    const maxShift = Math.max(0, topEdge - (chatRect.top + 12));
+                    const wantShift = bottomEdge - (chatRect.bottom - 24);
+                    const delta = Math.min(wantShift, maxShift);
+                    if (delta > 8) chat.scrollTop += delta;
+                } else if (bottomEdge < chatRect.top + 40) {
+                    const delta = topEdge - (chatRect.top + 16);
+                    if (delta < -8) chat.scrollTop += delta;
+                }
+            });
+        }
     });
     ro.observe(fs, { box: 'border-box' });
     ro.observe(chat, { box: 'border-box' });
