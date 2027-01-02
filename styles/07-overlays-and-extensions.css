@@ -2064,7 +2064,8 @@ html body.stx-shell #stx-mobile-dock,
 html body.stx-shell .stx-mobile-menu-ic,
 html body.stx-shell .stx-mobile-char-info,
 html body.stx-shell .stx-mobile-close-chat,
-html body.stx-shell .stx-wb-select-btn {
+html body.stx-shell .stx-wb-select-btn,
+html body.stx-shell .stx-wi-active-chips {
     display: none;
 }
 

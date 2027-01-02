@@ -496,6 +496,9 @@ export function mount() {
             + `<span class="stx-wi-active-val"><span class="stx-wi-active-name"></span><span class="stx-wi-active-count"></span>${icon('chevron-right', 14, 'stx-wi-active-chev')}</span>`;
         const nameEl = btn.querySelector('.stx-wi-active-name');
         const countEl = btn.querySelector('.stx-wi-active-count');
+        const chipsEl = guard(h('div', 'stx-wi-active-chips'));
+        chipsEl.hidden = true;
+        let lastChipsSig = '';
 
         let dropdownOpen = false;
         let dropdownOpenAt = 0;
@@ -584,15 +587,45 @@ export function mount() {
         };
 
         const updateActive = () => {
-            const chosen = [...(books.selectedOptions || [])]
-                .filter(o => o.value !== '')
-                .map(o => o.textContent.trim());
-            const name = chosen[0] || (Array.prototype.some.call(books.options, o => o.value !== '') ? '未启用' : '暂无世界书');
+            const chosenOpts = [...(books.selectedOptions || [])].filter(o => o.value !== '');
+            const chosen = chosenOpts.map(o => o.textContent.trim());
+            const name = chosen.length ? '' : (Array.prototype.some.call(books.options, o => o.value !== '') ? '未启用' : '暂无世界书');
             const count = chosen.length ? `${chosen.length} 本` : '';
             if (nameEl.textContent !== name) nameEl.textContent = name;
+            nameEl.hidden = chosen.length > 0;
             if (countEl.textContent !== count) countEl.textContent = count;
             countEl.hidden = !count;
             btn.classList.toggle('is-empty', !chosen.length);
+
+            const sig = chosenOpts.map(o => `${o.value}\0${o.textContent.trim()}`).join('\x1f');
+            if (sig !== lastChipsSig) {
+                lastChipsSig = sig;
+                chipsEl.hidden = !chosenOpts.length;
+                if (!chosenOpts.length) {
+                    chipsEl.replaceChildren();
+                } else {
+                    const frag = document.createDocumentFragment();
+                    for (const opt of chosenOpts) {
+                        const label = opt.textContent.trim();
+                        const chip = h('span', 'stx-wi-chip');
+                        chip.append(h('span', 'stx-wi-chip-text', label));
+                        const rm = h('button', 'stx-wi-chip-rm');
+                        rm.type = 'button';
+                        rm.setAttribute('aria-label', `取消启用 ${label}`);
+                        rm.innerHTML = icon('x', 12);
+                        rm.addEventListener('click', e => {
+                            e.stopPropagation();
+                            if (!books.isConnected || !books.contains(opt)) return;
+                            opt.selected = false;
+                            triggerSelectChange(books);
+                            updateActive();
+                        });
+                        chip.append(rm);
+                        frag.append(chip);
+                    }
+                    chipsEl.replaceChildren(frag);
+                }
+            }
             syncSearchLock();
         };
         const toggleActive = () => {
@@ -614,7 +647,7 @@ export function mount() {
             else syncSearchLock();
         };
         btn.addEventListener('click', toggleActive);
-        selector.prepend(btn);
+        selector.prepend(btn, chipsEl);
         const lockFrame = requestAnimationFrame(syncSearchLock);
         let activeRaf = 0;
         const scheduleActive = () => {
@@ -647,6 +680,7 @@ export function mount() {
             }
             btn.removeEventListener('click', toggleActive);
             btn.remove();
+            chipsEl.remove();
             selector.classList.remove('stx-wi-active-open');
         };
     }
