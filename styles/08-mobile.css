@@ -1810,14 +1810,16 @@
     html body.stx-shell #WorldInfo .stx-wi-chip {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 6px;
         max-width: 100%;
-        padding: 4px 6px 4px 10px;
+        padding: 5px 8px 5px 12px;
         border-radius: 999px;
         border: 1px solid var(--stx-accent-border);
         background: var(--stx-accent-soft);
         color: var(--stx-text-1);
-        font-size: 12.5px;
+        font-family: var(--stx-font);
+        font-size: 13px;
+        font-weight: 520;
         line-height: 1.3;
     }
     html body.stx-shell #WorldInfo .stx-wi-chip-text {
@@ -1836,7 +1838,7 @@
         border: none;
         border-radius: 50%;
         background: transparent;
-        color: var(--stx-text-3);
+        color: var(--stx-accent);
         cursor: pointer;
     }
     html body.stx-shell #WorldInfo .stx-wi-chip-rm:active {
