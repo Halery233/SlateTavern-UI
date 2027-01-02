@@ -348,10 +348,10 @@ html body.stx-shell:not(#_):not(#__) dialog.popup.stx-ta-popup:not(.stx-ov-popup
     top: 10px !important;
     right: 12px !important;
 }
-html body.stx-shell:not(#_):not(#__) dialog.popup .popup-button-close {
+html body.stx-shell:not(#_):not(#__) dialog.popup:not(.transparent_dialogue_popup) .popup-button-close:not(.displayNone):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) {
     top: 14px !important;
     right: 14px !important;
-    display: inline-flex !important;
+    display: inline-flex;
     align-items: center !important;
     justify-content: center !important;
     width: 28px !important;
@@ -577,10 +577,10 @@ html body.stx-shell:not(#_):not(#__) dialog.popup .menu_button:hover {
     border-color: var(--stx-text-3) !important;
 }
 
-html body.stx-shell:not(#_):not(#__) dialog.popup .popup-controls {
+html body.stx-shell:not(#_):not(#__) dialog.popup:not(.transparent_dialogue_popup) .popup-controls:not(.displayNone):not([hidden]):not([style*="display: none"]):not([style*="display:none"]) {
     width: 100% !important;
     box-sizing: border-box !important;
-    display: flex !important;
+    display: flex;
     flex-wrap: wrap !important;
     justify-content: center !important;
     align-items: center !important;

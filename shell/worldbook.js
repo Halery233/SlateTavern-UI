@@ -490,7 +490,7 @@ export function mount() {
     if (selector && books) {
         const btn = guard(h('button', 'stx-wi-active'));
         btn.type = 'button';
-        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-expanded', 'false');
         btn.setAttribute('aria-controls', 'world_info');
         btn.innerHTML = `<span class="stx-wi-active-label">启用的世界书</span>`
             + `<span class="stx-wi-active-val"><span class="stx-wi-active-name"></span><span class="stx-wi-active-count"></span>${icon('chevron-right', 14, 'stx-wi-active-chev')}</span>`;
@@ -596,6 +596,17 @@ export function mount() {
             syncSearchLock();
         };
         const toggleActive = () => {
+            if (isPhone()) {
+                selector.classList.remove('stx-wi-active-open');
+                btn.setAttribute('aria-expanded', 'false');
+                openMultiPicker(books, {
+                    title: '启用的世界书',
+                    placeholder: '搜索世界书…',
+                    emptyText: '没有匹配的世界书',
+                    onChange: updateActive,
+                });
+                return;
+            }
             const open = !selector.classList.contains('stx-wi-active-open');
             selector.classList.toggle('stx-wi-active-open', open);
             btn.setAttribute('aria-expanded', String(open));
@@ -603,7 +614,6 @@ export function mount() {
             else syncSearchLock();
         };
         btn.addEventListener('click', toggleActive);
-        selector.classList.add('stx-wi-active-open');
         selector.prepend(btn);
         const lockFrame = requestAnimationFrame(syncSearchLock);
         let activeRaf = 0;
